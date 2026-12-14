@@ -1045,7 +1045,7 @@ const PRESETS={flat:["Düz",[0,0,0,0,0]],bass:["Bass Boost",[8,5,0,0,0]],vocal:[
 let actx=null,filters=[];
 function ensureEQ(){
  if(actx){if(actx.state=="suspended")actx.resume().catch(()=>{});return}
- if(!eq.on)return;
+ if(!eq.on||document.hidden)return; // never build the audio graph in the background: it would start silent
  claimSession();
  try{const AC=window.AudioContext||window.webkitAudioContext;actx=new AC();const src=actx.createMediaElementSource(au);
   filters=BANDS.map(([f,type])=>{const b=actx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=1;return b});
@@ -1330,6 +1330,21 @@ async function shareWrapped(){
  cardFooter(x,ink);await canvasOut(cv,`tide-wrapped-${PNAME[wrPeriod]}.png`);
 }
 
+const iosVer=()=>{const m=navigator.userAgent.match(/OS (\d+)_(\d+)(?:_(\d+))?/);return m?`${m[1]}.${m[2]}${m[3]?"."+m[3]:""}`:""};
+const standalone=()=>!!(navigator.standalone||matchMedia("(display-mode: standalone)").matches);
+function bgCheck(){
+ claimSession();
+ const v=iosVer(),[ma,mi]=v.split(".").map(Number),bad26=ma==26&&mi<2,ses=navigator.audioSession&&navigator.audioSession.type;
+ const day=Date.now()-864e5,sysStops=dbgLog.filter(([t,m])=>t>day&&/durdu \(sistem\)|başlamadı|reddedildi/.test(m)).length;
+ const items=[
+  [!!v&&!bad26,"iOS sürümü: "+(v||"bilinmiyor"),bad26?"iOS 26.0 ve 26.1'de ana ekran uygulamalarında ses çıkmama hatası var. Ayarlar → Genel → Yazılım Güncelleme'den güncelle.":"Sorun bilinmiyor."],
+  [standalone(),standalone()?"Ana ekrandan açılmış":"Safari'de açılmış","Arka plan çalma için Tide'ı ana ekrandaki ikondan aç."],
+  [ses=="playback","Ses oturumu: "+(ses||"desteklenmiyor"),ses=="playback"?"Kilitliyken ses kısılmamalı.":"Bu iOS sürümü ses oturumunu desteklemiyor; kilitliyken ses kısılabilir."],
+  [!eq.on,eq.on?"Ekolayzır açık":"Ekolayzır kapalı","Ekolayzır açıkken iPhone arka planda sesi kesebilir."],
+  [sysStops==0,`Son 24 saatte ${sysStops} beklenmeyen durma`,sysStops?"Ayrıntılar Tanılama günlüğünde.":"Günlükte sorun yok."]];
+ dialog(`<h3>Arka plan çalma kontrolü</h3>${items.map(([ok,t,h])=>`<div class="row" style="cursor:default;align-items:flex-start"><b style="width:26px;font-size:18px;color:${ok?"#34c759":"#ff9f0a"}">${ok?"✓":"!"}</b><div class="rt"><strong style="white-space:normal">${esc(t)}</strong><small style="white-space:normal">${esc(h)}</small></div></div>`).join("")}
+  <p class="hint">Test: bir albümü uygulamanın içinden başlat, sesi duy, ekranı kilitle ve en az bir şarkı geçişini bekle.</p><div class="dlgb"><button class="glass" data-dbg2>Günlüğü aç</button><button class="ok" data-close>Tamam</button></div>`,box=>box.addEventListener("click",e=>{if(e.target.closest("[data-dbg2]"))showDbg()}));
+}
 function showDbg(){
  const txt=dbgLog.slice().reverse().map(([t,m,ct,h,r,n])=>`${new Date(t).toLocaleTimeString("tr")} ${h?"🔒":"  "} ${m} @${ct}s${r!=null?` r${r}n${n}`:""}`).join("\n")||"Henüz kayıt yok.";
  dialog(`<h3>Tanılama günlüğü</h3><p class="hint" style="margin-top:0">Müzik kendi kendine durursa bu listeyi kopyalayıp bana gönder. 🔒 = ekran kilitliyken.</p><textarea readonly style="min-height:46vh;font-size:12px;font-family:ui-monospace,monospace">${esc(txt)}</textarea><div class="dlgb"><button class="glass" data-dclr>Temizle</button><button class="ok" data-dcp>Kopyala</button></div>`,box=>{
@@ -1369,6 +1384,7 @@ function settings(){
   <h4>Veriler</h4><p class="hint" style="margin-top:0">Playlist, favori, istatistik, düzenleme ve ayarları yedekler. Müzik dosyaları yedeğe dahil değil.</p>
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
+  <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
   <p class="hint">Tide · sürüm 8 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
@@ -1378,6 +1394,7 @@ function settings(){
    const c=e.target.closest("[data-ch]");if(c){const k=c.dataset.ch,v=c.dataset.v;cfg[k]=typeof CFG0[k]=="number"?+v:v;applyCfg();return redo()}
    const col=e.target.closest("[data-col]");if(col){cfg.color=col.dataset.col;applyCfg();return redo()}
    if(e.target.closest("[data-dbg]"))return showDbg();
+   if(e.target.closest("[data-bgc]"))return bgCheck();
    if(e.target.closest("[data-exp]"))return exportData();
    if(e.target.closest("[data-imp]"))return $("jsonFile").click();
    const r=e.target.closest("[data-reset]");if(r){if(!r.classList.contains("arm")){r.classList.add("arm");r.textContent="Emin misin? Tekrar dokun";return}cfg={...CFG0};applyCfg();redo()}
@@ -1552,7 +1569,7 @@ if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElemen
  if(last&&byId[last]){const al=albOf(byId[last].ak);if(!ls.get("view",null))view={t:"album",k:al.k};
   const sq=ls.get("q",null);queue=sq&&sq.ids&&sq.ids.includes(last)?sq.ids.filter(i=>byId[i]):al.ids.slice();qi=queue.indexOf(last);
   cur=last;mediaMeta();const pos=ls.get("pos",null);resumeAt=pos&&pos.id==last&&pos.t>2?pos.t:0}
- dbg("açılış · ses oturumu: "+((navigator.audioSession&&navigator.audioSession.type)||"yok")+(cur?" · bekleyen: "+(byId[cur].title||"").slice(0,24):""));
+ dbg("iOS "+(iosVer()||"?")+(standalone()?" · ana ekran":" · tarayıcı")+" · açılış · ses oturumu: "+((navigator.audioSession&&navigator.audioSession.type)||"yok")+(cur?" · bekleyen: "+(byId[cur].title||"").slice(0,24):""));
  applyCfg();
  tab="";go(cfg.start=="home"?"home":"feed",true);
  setTimeout(()=>migrateCovers().then(()=>{bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}),2500);
