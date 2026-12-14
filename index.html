@@ -21,7 +21,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulati
 img{-webkit-touch-callout:none;-webkit-user-drag:none}
 .hap{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;left:-10px;top:0}
 html,body{min-height:100%}
-body{margin:0;background:var(--d);color:var(--ink);font:16px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;transition:background .6s;-webkit-user-select:none;user-select:none}
+body{margin:0;background:var(--d);color:var(--ink);font:16px/1.45 var(--font,"Plus Jakarta Sans",system-ui,sans-serif);overflow-x:clip;transition:background .6s;-webkit-user-select:none;user-select:none}
 input,textarea{-webkit-user-select:text;user-select:text}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -200,6 +200,20 @@ html.selmode .selbar{display:flex}
 .feedrow span{flex:1;font-weight:700}
 .feedrow button{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center}
 .feedrow input{flex:none}
+html.r-sharp .glass,html.r-sharp .list,html.r-sharp .res,html.r-sharp .sheet,html.r-sharp .dlgc,html.r-sharp .mini,html.r-sharp .selbar,html.r-sharp .stat,html.r-sharp .empty,html.r-sharp .nores,html.r-sharp .wrban{border-radius:10px!important}
+html.r-sharp .row,html.r-sharp .sheet button{border-radius:6px!important}
+html.r-sharp .card .cv,html.r-sharp .npart,html.r-sharp .wcv{border-radius:6px!important}
+html.r-sharp .th,html.r-sharp .mini .th{border-radius:4px!important}
+html.r-sharp .pill,html.r-sharp .pill button,html.r-sharp .seg,html.r-sharp .seg button,html.r-sharp .pillbtn,html.r-sharp .ic,html.r-sharp .big,html.r-sharp .chipset button,html.r-sharp .chips span,html.r-sharp .npbar,html.r-sharp .npbar button,html.r-sharp .bigadd,html.r-sharp .dlgb button,html.r-sharp .sbox{border-radius:10px!important}
+html.r-round .list,html.r-round .res,html.r-round .sheet,html.r-round .dlgc,html.r-round .mini,html.r-round .empty,html.r-round .stat{border-radius:34px!important}
+html.r-round .card .cv,html.r-round .npart{border-radius:32px!important}
+html.r-round .row{border-radius:22px!important}html.r-round .th,html.r-round .mini .th{border-radius:50%!important}
+html.bg-flat .app{background:var(--c)}
+html.bg-deep .app{background:linear-gradient(180deg,var(--d) 0%,#000 100%)}
+html.bg-deep .hero::after{background:linear-gradient(180deg,transparent,var(--d))}
+.colpick{position:relative;width:38px;height:38px;border-radius:50%;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);border:3px solid transparent}
+.colpick.on{border-color:var(--ink)}
+.colpick input{position:absolute;inset:-8px;width:60px;height:60px;opacity:0;cursor:pointer}
 .sws{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
 .sws button{width:38px;height:38px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
 .sws button.on{border-color:var(--ink)}
@@ -236,7 +250,7 @@ html.selmode .selbar{display:flex}
 .stat span{color:var(--soft);font-size:13px;font-weight:700}
 .back{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;height:38px;padding:0 14px 0 10px;border-radius:99px;margin-bottom:12px}
 .sbox{display:flex;align-items:center;gap:10px;border-radius:99px;padding:0 16px;margin-bottom:14px}
-.sbox input{flex:1;background:none;border:0;color:var(--ink);font:600 16px "Plus Jakarta Sans",sans-serif;height:50px;outline:none}
+.sbox input{flex:1;background:none;border:0;color:var(--ink);font:600 16px var(--font,"Plus Jakarta Sans",sans-serif);height:50px;outline:none}
 .sbox input::placeholder{color:var(--soft)}
 .res{border-radius:24px;padding:6px}
 .res:empty{display:none}
@@ -404,7 +418,7 @@ html.selmode .selbar{display:flex}
 .dlgc{width:100%;max-width:416px;max-height:88vh;overflow-y:auto;border-radius:28px;padding:20px;background:var(--sheet)}
 .dlgc h3{margin:0 0 14px;font-size:22px;font-weight:800}
 .dlgc label{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:12px 0 6px}
-.dlgc input[type=text],.dlgc input[type=number],.dlgc textarea{width:100%;background:rgba(255,255,255,.12);border:1px solid var(--line);border-radius:14px;color:var(--ink);font:600 16px "Plus Jakarta Sans",sans-serif;padding:12px 14px;outline:none}
+.dlgc input[type=text],.dlgc input[type=number],.dlgc textarea{width:100%;background:rgba(255,255,255,.12);border:1px solid var(--line);border-radius:14px;color:var(--ink);font:600 16px var(--font,"Plus Jakarta Sans",sans-serif);padding:12px 14px;outline:none}
 .dlgc textarea{min-height:140px;resize:vertical;font-size:15px;line-height:1.4}
 .dlgc .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dlgc .imgf{display:flex;align-items:center;gap:12px}
@@ -508,7 +522,7 @@ let favs=new Set(ls.get("favs",[])),favAlb=new Set(ls.get("favAlb",[])),pls=ls.g
 let shuffle=ls.get("shuffle",false),repeat=ls.get("repeat",0);
 let queue=[],qi=-1,cur=null,url=null,npMode="art",np=false,listenSec=ls.get("listenSec",0),sessListen=0,counted=false;
 let eq=ls.get("eq",{on:false,g:[0,0,0,0,0],p:"flat"}),sleepAt=0,sleepEnd=false;
-const CFG0={mode:"album",color:"#1d5bd8",amoled:false,blur:true,anim:true,cols:2,lyr:24,autoplay:true,start:"feed",autolyr:true,autocover:true,albView:"grid",sbAuto:false,feed:null};
+const CFG0={mode:"album",color:"#1d5bd8",amoled:false,blur:true,anim:true,cols:2,lyr:24,autoplay:true,start:"feed",autolyr:true,autocover:true,albView:"grid",sbAuto:false,feed:null,font:"jakarta",radius:"normal",bg:"grad"};
 let cfg={...CFG0,...ls.get("cfg",{})},pins=ls.get("pins",[]),hist=ls.get("hist",[]),srch=ls.get("srch",[]);
 const saveCfg=()=>ls.set("cfg",cfg);
 const au=new Audio();au.preload="auto";au.loop=true;
@@ -552,7 +566,8 @@ function art(o,big){
 }
 const albOf=k=>albums.find(a=>a.k==k);
 const artT=t=>art(t&&albOf(t.ak));
-function plArt(p){
+function plArt(p,big){
+ if(covers["pl:"+p.id])return art({k:"pl:"+p.id},big);
  const ks=[...new Set(p.ids.filter(i=>byId[i]).map(i=>byId[i].ak))];
  if(ks.length>=4)return`<div class="mos">${ks.slice(0,4).map(k=>`<div>${art(albOf(k))}</div>`).join("")}</div>`;
  if(ks.length)return art(albOf(ks[0]));
@@ -588,7 +603,7 @@ function coll(){
   return{kind:"mix",title:m.title,artist:m.sub,ids,s:a0?a0.s:fallback(m.id),art:idsArt(ids,m.title,m.id),m,chips:["Mix","Bugün için"],meta:`${ids.length} şarkı · ${len(ids.reduce((s,i)=>s+(byId[i].dur||0),0))}`}}
  const p=pls.find(x=>x.id==view.id);if(!p)return null;
  const ids=p.ids.filter(i=>byId[i]),a0=ids.length&&albOf(byId[ids[0]].ak);
- return{kind:"pl",title:p.name,artist:"Playlist",ids,s:a0?a0.s:fallback(p.id),art:plArt(p),p,chips:["Playlist"],meta:`${ids.length} şarkı · ${len(ids.reduce((s,i)=>s+(byId[i].dur||0),0))}`};
+ return{kind:"pl",title:p.name,artist:"Playlist",ids,s:covers["pl:"+p.id]?.s||(a0?a0.s:fallback(p.id)),art:plArt(p,true),p,chips:["Playlist"],meta:`${ids.length} şarkı · ${len(ids.reduce((s,i)=>s+(byId[i].dur||0),0))}`};
 }
 
 /* ---------- lyrics ---------- */
@@ -808,7 +823,7 @@ function watchChunks(root){for(const k of Object.keys(chunks))if(!document.query
  root.querySelectorAll(".more-sent").forEach(s=>{if(chunkIO)chunkIO.observe(s);else while(s.isConnected)moreRows(s)})}
 function renderColl(){
  const c=coll();if(!c)return;
- const hk=JSON.stringify(view)+"|"+(c.kind=="album"?(covers[c.k]?.url||""):c.ids.slice(0,4).join());if($("heroArt").dataset.k!=hk){$("heroArt").dataset.k=hk;$("heroArt").innerHTML=c.art;$("cAvatar").innerHTML=c.kind=="album"?art(albOf(c.k)):c.art}
+ const hk=JSON.stringify(view)+"|"+(c.kind=="album"?(covers[c.k]?.url||""):(c.kind=="pl"&&covers["pl:"+c.p.id]?.url||"")+c.ids.slice(0,4).join());if($("heroArt").dataset.k!=hk){$("heroArt").dataset.k=hk;$("heroArt").innerHTML=c.art;$("cAvatar").innerHTML=c.kind=="album"?art(albOf(c.k)):c.art}
  $("cTitle").textContent=c.title;$("cArtist").textContent=c.artist;
  $("cChips").innerHTML=c.chips.map(g=>`<span class="glass">${esc(g)}</span>`).join("");
  $("cMeta").textContent=c.meta;
@@ -1275,7 +1290,9 @@ function collMenu(){
  if(c.kind=="album"&&!covers[c.k])items.push({label:"Kapağı internette ara",icon:ICON.disc,run:async()=>{toast("Kapak aranıyor…",true);const ok=await fetchCover(c.k,true);toast(ok?"Kapak bulundu":"Kapak bulunamadı");if(ok)afterCover(c.k)}});
  if(c.kind=="album")items.push({label:"Playlist'e ekle",icon:ICON.list,run:()=>plPicker(c.ids)},{label:"Albümü düzenle / kapak değiştir",icon:ICON.edit,run:()=>editAlbum(c.k)},{label:"Albümü sil",icon:ICON.trash,warn:1,run:()=>removeIds(c.ids)});
  else if(c.kind=="pl")items.push({label:"Yeniden adlandır",icon:ICON.edit,run:()=>form("Playlist adı",[{k:"name",label:"Ad",v:c.p.name}],v=>{if(v.name){c.p.name=v.name;savePls();render()}})},
-  {label:"Playlist'i sil",icon:ICON.trash,warn:1,run:()=>{pls=pls.filter(p=>p!=c.p);savePls();view=null;build();go("home")}});
+  {label:covers["pl:"+c.p.id]?"Kapak fotoğrafını değiştir":"Kapak fotoğrafı seç",icon:ICON.disc,run:()=>plCover(c.p)},
+  ...(covers["pl:"+c.p.id]?[{label:"Kapak fotoğrafını kaldır",icon:ICON.minus,run:async()=>{const k="pl:"+c.p.id,o=covers[k];if(o){if(o.url)URL.revokeObjectURL(o.url);if(o.turl)URL.revokeObjectURL(o.turl)}delete covers[k];await del("covers",k);$("heroArt").dataset.k="";render();toast("Kapak kaldırıldı")}}]:[]),
+  {label:"Playlist'i sil",icon:ICON.trash,warn:1,run:async()=>{const k="pl:"+c.p.id;if(covers[k]){delete covers[k];await del("covers",k)}pls=pls.filter(p=>p!=c.p);savePls();view=null;build();go("home")}});
  items.push({label:"Şarkıları seç",icon:ICON.list,run:()=>enterSel(null)},{label:"Müzik ekle",icon:ICON.add,run:pick});
  sheet(items);
 }
@@ -1317,7 +1334,7 @@ async function removeIds(ids){
  for(const id of ids){await del("tracks",id);favs.delete(id)}
  pls.forEach(p=>p.ids=p.ids.filter(i=>!set.has(i)));savePls();saveFavs();
  tracks=tracks.filter(t=>!set.has(t.id));
- for(const k of Object.keys(covers))if(!tracks.some(t=>t.ak==k)){if(covers[k].url)URL.revokeObjectURL(covers[k].url);delete covers[k];await del("covers",k)}
+ for(const k of Object.keys(covers))if(!k.startsWith("pl:")&&!tracks.some(t=>t.ak==k)){if(covers[k].url)URL.revokeObjectURL(covers[k].url);delete covers[k];await del("covers",k)}
  build();go(tab=="coll"&&coll()?"coll":"home");toast(ids.length>1?`${ids.length} şarkı silindi`:"Silindi");
 }
 
@@ -1477,15 +1494,27 @@ function histPanel(){
  dialog(`<h3>Dinleme geçmişi</h3>${h||'<p class="hint">Henüz geçmiş yok.</p>'}<div class="dlgb"><button class="ok" data-close>Tamam</button></div>`);
 }
 
+function plCover(p){
+ $("imgFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;toast("Kapak hazırlanıyor…",true);
+  const ok=await setCover("pl:"+p.id,f);toast(ok?"Kapak güncellendi":"Bu görsel okunamadı");$("heroArt").dataset.k="";bgK=null;render()};
+ $("imgFile").click();
+}
+
 /* ---------- settings ---------- */
 const SWATCH=["#1d5bd8","#e0233b","#ff5fa8","#8b5cf6","#0ea5a4","#2f8f5b","#f59e0b","#475569"];
-function applyCfg(){const h=document.documentElement;h.classList.toggle("noblur",!cfg.blur);h.classList.toggle("noanim",!cfg.anim);h.classList.toggle("c3",cfg.cols==3);h.style.setProperty("--lyr",cfg.lyr+"px");saveCfg();bgK=null;render()}
+const FONTS={jakarta:['"Plus Jakarta Sans",system-ui,sans-serif',"Tide (varsayılan)"],system:['-apple-system,system-ui,sans-serif',"iPhone (SF Pro)"],rounded:['ui-rounded,"SF Pro Rounded",-apple-system,sans-serif',"Yuvarlak"],serif:['ui-serif,"New York",Georgia,serif',"Serif"],mono:['ui-monospace,"SF Mono",Menlo,monospace',"Mono"]};
+function applyCfg(){const h=document.documentElement;h.style.setProperty("--font",(FONTS[cfg.font]||FONTS.jakarta)[0]);
+ ["r-sharp","r-round"].forEach(c=>h.classList.remove(c));if(cfg.radius!="normal")h.classList.add("r-"+cfg.radius);
+ ["bg-flat","bg-deep"].forEach(c=>h.classList.remove(c));if(cfg.bg!="grad")h.classList.add("bg-"+cfg.bg);h.classList.toggle("noblur",!cfg.blur);h.classList.toggle("noanim",!cfg.anim);h.classList.toggle("c3",cfg.cols==3);h.style.setProperty("--lyr",cfg.lyr+"px");saveCfg();bgK=null;render()}
 function settings(){
  const sw=(k,l,hint)=>`<label class="sw">${l}<input type="checkbox" data-cb="${k}" ${cfg[k]?"checked":""}></label>${hint?`<p class="hint" style="margin-top:0">${hint}</p>`:""}`;
  const ch=(k,opts)=>`<div class="chipset">${opts.map(([v,l])=>`<button data-ch="${k}" data-v="${v}" class="${String(cfg[k])==String(v)?"on":""}">${l}</button>`).join("")}</div>`;
  const html=()=>`<h3>Ayarlar</h3>
   <h4>Renk</h4>${ch("mode",[["album","Albüm rengi"],["fixed","Sabit renk"]])}
-  ${cfg.mode=="fixed"?`<div class="sws">${SWATCH.map(c=>`<button data-col="${c}" class="${cfg.color==c?"on":""}" style="background:${c}" aria-label="${c}"></button>`).join("")}</div>`:""}
+  ${cfg.mode=="fixed"?`<div class="sws">${SWATCH.map(c=>`<button data-col="${c}" class="${cfg.color==c?"on":""}" style="background:${c}" aria-label="${c}"></button>`).join("")}<label class="colpick ${SWATCH.includes(cfg.color)?"":"on"}" aria-label="Özel renk"><input type="color" id="colIn" value="${cfg.color}"></label></div><p class="hint" style="margin-top:0">Gökkuşağı daireye dokunup istediğin rengi seçebilirsin.</p>`:""}
+  <h4>Tema</h4><label>Yazı tipi</label>${ch("font",Object.entries(FONTS).map(([k,[,l]])=>[k,l]))}
+  <label>Köşeler</label>${ch("radius",[["sharp","Keskin"],["normal","Normal"],["round","Yuvarlak"]])}
+  <label>Arka plan</label>${ch("bg",[["grad","Gradyan"],["flat","Düz renk"],["deep","Koyu"]])}
   ${sw("amoled","Saf siyah arka plan","OLED ekranda pil dostu; renk sadece butonlarda kalır.")}
   <h4>Görünüm</h4>${sw("blur","Cam efekti")}${sw("anim","Hareketli arka plan","Çalma ekranındaki akan kapak.")}
   ${sw("sbAuto","Yan çevirince StandBy","Müzik çalarken telefonu yan çevirince büyük saat ekranı açılır.")}
@@ -1504,7 +1533,8 @@ function settings(){
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
-  box.addEventListener("change",e=>{const k=e.target.dataset.cb;if(!k)return;cfg[k]=e.target.checked;applyCfg()});
+  box.addEventListener("input",e=>{if(e.target.id=="colIn"){cfg.color=e.target.value;applyCfg()}});
+  box.addEventListener("change",e=>{if(e.target.id=="colIn"){cfg.color=e.target.value;applyCfg();return redo()}const k=e.target.dataset.cb;if(!k)return;cfg[k]=e.target.checked;applyCfg()});
   box.addEventListener("click",e=>{
    const c=e.target.closest("[data-ch]");if(c){const k=c.dataset.ch,v=c.dataset.v;cfg[k]=typeof CFG0[k]=="number"?+v:v;applyCfg();return redo()}
    const col=e.target.closest("[data-col]");if(col){cfg.color=col.dataset.col;applyCfg();return redo()}
