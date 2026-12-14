@@ -254,6 +254,8 @@ html.compact #pbar{height:76px}
 #side .updbar,#side .updbar:hover{margin:8px 0;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:13px}
 html.wide.side-icons #side .updbar::before{content:"↑";font-size:18px}
 html.minimode .toast{display:none}
+html.sleeping *,html.sleeping *::before,html.sleeping *::after{animation-play-state:paused!important}
+html.sleeping #ubg video{display:none}
 /* mini player window */
 #mm{display:none}
 html.minimode body>*:not(.app):not(.toast):not(#ubg):not(#mm){display:none!important}
@@ -733,10 +735,75 @@ if(!eq.g||eq.g.length!=10){ // older 5-band settings → 10 bands (interpolated 
  eq.g=nf.map(f=>{const x=Math.log(f);if(x<=Math.log(of[0]))return og[0];if(x>=Math.log(of[4]))return og[4];for(let i=0;i<4;i++){const a=Math.log(of[i]),b=Math.log(of[i+1]);if(x<=b)return Math.round(og[i]+(og[i+1]-og[i])*(x-a)/(b-a))}return 0});
  if(eq.p!="flat")eq.p="custom";ls.set("eq",eq)}
 if(eq.norm==null)eq.norm=true;
-const CFG0={mode:"album",color:"#1d5bd8",amoled:false,blur:true,anim:true,cols:2,lyr:24,autoplay:true,start:"feed",autolyr:true,autocover:true,albView:"grid",sbAuto:false,feed:null,font:"jakarta",radius:"normal",bg:"grad",analyze:true,smartShuf:true,autometa:true,look:"classic",scale:100,density:"normal",bgMode:"none",bgBlur:24,bgDim:35,side:"full",npLayout:"side",pbLyr:true,pbQ:true,pbEq:true,pbMini:true,tray:true,discord:false,discordId:"",css:"",folders:[]};
+const CFG0={mode:"album",color:"#1d5bd8",amoled:false,blur:true,anim:true,cols:2,lyr:24,autoplay:true,start:"feed",autolyr:true,autocover:true,albView:"grid",sbAuto:false,feed:null,font:"jakarta",radius:"normal",bg:"grad",analyze:true,smartShuf:true,autometa:true,look:"classic",scale:100,density:"normal",bgMode:"none",bgBlur:24,bgDim:35,side:"full",npLayout:"side",pbLyr:true,pbQ:true,pbEq:true,pbMini:true,tray:true,discord:false,discordId:"",css:"",folders:[],engine:"rust",xfade:"0",writeTags:true};
 let cfg={...CFG0,...ls.get("cfg",{})},pins=ls.get("pins",[]),hist=ls.get("hist",[]),srch=ls.get("srch",[]);
 const saveCfg=()=>ls.set("cfg",cfg);
-const au=new Audio();au.preload="auto";au.loop=true;
+/* Windows: playback runs in the Rust engine (gapless, crossfade, EQ). RustAudio looks like an <audio> element to the rest of the app. */
+const ENGINE=!!(window.__TAURI__&&window.__TAURI__.core&&window.__TAURI__.event)&&cfg.engine!="web";
+class RustAudio extends EventTarget{
+ constructor(){super();const T=window.__TAURI__;this.T=T;this._src="";this._id=null;this._t=0;this._d=NaN;this._paused=true;this._want=false;this._vol=1;this._at=0;this._gen=0;this._loading=null;
+  this.preload="auto";this.loop=false;this.readyState=0;this.networkState=1;this._err=null;this.mode="rust";this.track=null;this.follow=null;this.h=null;this._pre=null;
+  T.event.listen("pl",e=>this._ev(e.payload));}
+ _inv(c,a,o){return this.T.core.invoke(c,a,o).catch(e=>{dbg("motor: "+c+" "+e)})}
+ _fire(n){this.dispatchEvent(new Event(n))}
+ _html(){if(this.h)return this.h;const h=new Audio();h.preload="auto";this.h=h;
+  ["loadedmetadata","canplay","playing","play","pause","timeupdate","ended","seeked","error","waiting","stalled","emptied"].forEach(n=>h.addEventListener(n,()=>{if(this.mode=="html")this._fire(n)}));return h}
+ get src(){return this._src}
+ set src(v){this._setSrc(v)}
+ getAttribute(n){return n=="src"?(this._src||null):null}
+ setAttribute(n,v){if(n=="src")this.src=v}
+ removeAttribute(n){if(n!="src")return;this._src="";this._id=null;this._want=false;this._paused=true;if(this.h){this.h.pause();this.h.removeAttribute("src")}this._inv("player_ctl",{cmd:"pause"})}
+ get error(){return this.mode=="html"&&this.h?this.h.error:this._err}
+ get currentTime(){if(this.mode=="html"&&this.h)return this.h.currentTime;if(!this._paused&&this._at){const t=this._t+(performance.now()-this._at)/1000;return isFinite(this._d)?Math.min(this._d,t):t}return this._t}
+ set currentTime(v){if(this.mode=="html"&&this.h){this.h.currentTime=v;return}v=Math.max(0,+v||0);this._t=v;this._at=performance.now();if(this._id)this._inv("player_ctl",{cmd:"seek",value:v})}
+ get duration(){return this.mode=="html"&&this.h?this.h.duration:this._d}
+ get paused(){return this.mode=="html"&&this.h?this.h.paused:this._paused}
+ get volume(){return this._vol}
+ set volume(v){this._vol=v;this._inv("player_ctl",{cmd:"volume",value:v});if(this.h)this.h.volume=v}
+ load(){}
+ play(){this._want=true;if(this.mode=="html")return this._html().play();
+  if(this._paused){this._paused=false;this._at=performance.now();this._fire("play")}
+  if(!this._loading&&this._id)this._inv("player_ctl",{cmd:"play"});return Promise.resolve()}
+ pause(){this._want=false;if(this.mode=="html"){if(this.h)this.h.pause();return}
+  if(!this._paused){this._t=this.currentTime;this._paused=true;this._fire("pause")}if(!this._loading)this._inv("player_ctl",{cmd:"pause"})}
+ _setSrc(url){
+  this._src=url||"";const t=this.track;this.track=null;
+  if(this.mode=="html"&&this.h){this.h.pause();this.h.removeAttribute("src")}this.mode="rust";this._err=null;
+  if(!t){return}
+  const gen=++this._gen,follow=this.follow==t.id;this.follow=null;
+  if(!follow){this._paused=true;this._t=0;this._at=0}this._id=t.id;this._d=t.dur||NaN;this.readyState=0;
+  const gain=engGain(t),head={"x-id":t.id,"x-ext":(t.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase(),"x-gain":String(gain),"x-dur":String(t.dur||0),"x-follow":follow?"1":"0"};
+  const done=()=>{if(this._gen!=gen)return;this._loading=null;if(this._want)this._inv("player_ctl",{cmd:"play"})};
+  if(t.path){this._loading=this._inv("player_load",{id:t.id,path:t.path,start:0,play:false,follow,gain,dur:t.dur||0}).then(done)}
+  else if(t.blob){this._loading=t.blob.arrayBuffer().then(buf=>{if(this._gen!=gen)return;head["x-play"]="0";head["x-start"]="0";
+    return this._inv("player_load_bytes",new Uint8Array(buf),{headers:head})}).then(done).catch(()=>{this._loading=null})}
+ }
+ preloadTrack(t){
+  const key=t?t.id:"";if(this._pre===key)return;this._pre=key;
+  if(!t)return this._inv("player_preload",{id:null,path:null,gain:0,dur:0});
+  const gain=engGain(t);
+  if(t.path)return this._inv("player_preload",{id:t.id,path:t.path,gain,dur:t.dur||0});
+  if(t.blob)t.blob.arrayBuffer().then(buf=>{if(this._pre!==key)return;this._inv("player_preload_bytes",new Uint8Array(buf),{headers:{"x-id":t.id,"x-ext":(t.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase(),"x-gain":String(gain),"x-dur":String(t.dur||0)}})}).catch(()=>{});
+ }
+ _ev(p){
+  if(this.mode=="html")return;
+  const mine=p.id==null||p.id===this._id;
+  switch(p.k){
+   case"loaded":if(!mine)return;if(p.d)this._d=p.d;if(!this._paused){}else{this._t=p.t||0}this._at=performance.now();this.readyState=4;this._fire("loadedmetadata");this._fire("canplay");break;
+   case"playing":if(!mine)return;this._paused=false;this._at=performance.now();this._fire("playing");break;
+   case"pos":if(!mine)return;this._t=p.t;if(p.d)this._d=p.d;this._at=performance.now();this._fire("timeupdate");break;
+   case"seeked":if(!mine)return;this._t=p.t;this._at=performance.now();this._fire("seeked");this._fire("timeupdate");break;
+   case"ended":if(!mine)return;
+    if(p.prev){this.follow=p.prev;this._t=0;this._at=performance.now()}else{this._t=this._d||this._t;this._paused=true}
+    this._fire("ended");break;
+   case"error":if(p.id&&!mine)return;dbg("ses motoru: "+(p.msg||""));
+    if(/unsupported/.test(p.msg||"")&&this._src){this.mode="html";const h=this._html();h.src=this._src;h.volume=this._vol;if(this._want)h.play().catch(()=>{});return}
+    this._err={code:4,message:p.msg||""};this._fire("error");break;
+  }
+ }
+}
+function engGain(t){try{return eq.norm?normDb(t):0}catch(e){return 0}}
+const au=ENGINE?new RustAudio():new Audio();au.preload="auto";au.loop=!ENGINE;
 let manualAt=0,lastCT=0,maxCT=0,advId=null,userPause=false,loadAt=0,resumeTries=0;const manual=()=>{manualAt=Date.now();maxCT=0};
 let dbgLog=ls.get("dbg",[]);
 function dbg(m){dbgLog.push([Date.now(),m,Math.round((au.currentTime||0)*10)/10,document.hidden?1:0,au.readyState,au.networkState]);if(dbgLog.length>80)dbgLog=dbgLog.slice(-80);ls.set("dbg",dbgLog)}
@@ -1026,6 +1093,17 @@ async function fetchLyrics(t,force){
 function jsonp(url){return new Promise((res,rej)=>{const cb="tj"+uid(),sc=document.createElement("script");const clean=()=>{delete window[cb];sc.remove();clearTimeout(to)};const to=setTimeout(()=>{clean();rej(new Error("timeout"))},9000);window[cb]=d=>{clean();res(d)};sc.onerror=()=>{clean();rej(new Error("load"))};sc.src=url+(url.includes("?")?"&":"?")+"callback="+cb;document.head.appendChild(sc)})}
 async function blobFrom(url){try{const r=await tfetch(url,{mode:"cors"});if(!r.ok)return null;const b=await r.blob();return b.type.startsWith("image/")?b:null}catch(e){return null}}
 const coverMiss=ls.get("coverMiss",{}),coverBusy=new Set();
+/* ---------- write song info into the music file (Windows, music-folder songs) ---------- */
+const tagQ=new Set();
+async function writeFileTags(t,withCover){
+ if(!TA||!t||!t.path||!cfg.writeTags)return false;
+ if(t.id==cur&&!au.paused){tagQ.add(t.id+(withCover?"|c":""));return false} // the playing file is written when the song changes
+ const single=t.ak.includes("\u0001single\u0001");let cover=null;
+ if(withCover&&covers[t.ak]&&covers[t.ak].blob){try{cover=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(covers[t.ak].blob)})}catch(e){}}
+ try{const st=await TA.core.invoke("write_tags",{path:t.path,tags:{title:t.title,artist:t.artist,album:single?null:t.album,album_artist:t.albumArtist||"",year:t.year||"",genre:t.genre||"",track:t.no||null,disc:t.disc||null,cover}});
+  t.size=st.size;t.mtime=st.mtime;delete t.edited;await put("tracks",t);return true}catch(e){dbg("etiket yazılamadı: "+e);toast("Dosyaya yazılamadı: "+t.name);return false}
+}
+function flushTagWrites(){if(!tagQ.size)return;const L=[...tagQ];tagQ.clear();setTimeout(async()=>{for(const k of L){const[id,c]=k.split("|");const t=byId[id];if(t&&t.id!=cur)await writeFileTags(t,!!c);else if(t)tagQ.add(k)}},800)}
 /* ---------- song info from the internet (for files without tags) ---------- */
 const UNK="Unknown Artist";
 async function metaSearch(t){
@@ -1047,7 +1125,7 @@ async function applyMeta(t,c){
  t.ak=keyFor(single?"":t.album,t.albumArtist,t.artist,t.title);await put("tracks",t);
  if(old!=t.ak){if(covers[old]&&!covers[t.ak]&&!tracks.some(x=>x!=t&&x.ak==old))await moveCover(old,t.ak);if(favAlb.has(old)&&!tracks.some(x=>x.ak==old)){favAlb.delete(old);favAlb.add(t.ak);saveFavs()}}
  if(!covers[t.ak]&&c.art){const b=await blobFrom(c.art);if(b)await setCover(t.ak,b)}
- build();
+ build();writeFileTags(t,true);
 }
 async function autoMeta(list,manualRun){
  if(!online())return manualRun&&toast("İnternet bağlantısı yok");
@@ -1495,7 +1573,12 @@ function memLoad(id){
  memBusy.set(id,p);return p;
 }
 let srcKind="",prefFor=null;
-function prefetchNext(){const n=queue[qi+1];if(n&&prefFor!=n&&byId[n]){prefFor=n;memLoad(n).then(m=>m&&dbg("sıradaki belleğe alındı"))}}
+function engineNext(){if(!ENGINE)return;
+ let n=null;if(sleepEnd)n=null;else if(repeat==2)n=cur;else if(qi<queue.length-1)n=queue[qi+1];else if(repeat==1)n=queue[0];
+ // autoplay: line up similar songs before the last one ends, so the switch is gapless too
+ if(!n&&!sleepEnd&&repeat==0&&cfg.autoplay&&cur&&qi==queue.length-1){const add=radio(cur);if(add.length){queue.push(...add);ls.set("q",{ids:queue,qi});n=queue[qi+1];if(npMode=="q")renderQueue()}}
+ const t=n&&byId[n];au.preloadTrack(t&&!t.lost&&(t.path||t.blob)?t:null)}
+function prefetchNext(){if(ENGINE)return engineNext();const n=queue[qi+1];if(n&&prefFor!=n&&byId[n]){prefFor=n;memLoad(n).then(m=>m&&dbg("sıradaki belleğe alındı"))}}
 let lostRun=0;
 function load(id,autoplay,startAt){
  const t=byId[id];if(!t)return;
@@ -1503,12 +1586,14 @@ function load(id,autoplay,startAt){
   if(autoplay&&queue.length>1&&++lostRun<queue.length)setTimeout(()=>{if(cur==id)next(true)},900);else lostRun=0;return}
  lostRun=0;
  dbg("yükle: "+(t.title||"").slice(0,30)+(autoplay?"":" (beklet)"));cur=id;counted=false;lastT=0;lastCT=0;advId=null;manual();loadAt=Date.now();resumeTries=0;if(autoplay)userPause=false;const old=url,m=mem.get(id);
- if(t.path){url=TA.core.convertFileSrc(t.path);srcKind="disk"}else if(m){url=m.url;srcKind="bellek"}else{url=URL.createObjectURL(t.blob.slice(0,t.blob.size,mimeOf(t)));srcKind="depo"}
+ if(ENGINE)srcKind="motor";
+ if(t.path){url=TA.core.convertFileSrc(t.path);if(!ENGINE)srcKind="disk"}else if(m){url=m.url;if(!ENGINE)srcKind="bellek"}else{url=URL.createObjectURL(t.blob.slice(0,t.blob.size,mimeOf(t)));srcKind="depo"}
+ if(ENGINE){au.track=t;flushTagWrites()}
  au.src=url;if(startAt>0)au.addEventListener("loadedmetadata",()=>{try{manual();au.currentTime=startAt}catch(e){}},{once:true});if(old&&![...mem.values()].some(x=>x.url==old))setTimeout(()=>{if(old!=url&&![...mem.values()].some(x=>x.url==old))URL.revokeObjectURL(old)},10000);
  if(autoplay){claimSession();ensureEQ();playSafe()}
  ls.set("last",id);saveQ();mediaMeta();refreshPlaying();
  // started from storage: copy it into memory and switch over while we are still near the start
- if(srcKind=="depo")memLoad(id).then(m2=>{if(!m2||cur!=id||url==m2.url)return;const at=au.currentTime;
+ if(!ENGINE&&srcKind=="depo")memLoad(id).then(m2=>{if(!m2||cur!=id||url==m2.url)return;const at=au.currentTime;
   if(at<5){const wasPlaying=!au.paused;dbg("belleğe geçildi @"+at.toFixed(1)+"s");const prevUrl=url;manual();url=m2.url;srcKind="bellek";au.src=url;
    au.addEventListener("loadedmetadata",()=>{try{manual();if(at>.3)au.currentTime=at}catch(e){}},{once:true});if(wasPlaying)playSafe();
    setTimeout(()=>{if(prevUrl!=url&&![...mem.values()].some(x=>x.url==prevUrl))URL.revokeObjectURL(prevUrl)},10000)}});
@@ -1522,7 +1607,8 @@ function refreshPlaying(){
  else document.querySelectorAll("#hBody .row[data-id],#res .row[data-id],#fBody .row[data-id]").forEach(r=>r.classList.toggle("cur",r.dataset.id==cur));
  const c=coll();theme(np&&cur?(albOf(byId[cur].ak)?.s):tab=="coll"&&c?c.s:(c?c.s:null));
 }
-const saveQ=()=>{ls.set("q",{ids:queue,qi});if(queue[qi+1]!=prefFor)prefFor=null};
+let engQT=0;
+const saveQ=()=>{ls.set("q",{ids:queue,qi});if(ENGINE){clearTimeout(engQT);engQT=setTimeout(engineNext,250)}if(queue[qi+1]!=prefFor)prefFor=null};
 function savePos(){if(cur)ls.set("pos",{id:cur,t:au.currentTime||0})}
 const artCache={};
 async function artData(k){
@@ -1602,8 +1688,10 @@ let actx=null,filters=[],preamp=null,normG=null,limiter=null;
 const dbLin=d=>Math.pow(10,d/20);
 function eqHeadroom(){const m=Math.max(0,...(eq.on?eq.g:[0]));return m?-(m*.8+.5):0} // keep boosted bands from clipping
 function normDb(t){if(!eq.norm||!t||t.rms==null)return 0;let g=-16-t.rms;if(t.peak)g=Math.min(g,-20*Math.log10(t.peak)+1.5);return Math.max(-10,Math.min(6,g))}
-function applyNorm(){if(!normG||!actx)return;const g=dbLin(normDb(byId[cur]));try{normG.gain.setTargetAtTime(g,actx.currentTime,.05)}catch(e){normG.gain.value=g}}
+function applyNorm(){if(ENGINE){const t=byId[cur];if(t)TA.core.invoke("player_gain",{id:t.id,db:engGain(t)}).catch(()=>{});return}if(!normG||!actx)return;const g=dbLin(normDb(byId[cur]));try{normG.gain.setTargetAtTime(g,actx.currentTime,.05)}catch(e){normG.gain.value=g}}
+function engineEq(){if(ENGINE)TA.core.invoke("player_eq",{on:!!eq.on,gains:eq.g.map(Number),preamp:eqHeadroom()}).catch(()=>{})}
 function ensureEQ(){
+ if(ENGINE)return engineEq();
  if(actx){if(actx.state=="suspended")actx.resume().catch(()=>{});return}
  if(!eq.on||document.hidden)return; // never build the audio graph in the background: it would start silent
  claimSession();
@@ -1614,7 +1702,7 @@ function ensureEQ(){
   src.connect(preamp);filters.reduce((a,b)=>(a.connect(b),b),preamp).connect(normG);normG.connect(limiter);limiter.connect(actx.destination);applyEQ();applyNorm();
  }catch(e){actx=null;toast("Ekolayzır bu cihazda açılamadı")}
 }
-function applyEQ(){filters.forEach((b,i)=>b.gain.value=eq.on?eq.g[i]:0);if(preamp)preamp.gain.value=dbLin(eqHeadroom());applyNorm();ls.set("eq",eq)}
+function applyEQ(){if(ENGINE){engineEq();applyNorm();ls.set("eq",eq);return}filters.forEach((b,i)=>b.gain.value=eq.on?eq.g[i]:0);if(preamp)preamp.gain.value=dbLin(eqHeadroom());applyNorm();ls.set("eq",eq)}
 document.addEventListener("visibilitychange",()=>{dbg(document.hidden?"ekran kapandı / arka plan":"uygulama açıldı");if(document.hidden){savePos();return}claimSession();if(wantPlay&&au.paused&&cur)au.play().then(()=>{wantPlay=false}).catch(()=>{});if(actx&&actx.state!="running"&&!au.paused)actx.resume().catch(()=>{})});
 function eqPanel(){
  const html=()=>`<h3>Ekolayzır</h3><label class="sw">Açık<input type="checkbox" id="eqOn" ${eq.on?"checked":""}></label>
@@ -1721,8 +1809,11 @@ function collMenu(){
  if(tab!="coll"||!c){
   return sheet([{label:"Müzik ekle",icon:ICON.add,run:pick},{label:"Yeni playlist",icon:ICON.list,run:()=>newPlaylist()},{label:"Ayarlar",icon:ICON.edit,run:settings},
    {label:"Tide Wrapped",icon:ICON.star,run:openWrapped},
-   {label:"Tüm şarkıları analiz et",icon:ICON.disc,run:async()=>{if(!cfg.analyze)return toast("Önce Ayarlar'dan ses analizini aç");const L=tracks.filter(t=>!t.lost&&(!t.wave||t.rms==null));let n=0;for(const t of L){if(document.hidden){toast("Uygulama arka plana geçti, analiz durdu");break}toast(`Analiz ${++n}/${L.length} · ekranı açık tut`,true);await analyze(t)}if(!document.hidden)toast(L.length?"Analiz tamamlandı":"Bütün şarkılar zaten analiz edilmiş")}},
+   {label:"Tüm şarkıları analiz et",icon:ICON.disc,run:async()=>{if(!cfg.analyze)return toast("Önce Ayarlar'dan ses analizini aç");const L=tracks.filter(t=>!t.lost&&(!t.wave||t.rms==null));let n=0;
+    if(TA&&ENGINE){let i=0;const work=async()=>{while(i<L.length){const t=L[i++];toast(`Analiz ${++n}/${L.length}`,true);try{await analyze(t)}catch(e){}}};await Promise.all([work(),work(),work(),work()]);return toast(L.length?"Analiz tamamlandı":"Bütün şarkılar zaten analiz edilmiş")}
+    for(const t of L){if(document.hidden){toast("Uygulama arka plana geçti, analiz durdu");break}toast(`Analiz ${++n}/${L.length} · ekranı açık tut`,true);await analyze(t)}if(!document.hidden)toast(L.length?"Analiz tamamlandı":"Bütün şarkılar zaten analiz edilmiş")}},
    {label:"Eksik şarkı bilgilerini bul",icon:ICON.disc,run:()=>autoMeta(tracks,true)},
+   ...(TA?[{label:"Bilgileri müzik dosyalarına yaz",icon:ICON.edit,run:async()=>{const L=tracks.filter(t=>t.path&&(t.metaFix||t.edited));if(!L.length)return toast("Yazılacak değişiklik yok");let n=0,i=0;for(const t of L){toast(`Dosyalara yazılıyor ${++i}/${L.length}`,true);if(await writeFileTags(t,true))n++}toast(`${n} dosya güncellendi`)}}]:[]),
    {label:"Tüm eksik sözleri bul",icon:ICON.list,run:()=>bulk("lyr")},{label:"Eksik kapakları bul",icon:ICON.disc,run:()=>bulk("cover")},
    {label:"Ses kalitesi raporu",icon:ICON.disc,run:qualityPanel},
    {label:"Yinelenen şarkılar",icon:ICON.queue,run:dupPanel},
@@ -1769,12 +1860,12 @@ function editTrack(id){
   {k:"albumArtist",label:"Albüm sanatçısı",v:t.albumArtist,ph:"Boşsa sanatçı kullanılır"},{k:"no",label:"Şarkı no",type:"number",v:t.no||""},{k:"year",label:"Yıl",type:"number",v:t.year},{k:"genre",label:"Tür",v:t.genre},
   {k:"lyr",label:"Sözler",type:"textarea",v:t.lyr||"",ph:"Düz metin ya da [00:12.50] formatında LRC"}],
   async v=>{
-   const old=t.ak;Object.assign(t,{title:v.title||t.title,artist:v.artist||"Unknown Artist",albumArtist:v.albumArtist,no:parseInt(v.no)||0,year:v.year.slice(0,4),genre:v.genre,lyr:v.lyr});
+   const old=t.ak;t.edited=1;Object.assign(t,{title:v.title||t.title,artist:v.artist||"Unknown Artist",albumArtist:v.albumArtist,no:parseInt(v.no)||0,year:v.year.slice(0,4),genre:v.genre,lyr:v.lyr});
    t.album=v.album||t.title;t.ak=keyFor(v.album,v.albumArtist,t.artist,t.title);
-   await put("tracks",t);await moveCover(old,t.ak);
+   await put("tracks",t);await moveCover(old,t.ak);writeFileTags(t,false);
    if(view&&view.t=="album"&&view.k==old&&!tracks.some(x=>x.ak==old))view={t:"album",k:t.ak};
    lyrFor=null;build();render();if(cur==id)mediaMeta();toast("Kaydedildi");
-  },"Değişiklikler sadece Tide'da geçerli, dosyanın kendisi değişmez.");
+  },TA&&t.path&&cfg.writeTags?"Değişiklikler müzik dosyasına da yazılır.":"Değişiklikler sadece Tide'da geçerli, dosyanın kendisi değişmez.");
 }
 function editAlbum(k){
  const a=albOf(k);if(!a)return;const t0=byId[a.ids[0]];
@@ -1785,6 +1876,7 @@ function editAlbum(k){
    if(v.img){const ok=await setCover(nk,v.img,true);if(!ok)toast("Görsel okunamadı")}
    if(nk!=k){await moveCover(k,nk);if(covers[k]&&!tracks.some(t=>t.ak==k)){delete covers[k];await del("covers",k)}}
    view={t:"album",k:nk};ls.set("view",view);bgK=null;build();render();mediaMeta();toast("Kaydedildi");
+   (async()=>{for(const id of a.ids)await writeFileTags(byId[id],!!v.img)})();
   },"Değişiklikler sadece Tide'da geçerli.");
 }
 async function removeIds(ids){
@@ -2010,6 +2102,7 @@ function applyLook(){
  ["pbLyr","pbQ","pbEq","pbMini"].forEach(k=>{const b=$(k);if(b)b.style.display=cfg[k]===false||(k=="pbMini"&&!DESK)?"none":""});
  bgLayer();
  if(DESK)try{TA.core.invoke("set_close_to_tray",{on:!!cfg.tray})}catch(e){}
+ if(ENGINE)try{TA.core.invoke("player_ctl",{cmd:"xfade",value:cfg.xfade=="auto"?-1:Number(cfg.xfade)||0})}catch(e){}
 }
 let bgShown="";
 function bgLayer(){
@@ -2064,6 +2157,11 @@ function settings(){
   <label>Müzik klasörleri</label><p class="hint" style="margin-top:0">Klasöre attığın her şarkı otomatik eklenir, sildiğin çıkar. Dosyalar kopyalanmaz, yerinden çalınır.</p>
   ${(cfg.folders||[]).map((f,i)=>`<div class="fold"><span>${esc(f)}</span><button data-fdel="${i}" aria-label="Klasörü kaldır">✕</button></div>`).join("")}
   <div class="row2"><button class="glass" data-fadd>Klasör ekle</button>${(cfg.folders||[]).length?`<button class="glass" data-fscan>Şimdi tara</button>`:""}</div>
+  <label>Ses motoru</label>${ch("engine",[["rust","Tide (Rust)"],["web","Tarayıcı"]])}
+  <p class="hint" style="margin-top:0">Tide motoru boşluksuz çalar, geçiş efektleri yapar ve daha az kaynak kullanır. Değişiklik uygulamayı yeniden açınca geçerli olur.</p>
+  ${ENGINE?`<label>Şarkı geçişi</label>${ch("xfade",[["0","Boşluksuz"],["3","3 sn"],["6","6 sn"],["10","10 sn"],["auto","AutoMix"]])}
+  <p class="hint" style="margin-top:0">AutoMix şarkının sessiz bitişini atlar ve sonrakini DJ gibi yumuşakça bindirir.</p>`:""}
+  ${sw("writeTags","Değişiklikleri müzik dosyasına da yaz","Klasördeki şarkılarda düzenlediğin ya da internetten bulunan bilgiler ve kapak MP3'ün içine kaydedilir. Başka programlarda da doğru görünür.")}
   <label>Kenar çubuğu</label>${ch("side",[["full","Tam"],["icons","Sadece ikonlar"],["hidden","Gizli"]])}
   <label>Çalma ekranı</label>${ch("npLayout",[["side","Yan yana"],["center","Ortada"]])}
   <label>Alt çubuktaki butonlar</label>${sw("pbLyr","Sözler")}${sw("pbQ","Sıradaki")}${sw("pbEq","Ekolayzır")}${sw("pbMini","Mini oynatıcı")}
@@ -2080,7 +2178,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 28 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 29 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
@@ -2089,7 +2187,7 @@ function settings(){
    if(e.target.id=="dcId"){cfg.discordId=e.target.value.trim();saveCfg();presence(true)}});
   box.addEventListener("change",e=>{if(e.target.id=="colIn"){cfg.color=e.target.value;applyCfg();return redo()}const k=e.target.dataset.cb;if(!k)return;cfg[k]=e.target.checked;applyCfg();if(k=="discord"){presence(true);redo()}});
   box.addEventListener("click",e=>{
-   const c=e.target.closest("[data-ch]");if(c){const k=c.dataset.ch,v=c.dataset.v;cfg[k]=typeof CFG0[k]=="number"?+v:v;applyCfg();return redo()}
+   const c=e.target.closest("[data-ch]");if(c){const k=c.dataset.ch,v=c.dataset.v;const was=cfg[k];cfg[k]=typeof CFG0[k]=="number"?+v:v;applyCfg();if(k=="engine"&&was!=cfg[k])toast("Yeni ses motoru uygulamayı yeniden açınca devreye girer");return redo()}
    const col=e.target.closest("[data-col]");if(col){cfg.color=col.dataset.col;applyCfg();return redo()}
    if(e.target.closest("[data-feed]"))return feedEdit();
    if(e.target.closest("[data-dbg]"))return showDbg();
@@ -2235,7 +2333,14 @@ async function checkUpdate(manualRun){
   else if(manualRun)toast("Tide güncel ("+cur+")");
  }catch(e){if(manualRun)toast("Güncelleme kontrol edilemedi")}
 }
-let updInfo=null;
+let updInfo=null,updBusy=false;
+async function selfUpdate(){
+ if(!updInfo||updBusy)return;updBusy=true;toast("Güncelleme indiriliyor…",true);
+ let un=null;try{un=await TA.event.listen("upd",e=>toast(`Güncelleme indiriliyor %${e.payload}`,true))}catch(e){}
+ try{await TA.core.invoke("install_update",{url:updInfo.url});toast("Kuruluyor, Tide birazdan yeniden açılacak",true)}
+ catch(e){dbg("güncelleme: "+e);toast("Otomatik güncelleme olmadı, indirme sayfası açılıyor");try{TA.opener.openUrl(updInfo.url)}catch(err){}}
+ finally{updBusy=false;un&&un()}
+}
 // mini player window
 let miniPrev=null;
 async function miniMode(on){
@@ -2248,6 +2353,16 @@ async function miniMode(on){
    await W.setAlwaysOnTop(false);await W.setResizable(true);await W.setDecorations(true);await W.setMinSize(new D.LogicalSize(380,600));await W.setSize(new D.LogicalSize(miniPrev?.w||1200,miniPrev?.h||780));wideCheck();deskBar()}
  }catch(e){dbg("mini: "+e);toast("Mini oynatıcı açılamadı")}
 }
+/* ---------- sleep mode: hidden / minimized window uses almost nothing ---------- */
+let sleeping=false;
+function setSleep(on){
+ if(!TA||sleeping==on)return;sleeping=on;document.documentElement.classList.toggle("sleeping",on);
+ if(ENGINE)TA.core.invoke("player_ctl",{cmd:"tick",value:on?1000:250}).catch(()=>{});
+ TA.core.invoke("set_low_memory",{on}).catch(()=>{});
+ if(!on){deskBar();if(np)renderPlayer()}
+}
+if(TA){document.addEventListener("visibilitychange",()=>setSleep(document.hidden));
+ try{const W=TA.window.getCurrentWindow();W.onResized(async()=>{try{setSleep(document.hidden||await W.isMinimized())}catch(e){}})}catch(e){}}
 /* ---------- volume (works where the system lets a web page change it: Windows, not iPhone) ---------- */
 let vol=ls.get("vol",1),muted=ls.get("muted",false);
 const VOLI={m:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -2278,11 +2393,11 @@ function deskSide(){
   <button data-sg="search" class="${tab=="search"?"on":""}">${SIDEI.search}Ara</button>
   <h5>Playlistler</h5><div class="pls">${pls.map(p=>`<button data-spl="${esc(p.id)}" class="${vw==JSON.stringify({t:"pl",id:p.id})?"on":""}">${SIDEI.pl}<span>${esc(p.name)}</span></button>`).join("")}
   <button data-snew>${SIDEI.add}<span>Yeni playlist</span></button></div>
-  <div class="sp"></div>${updInfo?`<button class="updbar" data-supd>Yeni sürüm ${esc(updInfo.v)} · İndir</button>`:""}<button data-sadd>${SIDEI.add}Müzik ekle</button><button data-sset>${SIDEI.set}Ayarlar</button>`;
+  <div class="sp"></div>${updInfo?`<button class="updbar" data-supd>Yeni sürüm ${esc(updInfo.v)} · Güncelle</button>`:""}<button data-sadd>${SIDEI.add}Müzik ekle</button><button data-sset>${SIDEI.set}Ayarlar</button>`;
 }
 $("side").addEventListener("click",e=>{const g=e.target.closest("[data-sg]");if(g){openNP(false);return go(g.dataset.sg)}
  const p=e.target.closest("[data-spl]");if(p){openNP(false);return openColl({t:"pl",id:p.dataset.spl})}
- if(e.target.closest("[data-supd]")){try{TA.opener.openUrl(updInfo.url)}catch(err){}return}
+ if(e.target.closest("[data-supd]")){selfUpdate();return}
  if(e.target.closest("[data-snew]"))return newPlaylist();if(e.target.closest("[data-sadd]"))return pick();if(e.target.closest("[data-sset]"))return settings()});
 let pbSeeking=false;
 function deskBar(){
@@ -2422,9 +2537,13 @@ function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(
  for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<h;j++){const a=i+j,b=a+h,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
 let anBusy=null;
 async function analyze(t){
- if(!cfg.analyze||!t||(!t.blob&&!t.path)||(t.wave&&t.rms!=null)||anBusy||document.hidden)return false;
+ if(!cfg.analyze||!t||(!t.blob&&!t.path)||(t.wave&&t.rms!=null)||(anBusy&&!(TA&&ENGINE))||document.hidden&&!(TA&&ENGINE))return false;
  anBusy=t.id;if(npMode=="viz")kickViz();
  try{
+  if(TA&&ENGINE){
+   const r=t.path?await TA.core.invoke("analyze_file",{path:t.path}):await t.blob.arrayBuffer().then(b=>TA.core.invoke("analyze_bytes",new Uint8Array(b),{headers:{"x-ext":(t.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase()}}));
+   t.wave=Uint8Array.from(r.wave);t.viz=Uint8Array.from(r.viz);t.rms=r.rms;t.peak=r.peak;if(!t.dur||!isFinite(t.dur))t.dur=r.dur;await put("tracks",t);
+   if(cur==t.id){drawWave();applyNorm()}return true}
   const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)return false;
   const buf=t.path?await (await fetch(TA.core.convertFileSrc(t.path))).arrayBuffer():await t.blob.arrayBuffer();let ab;
   try{ab=await new OAC(1,1,22050).decodeAudioData(buf.slice(0))}catch(e){ab=await new OAC(1,1,44100).decodeAudioData(buf)}
