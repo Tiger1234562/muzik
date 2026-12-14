@@ -672,6 +672,7 @@ html.liquid.noblur .dock .glass{background:color-mix(in srgb,var(--d) 85%,#fff)}
 <div class="toast glass" id="toast"></div>
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus,.lrc" multiple hidden>
 <input type="file" id="imgFile" accept="image/*" hidden>
+<input type="file" id="repFile" accept="audio/*,.mp3,.m4a,.flac,.wav,.aac,.alac,.ogg,.opus" hidden>
 <input type="file" id="mvFile" accept="video/*,image/gif" hidden>
 <label class="hap" id="hapL" aria-hidden="true"><input type="checkbox" switch id="hapI" tabindex="-1"></label>
 <input type="file" id="jsonFile" accept=".json,application/json" hidden>
@@ -1041,6 +1042,7 @@ async function addFiles0(list){
  if(cfg.autocover&&n)(async()=>{for(const a of albums.filter(a=>!covers[a.k]).slice(0,30)){if(await fetchCover(a.k))afterCover(a.k);await new Promise(r=>setTimeout(r,1100))}})();
  const parts=[full&&"Depolama doldu, kalanlar eklenemedi",restored&&`${restored} kayıp dosya geri geldi`,n&&`${n} şarkı eklendi`,skip&&`${skip} zaten vardı`,bad&&`${bad} dosya bu cihazda çalınamıyor`,lyrN&&`${lyrN} söz`].filter(Boolean);
  toast(parts.length?parts.join(" · "):"Hepsi zaten library'de");
+ if(n)setTimeout(()=>offerUpgrades(tracks.slice(-n)),900);
 }
 
 /* ---------- theme ---------- */
@@ -1799,6 +1801,7 @@ function trackMenu(id,ctx){
   ...(t.path?[{label:"Klasörde göster",icon:ICON.queue,run:()=>{try{TA.opener.revealItemInDir(t.path)}catch(e){toast("Açılamadı")}}}]:[]),
   {label:"Dosyayı paylaş (AirDrop, Dosyalar…)",icon:ICON.queue,run:()=>{if(!t.blob)return toast("Bu şarkının dosyası kayıp");const f=new File([t.blob],t.name,{type:t.blob.type||"audio/mpeg"});shareFile(f).then(r=>{if(r=="unsupported")download(t.blob,t.name)})}},
   ...(!t.lyr?[{label:"Sözleri internette ara",icon:ICON.list,run:async()=>{toast("Sözler aranıyor…",true);const ok=await fetchLyrics(t,true);toast(ok?"Sözler bulundu":"Söz bulunamadı");lyrFor=null;renderPlayer()}}]:[]),
+  {label:"Dosyayı daha iyisiyle değiştir",icon:ICON.queue,run:()=>replacePick(id)},
   {label:"Bilgileri internetten bul",icon:ICON.disc,run:()=>metaPicker(id)},
   {label:"Düzenle (ad, sanatçı, sözler)",icon:ICON.edit,run:()=>editTrack(id)},
   {label:"Şarkıyı sil",icon:ICON.trash,warn:1,run:()=>removeIds([id])});
@@ -1905,6 +1908,49 @@ async function keepBest(g){
  hist=hist.map(([i,ts])=>[ids.includes(i)?best.id:i,ts]);ls.set("hist",hist);
  await put("tracks",best);await removeIds(ids);
 }
+/* ---------- replace a song's file with a better version (keeps plays, lyrics, favorites, playlists) ---------- */
+const sameSong=(a,b)=>a!==b&&norm(cleanTitle(a.title))==norm(cleanTitle(b.title))&&norm(cleanArtist(a.artist))==norm(cleanArtist(b.artist))&&(!a.dur||!b.dur||Math.abs(a.dur-b.dur)<=4);
+const qlabel=t=>quality(t).label;
+async function swapFile(old,src){ // src: another track (just imported / scanned) whose file becomes old's file
+ const wasCur=cur==old.id,at=wasCur?au.currentTime:0,playing=wasCur&&!au.paused;
+ if(src.path){const ig=new Set(ls.get("ignored",[]));if(old.path&&old.path!=src.path)ig.add(old.path);ls.set("ignored",[...ig]);old.path=src.path;old.mtime=src.mtime;delete old.blob}
+ else{if((await put("files",{id:old.id,blob:src.blob}))==null)return toast("Depolama dolu, değiştirilemedi");old.blob=src.blob;if(old.path){const ig=new Set(ls.get("ignored",[]));ig.add(old.path);ls.set("ignored",[...ig]);delete old.path}}
+ old.name=src.name;old.size=src.size;old.dur=src.dur||old.dur;delete old.lost;delete old.wave;delete old.viz;delete old.rms;delete old.peak;
+ old.plays=(old.plays||0)+(src.plays||0);if(!old.lyr&&src.lyr)old.lyr=src.lyr;
+ if(!covers[old.ak]&&covers[src.ak]&&!tracks.some(x=>x!==src&&x.ak==src.ak))await moveCover(src.ak,old.ak);
+ await put("tracks",old);
+ // drop the temporary record of the new file
+ tracks=tracks.filter(x=>x!==src);delete byId[src.id];await del("tracks",src.id);if(!src.path)await del("files",src.id);
+ queue=queue.filter(x=>x!=src.id);qi=queue.indexOf(cur);if(src.id==cur)cur=old.id;
+ mem.delete(old.id);if(legacy)legacy.delete(old.id);
+ if(wasCur){load(old.id,playing,at)}
+ build();render();
+}
+function offerUpgrades(fresh){
+ const pairs=[];for(const n of fresh){const o=tracks.find(x=>sameSong(x,n)&&!fresh.includes(x));const qq=x=>qscore(x)-(x.plays||0);if(o&&(o.lost||qq(n)>qq(o)*1.15))pairs.push([o,n])}
+ if(!pairs.length)return;
+ dialog(`<h3>Daha iyi sürümler bulundu</h3><p class="hint" style="margin-top:0">Bu şarkıların daha kaliteli dosyasını ekledin. Değiştirirsen çalma sayısı, sözler, favoriler ve playlistler korunur, eski dosya kütüphaneden çıkar.</p>
+  <div class="res glass" style="max-height:44vh;overflow:auto">${pairs.map(([o,n],i)=>`<label class="row" style="cursor:pointer"><input type="checkbox" data-up="${i}" checked style="width:20px;height:20px;flex:none;margin-right:10px"><div class="rt"><strong>${esc(o.title)}</strong><small>${esc(o.lost?"Dosya kayıp":qlabel(o))} → ${esc(qlabel(n))}</small></div></label>`).join("")}</div>
+  <div class="dlgb"><button class="glass" data-close>İkisini de tut</button><button class="ok" data-upgo>Değiştir</button></div>`,box=>{
+  box.querySelector("[data-upgo]").onclick=async()=>{const sel=[...box.querySelectorAll("[data-up]:checked")].map(x=>pairs[+x.dataset.up]);closeDlg();
+   for(const[o,n]of sel)await swapFile(o,n);toast(`${sel.length} şarkı daha iyi dosyayla değiştirildi`)}});
+}
+let repFor=null;
+function replacePick(id){
+ const t=byId[id];if(!t)return;repFor=id;
+ if(TA&&t.path){(async()=>{let f=null;try{f=await TA.dialog.open({multiple:false,title:"Daha iyi dosyayı seç",filters:[{name:"Müzik",extensions:["mp3","m4a","flac","wav","aac","alac","ogg","opus","aiff","aif"]}]})}catch(e){}
+  if(!f||typeof f!="string")return;
+  try{const [tg]=await TA.core.invoke("read_tags",{paths:[f]});const st={path:f,size:0,mtime:0};try{const ls2=await TA.core.invoke("scan_folder",{path:f.replace(/[\\/][^\\/]+$/,"")});const m=ls2.find(x=>x.path==f);if(m){st.size=m.size;st.mtime=m.mtime}}catch(e){}
+   const other=tracks.find(x=>x.path==f);const src=other||{id:"tmp",path:f,name:baseNm(f),size:st.size,mtime:st.mtime,dur:tg.duration||t.dur,ak:"",plays:0};
+   const nq=quality({...src,name:baseNm(f)}).label;await swapFile(t,src);toast(`Dosya değiştirildi · ${nq}`)}catch(e){toast("Bu dosya okunamadı")}})();return}
+ $("repFile").click();
+}
+$("repFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";const t=byId[repFor];if(!f||!t)return;toast("Dosya hazırlanıyor…",true);
+ const dur=await readDur(f);if(dur<0)return toast("Bu dosya bu cihazda çalınamıyor");
+ let blob=null;try{blob=new Blob([await f.arrayBuffer()],{type:MIME[(f.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase()]||f.type||"audio/mpeg"})}catch(err){}
+ if(!blob)return toast("Dosya okunamadı");
+ const before=t.lost?"Dosya kayıp":qlabel(t),src={id:"tmp",name:f.name,size:f.size,dur:dur||t.dur,blob,ak:"",plays:0};
+ await swapFile(t,src);toast(`Değiştirildi: ${before} → ${qlabel(t)}`)};
 function dupPanel(){
  const html=()=>{const G=dupGroups();return`<h3>Yinelenen şarkılar</h3>${G.length?`<p class="hint" style="margin-top:0">${G.length} grup bulundu. "En iyisini tut" en kaliteli kopyayı saklar; çalma sayısı, favori ve playlist'ler ona aktarılır.</p>
   ${G.length>1?`<div class="row2"><button class="glass" data-dall>Hepsinde en iyisini tut</button></div>`:""}
@@ -2178,7 +2224,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 29 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 30 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
