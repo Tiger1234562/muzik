@@ -232,6 +232,13 @@ html.bg-deep .hero::after{background:linear-gradient(180deg,transparent,var(--d)
 html.npopen .toast{top:calc(72px + env(safe-area-inset-top))}
 .toast{max-width:min(88vw,360px)}
 .row.lost{opacity:.42}.row.lost .rt small::before{content:"Dosya kayıp · ";font-weight:800}
+html.desk ::-webkit-scrollbar{width:10px;height:0}
+html.desk ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:99px;border:3px solid transparent;background-clip:padding-box}
+html.desk ::-webkit-scrollbar-thumb:hover{background-color:rgba(255,255,255,.4)}
+html.desk ::-webkit-scrollbar-track{background:transparent}
+html.desk .row:hover{background:rgba(255,255,255,.07)}
+html.desk .card:hover .cv{transform:translateY(-2px);transition:transform .2s}
+html.dropping body::after{content:"Şarkıları buraya bırak";position:fixed;inset:12px;z-index:90;display:grid;place-items:center;border:3px dashed rgba(255,255,255,.7);border-radius:28px;background:rgba(0,0,0,.45);color:#fff;font-size:22px;font-weight:800;pointer-events:none}
 .sws{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
 .sws button{width:38px;height:38px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
 .sws button.on{border-color:var(--ink)}
@@ -573,6 +580,7 @@ const put=(st,v)=>{if(st=="tracks"&&v&&"blob" in v&&!legacy.has(v.id)){const{blo
 const fresh=async b=>b?new Blob([await b.arrayBuffer()],{type:b.type||""}):b;
 const readable=async b=>{if(!b)return false;try{await b.slice(0,16).arrayBuffer();return true}catch(e){return false}};
 const del=(st,k)=>tx(st,"readwrite",s=>s.delete(k));
+const DESK=!!window.__TAURI__;if(DESK)document.documentElement.classList.add("desk");
 const ls={get(k,d){try{const v=localStorage.getItem("tide."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("tide."+k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- state ---------- */
@@ -1429,7 +1437,7 @@ function applyEQ(){filters.forEach((b,i)=>b.gain.value=eq.on?eq.g[i]:0);if(pream
 document.addEventListener("visibilitychange",()=>{dbg(document.hidden?"ekran kapandı / arka plan":"uygulama açıldı");if(document.hidden){savePos();return}claimSession();if(wantPlay&&au.paused&&cur)au.play().then(()=>{wantPlay=false}).catch(()=>{});if(actx&&actx.state!="running"&&!au.paused)actx.resume().catch(()=>{})});
 function eqPanel(){
  const html=()=>`<h3>Ekolayzır</h3><label class="sw">Açık<input type="checkbox" id="eqOn" ${eq.on?"checked":""}></label>
-  <p class="hint">iPhone'da ekolayzır açıkken ekran kilitlenince müzik durabilir. Sorun olursa kapat ve uygulamayı yeniden başlat.</p>
+  <p class="hint" ${DESK?'hidden':''}>iPhone'da ekolayzır açıkken ekran kilitlenince müzik durabilir. Sorun olursa kapat ve uygulamayı yeniden başlat.</p>
   <div class="chipset">${Object.entries(PRESETS).map(([k,[n]])=>`<button data-p="${k}" class="${eq.p==k?"on":""}">${n}</button>`).join("")}</div>
   <label class="sw">Ses seviyesini eşitle<input type="checkbox" id="eqNorm" ${eq.norm?"checked":""}></label>
   <p class="hint" style="margin-top:0">Ekolayzır açıkken şarkılar arasındaki ses farkını dengeler (şarkı bir kez analiz edildikten sonra). Ön kazanç ve sınırlayıcı, yükseltilen bantlarda cızırtıyı önler.</p>
@@ -1832,7 +1840,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 24 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 25 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
@@ -1879,6 +1887,23 @@ $("jsonFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)impo
 /* ---------- events ---------- */
 const pick=()=>$("file").click();
 $("file").onchange=e=>{const f=e.target.files;if(f&&f.length)addFiles(f);e.target.value=""};
+/* ---------- desktop (Windows app): drag & drop, keyboard ---------- */
+const isFileDrag=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes("Files");
+document.addEventListener("dragover",e=>{if(isFileDrag(e)){e.preventDefault();document.documentElement.classList.add("dropping")}});
+document.addEventListener("dragleave",e=>{if(!e.relatedTarget)document.documentElement.classList.remove("dropping")});
+document.addEventListener("drop",e=>{if(!isFileDrag(e))return;e.preventDefault();document.documentElement.classList.remove("dropping");const f=e.dataTransfer.files;if(f&&f.length)addFiles(f)});
+document.addEventListener("keydown",e=>{
+ const tg=e.target;if(tg&&(tg.tagName=="INPUT"&&!/range|checkbox/.test(tg.type)||tg.tagName=="TEXTAREA"))return;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=="f"){e.preventDefault();openNP(false);go("search");setTimeout(()=>$("q").focus(),50);return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const seekBy=d=>{if(!cur||!au.duration)return;manual();au.currentTime=Math.max(0,Math.min(au.duration-.5,au.currentTime+d))};
+ if(e.code=="Space"&&!(tg&&tg.tagName=="BUTTON")){e.preventDefault();toggle()}
+ else if(e.key=="ArrowRight"){e.preventDefault();e.shiftKey?next():seekBy(5)}
+ else if(e.key=="ArrowLeft"){e.preventDefault();e.shiftKey?prev(true):seekBy(-5)}
+ else if(e.key.toLowerCase()=="l"&&cur){if(!np)openNP(true);npMode=npMode=="lyr"?"art":"lyr";renderPlayer()}
+ else if(e.key.toLowerCase()=="s"&&cur)$("npShuf").click();
+ else if(e.key=="Escape"){if($("dlg").classList.contains("open"))closeDlg();else if(np)openNP(false)}
+});
 $("hAdd").onclick=pick;
 let swallow=null;const swallowOn=el=>{swallow=el;setTimeout(()=>{if(swallow==el)swallow=null},700)};
 document.addEventListener("click",e=>{
@@ -2145,7 +2170,7 @@ if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElemen
 /* ---------- start ---------- */
 (async()=>{
  tab="";go(cfg.start=="home"?"home":"feed",true);
- if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+ if("serviceWorker" in navigator&&!DESK)navigator.serviceWorker.register("sw.js").catch(()=>{});
  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
  db=await idb();
  if(db){

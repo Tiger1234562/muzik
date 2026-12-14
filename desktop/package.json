@@ -1,0 +1,14 @@
+{
+  "name": "tide-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "prepare-web": "node prepare.mjs",
+    "icons": "tauri icon ../icon-512.png",
+    "build": "node prepare.mjs && tauri build",
+    "dev": "node prepare.mjs && tauri dev"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

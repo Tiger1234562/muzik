@@ -1,0 +1,78 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "index.html"
+      - "jsmediatags.min.js"
+      - "manifest.webmanifest"
+      - "*.woff2"
+      - "icon-*.png"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "desktop/src-tauri -> target"
+
+      - name: Install Tauri CLI
+        run: npm ci
+
+      - name: Copy web app
+        run: node prepare.mjs
+
+      - name: Set version
+        shell: bash
+        run: |
+          node -e "const f='src-tauri/tauri.conf.json',c=JSON.parse(require('fs').readFileSync(f));c.version='0.1.${{ github.run_number }}';require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+
+      - name: Build installer
+        run: npx tauri build
+
+      - name: Collect installer
+        shell: bash
+        run: |
+          f=$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -1)
+          echo "Built: $f"
+          cp "$f" "$GITHUB_WORKSPACE/Tide-Setup.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tide-Setup
+          path: Tide-Setup.exe
+
+      - name: Publish release
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows -y --cleanup-tag || true
+          gh release create windows Tide-Setup.exe \
+            --title "Tide for Windows (0.1.${{ github.run_number }})" \
+            --notes "Tide müzik çalar, Windows kurulumu. Tide-Setup.exe dosyasını indir ve çalıştır. Windows 'bilinmeyen yayıncı' uyarısı verirse: Ek bilgi → Yine de çalıştır." \
+            --target "${{ github.sha }}" --latest
