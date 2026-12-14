@@ -1,6 +1,6 @@
 // Tide service worker: lets the app open without internet.
 // Bump VERSION whenever you upload new files so phones pick up the update.
-const VERSION = "tide-v2";
+const VERSION = "tide-v3";
 const FILES = ["./", "index.html", "jsmediatags.min.js", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png", "font-latin.woff2", "font-latin-ext.woff2"];
 

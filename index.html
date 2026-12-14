@@ -143,6 +143,7 @@ svg{display:block}
 <section id="searchView">
   <h2 class="vt" style="margin:8px 4px 16px">Search</h2>
   <label class="sbox glass"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Şarkı, albüm, sanatçı" autocomplete="off"></label>
+  <div id="resA"></div>
   <div class="res glass" id="res" data-ctx="list"></div>
 </section>
 
@@ -363,6 +364,8 @@ let shuffle=ls.get("shuffle",false),repeat=ls.get("repeat",0);
 let queue=[],qi=-1,cur=null,url=null,npMode="art",np=false,listenSec=ls.get("listenSec",0),sessListen=0,counted=false;
 let eq=ls.get("eq",{on:false,g:[0,0,0,0,0],p:"flat"}),sleepAt=0,sleepEnd=false;
 const au=new Audio();au.preload="auto";
+function claimSession(){try{if(navigator.audioSession&&navigator.audioSession.type!="playback")navigator.audioSession.type="playback"}catch(e){}}
+claimSession();
 const saveFavs=()=>{ls.set("favs",[...favs]);ls.set("favAlb",[...favAlb])};
 const savePls=()=>ls.set("pls",pls);
 
@@ -392,7 +395,7 @@ const fallback=k=>scheme(hash(k)%360,.62,.48);
 function art(o){
  if(!o)return"";
  const cv=o.k&&covers[o.k];
- if(cv&&cv.url)return`<img class="cover" src="${cv.url}" alt="">`;
+ if(cv&&cv.url)return`<img class="cover" src="${cv.url}" alt="" loading="lazy" decoding="async">`;
  const s=o.s||fallback(o.k||o.title),w=s.dark?"#141414":"#fff",id="g"+Math.random().toString(36).slice(2,8),letter=esc(((o.title||"?").trim()[0]||"?").toUpperCase());
  return`<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.c}"/><stop offset="1" stop-color="${s.d}"/></linearGradient></defs><rect width="200" height="200" fill="url(#${id})"/>${[0,1,2,3].map(i=>`<circle cx="160" cy="40" r="${30+i*34}" fill="none" stroke="${w}" stroke-opacity="${.3-i*.06}" stroke-width="10"/>`).join("")}<text x="22" y="178" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="88" fill="${w}" fill-opacity=".9">${letter}</text></svg>`;
 }
@@ -412,7 +415,7 @@ function build(){
  const m=new Map();
  for(const t of tracks){if(!m.has(t.ak))m.set(t.ak,[]);m.get(t.ak).push(t)}
  albums=[...m].map(([k,ts])=>{
-  ts.sort((a,b)=>(a.disc||1)-(b.disc||1)||(a.no||999)-(b.no||999)||a.title.localeCompare(b.title));
+  ts.sort((a,b)=>(a.disc||1)-(b.disc||1)||(a.no||999)-(b.no||999)||a.title.localeCompare(b.title,"tr"));
   const arts=[...new Set(ts.map(t=>t.artist))],t0=ts[0];
   return{k,title:t0.album||t0.title,artist:t0.albumArtist||(arts.length>1?"Various Artists":arts[0]),year:ts.find(t=>t.year)?.year||"",genre:ts.find(t=>t.genre)?.genre||"",ids:ts.map(t=>t.id),dur:ts.reduce((s,t)=>s+(t.dur||0),0),added:Math.max(...ts.map(t=>t.added)),s:covers[k]?.s||fallback(k)};
  }).sort((a,b)=>b.added-a.added);
@@ -445,7 +448,7 @@ const baseName=n=>n.replace(/\.[^.]+$/,"").toLowerCase();
 /* ---------- import ---------- */
 const AUDIO=/\.(mp3|m4a|aac|flac|wav|ogg|oga|opus|mp4)$/i;
 const readTags=f=>new Promise(res=>{if(!window.jsmediatags)return res({});const to=setTimeout(()=>res({}),8000);try{jsmediatags.read(f,{onSuccess:t=>{clearTimeout(to);res(t.tags||{})},onError:()=>{clearTimeout(to);res({})}})}catch(e){clearTimeout(to);res({})}});
-const readDur=f=>new Promise(res=>{const a=new Audio(),u=URL.createObjectURL(f),done=v=>{clearTimeout(to);URL.revokeObjectURL(u);res(isFinite(v)?v:0)},to=setTimeout(()=>done(0),7000);a.preload="metadata";a.onloadedmetadata=()=>done(a.duration);a.onerror=()=>done(0);a.src=u});
+const readDur=f=>new Promise(res=>{const a=new Audio(),u=URL.createObjectURL(f),done=v=>{clearTimeout(to);URL.revokeObjectURL(u);res(v<0?-1:isFinite(v)?v:0)},to=setTimeout(()=>done(0),7000);a.preload="metadata";a.onloadedmetadata=()=>done(a.duration);a.onerror=()=>done(-1);a.src=u});
 const txt=v=>typeof v=="string"?v.trim():(v&&typeof v.data=="string"?v.data.trim():"");
 const trackNo=tg=>{let v=tg.track;if(v&&typeof v=="object")v=v.data??v.track;if(v&&typeof v=="object")v=v.track;return parseInt(v)||0};
 const lyricsOf=tg=>{let v=tg.lyrics||(tg.USLT&&tg.USLT.data);if(!v)return"";if(typeof v=="string")return v;if(v.lyrics)return v.lyrics;if(v.data)return typeof v.data=="string"?v.data:(v.data.lyrics||"");return""};
@@ -460,11 +463,12 @@ async function addFiles(list){
  if(!files.length&&!lrcs.length)return toast("Ses dosyası bulunamadı");
  let lyrN=0;
  for(const t of tracks){const l=lrcMap[baseName(t.name)];if(l){t.lyr=l;lyrN++;await put("tracks",t)}}
- const seen=new Set(tracks.map(t=>t.name+"|"+t.size));let n=0,skip=0,firstAk=null;
+ const seen=new Set(tracks.map(t=>t.name+"|"+t.size));let n=0,skip=0,bad=0,firstAk=null;
  for(const f of files){
   if(seen.has(f.name+"|"+f.size)){skip++;continue}
-  toast(`Ekleniyor ${n+skip+1}/${files.length}`,true);
-  const tg=await readTags(f),dur=await readDur(f);
+  toast(`Ekleniyor ${n+skip+bad+1}/${files.length}`,true);
+  const dur=await readDur(f);if(dur<0){bad++;continue}
+  const tg=await readTags(f);
   let base=f.name.replace(/\.[^.]+$/,""),fa="",ft=base;
   const mm=base.match(/^(?:\d+[\s.\-_]+)?(.+?)\s+-\s+(.+)$/);if(mm){fa=mm[1];ft=mm[2]}
   const artist=txt(tg.artist)||fa||"Unknown Artist",album=txt(tg.album),albumArtist=txt(tg.TPE2)||txt(tg.aART)||"",title=txt(tg.title)||ft;
@@ -480,7 +484,7 @@ async function addFiles(list){
  }
  build();
  if(firstAk){view={t:"album",k:firstAk};go("coll")}else render();
- const parts=[n&&`${n} şarkı eklendi`,skip&&`${skip} zaten vardı`,lyrN&&`${lyrN} söz`].filter(Boolean);
+ const parts=[n&&`${n} şarkı eklendi`,skip&&`${skip} zaten vardı`,bad&&`${bad} dosya bu cihazda çalınamıyor`,lyrN&&`${lyrN} söz`].filter(Boolean);
  toast(parts.length?parts.join(" · "):"Hepsi zaten library'de");
 }
 
@@ -517,7 +521,7 @@ function renderColl(){
 }
 const SEGS=[["albums","Albümler"],["artists","Sanatçılar"],["songs","Şarkılar"],["pls","Playlistler"],["favs","Favoriler"],["stats","İstatistik"]];
 const SORTS={albums:[["recent","Son eklenen"],["az","A-Z"],["year","Yıl"],["artist","Sanatçı"]],songs:[["recent","Son eklenen"],["az","A-Z"],["plays","En çok çalınan"]],artists:[["az","A-Z"],["count","Şarkı sayısı"]]};
-function sortAlbums(a){const s=sorts.albums;return[...a].sort(s=="az"?(x,y)=>x.title.localeCompare(y.title):s=="year"?(x,y)=>(y.year||0)-(x.year||0):s=="artist"?(x,y)=>x.artist.localeCompare(y.artist)||x.title.localeCompare(y.title):(x,y)=>y.added-x.added)}
+function sortAlbums(a){const s=sorts.albums;return[...a].sort(s=="az"?(x,y)=>x.title.localeCompare(y.title,"tr"):s=="year"?(x,y)=>(y.year||0)-(x.year||0):s=="artist"?(x,y)=>x.artist.localeCompare(y.artist,"tr")||x.title.localeCompare(y.title,"tr"):(x,y)=>y.added-x.added)}
 const albGrid=as=>`<div class="grid">${as.map(a=>`<button class="card" data-k="${esc(a.k)}"><div class="cv">${art(a)}</div><strong>${esc(a.title)}${favAlb.has(a.k)?" ★":""}</strong><small>${esc(a.artist)}${a.year?" · "+esc(a.year):""}</small></button>`).join("")}</div>`;
 function renderHome(){
  const n=tracks.length;
@@ -535,11 +539,11 @@ function renderHome(){
     `<div class="tools"><button class="pillbtn glass" data-artplay>${ICON.play.replace('width="26" height="26"','width="16" height="16"')}Çal</button><button class="pillbtn glass" data-artshuf>${ICON.shuf}Karışık</button></div>`+
     (r.albums.length?albGrid(r.albums):"")+`<div class="h3">Şarkılar</div>`+listBox(ts,"list",{thumb:1,sub:1});
   }else{
-   const s=sorts.artists;as.sort(s=="count"?(a,b)=>b.count-a.count:(a,b)=>a.name.localeCompare(b.name));
+   const s=sorts.artists;as.sort(s=="count"?(a,b)=>b.count-a.count:(a,b)=>a.name.localeCompare(b.name,"tr"));
    h+=`<div class="tools">${tool}</div><div class="res glass">${as.map(r=>`<div class="row" role="button" tabindex="0" data-artist="${esc(r.name)}"><i class="th round">${art(r.albums[0]||{title:r.name,k:null})}</i><div class="rt"><strong>${esc(r.name)}</strong><small>${r.albums.length} albüm · ${r.count+(r.extra||[]).length} şarkı</small></div></div>`).join("")}</div>`;
   }
  }
- else if(lib=="songs"){const s=sorts.songs;const ts=[...tracks].sort(s=="az"?(a,b)=>a.title.localeCompare(b.title):s=="plays"?(a,b)=>(b.plays||0)-(a.plays||0):(a,b)=>b.added-a.added);h+=`<div class="tools">${tool}<button class="pillbtn glass" data-allshuf>${ICON.shuf}Hepsini karışık çal</button></div>`+listBox(ts,"list",{thumb:1,sub:1})}
+ else if(lib=="songs"){const s=sorts.songs;const ts=[...tracks].sort(s=="az"?(a,b)=>a.title.localeCompare(b.title,"tr"):s=="plays"?(a,b)=>(b.plays||0)-(a.plays||0):(a,b)=>b.added-a.added);h+=`<div class="tools">${tool}<button class="pillbtn glass" data-allshuf>${ICON.shuf}Hepsini karışık çal</button></div>`+listBox(ts,"list",{thumb:1,sub:1})}
  else if(lib=="pls")h+=`<div class="grid"><button class="card" data-newpl><div class="cv new">${P('<path d="M12 5v14M5 12h14"/>',34)}</div><strong>Yeni playlist</strong><small>&nbsp;</small></button>${pls.map(p=>`<button class="card" data-pl="${p.id}"><div class="cv">${plArt(p)}</div><strong>${esc(p.name)}</strong><small>${p.ids.filter(i=>byId[i]).length} şarkı</small></button>`).join("")}</div>`;
  else if(lib=="favs"){const ts=tracks.filter(t=>favs.has(t.id)),fa=albums.filter(a=>favAlb.has(a.k));
   h+=(fa.length?`<div class="h3" style="margin-top:4px">Albümler</div>`+albGrid(fa):"")+(ts.length?`<div class="h3">Şarkılar</div>`+listBox(ts,"list",{thumb:1,sub:1}):"")||`<div class="nores glass">Bir şarkıda ya da albümde ★'a dokun, burada görünsün</div>`}
@@ -555,8 +559,11 @@ function renderHome(){
 }
 function renderSearch(){
  const q=$("q").value.trim().toLocaleLowerCase("tr");
- if(!q){$("res").innerHTML="";return}
- const hits=tracks.filter(t=>(t.title+" "+t.artist+" "+t.album).toLocaleLowerCase("tr").includes(q)).slice(0,80);
+ if(!q){$("res").innerHTML="";$("resA").innerHTML="";return}
+ const has=x=>String(x||"").toLocaleLowerCase("tr").includes(q);
+ const hits=tracks.filter(t=>has(t.title+" "+t.artist+" "+t.album)).slice(0,80);
+ const al=albums.filter(a=>has(a.title+" "+a.artist)).slice(0,4);
+ $("resA").innerHTML=al.length?`<div class="h3" style="margin-top:0">Albümler</div>`+albGrid(al)+`<div class="h3">Şarkılar</div>`:"";
  $("res").innerHTML=hits.length?hits.map((t,i)=>rowHTML(t,i,{thumb:1,sub:1})).join(""):'<div class="nores">Sonuç yok</div>';
  $("res").dataset.q=hits.map(t=>t.id).join(",");
 }
@@ -578,7 +585,7 @@ function renderPlayer(){
  if(bgk!=bgK){bgK=bgk;const cv=covers[t.ak],s=al?al.s:fallback(t.ak);
   [...$("npBg").children].forEach((e,i)=>{e.style.backgroundImage=cv?`url("${cv.url}")`:`radial-gradient(circle,${i?s.d:s.c},transparent 70%)`});}
  ["art","lyr","q"].forEach(m=>$("np").classList.toggle("m-"+m,npMode==m));
- $("bLyr").classList.toggle("on",npMode=="lyr");$("bQ").classList.toggle("on",npMode=="q");
+ $("bLyr").classList.toggle("on",npMode=="lyr");$("bLyr").querySelector(".badge")?.remove();if(t.lyr&&npMode!="lyr")$("bLyr").insertAdjacentHTML("beforeend",'<span class="badge">•</span>');$("bQ").classList.toggle("on",npMode=="q");
  $("bEq").classList.toggle("on",eq.on);
  const left=sleepAt?Math.max(1,Math.ceil((sleepAt-Date.now())/60000)):0;
  $("bSleep").classList.toggle("on",!!(sleepAt||sleepEnd));
@@ -626,7 +633,7 @@ function renderQueue(){
 }
 $("npQ").addEventListener("click",e=>{
  const r=e.target.closest(".row");if(!r)return;
- if(e.target.closest("[data-qdel]")){queue.splice(+r.dataset.qi,1);renderQueue();return}
+ if(e.target.closest("[data-qdel]")){queue.splice(+r.dataset.qi,1);saveQ();renderQueue();return}
  if(e.target.closest("[data-more]"))return trackMenu(r.dataset.id,"queue");
  if(r.dataset.qi){qi=+r.dataset.qi;load(queue[qi],true)}else toggle();
 });
@@ -637,7 +644,7 @@ $("npQ").addEventListener("click",e=>{
   for(const o of rows){if(o==drag.r)continue;const b=o.getBoundingClientRect();
    if(e.clientY>b.top&&e.clientY<b.bottom){if(e.clientY<b.top+b.height/2)o.before(drag.r);else o.after(drag.r);break}}
   const pb=$("npQ").getBoundingClientRect();if(e.clientY<pb.top+40)$("npQ").scrollTop-=8;if(e.clientY>pb.bottom-40)$("npQ").scrollTop+=8});
- const end=()=>{if(!drag)return;drag.r.classList.remove("lift");const ids=[...$("npQ").querySelectorAll(".qrow")].map(r=>r.dataset.id);queue=[...queue.slice(0,qi+1),...ids];drag=null;renderQueue()};
+ const end=()=>{if(!drag)return;drag.r.classList.remove("lift");const ids=[...$("npQ").querySelectorAll(".qrow")].map(r=>r.dataset.id);queue=[...queue.slice(0,qi+1),...ids];saveQ();drag=null;renderQueue()};
  $("npQ").addEventListener("pointerup",end);$("npQ").addEventListener("pointercancel",end);
 }
 
@@ -653,12 +660,27 @@ function playList(ids,startId,shuf){
 function load(id,autoplay){
  const t=byId[id];if(!t)return;
  cur=id;counted=false;lastT=0;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(t.blob);au.src=url;
- if(autoplay){ensureEQ();au.play().catch(()=>toast("Bu dosya çalınamadı"))}
- ls.set("last",id);mediaMeta();render();
+ if(autoplay){claimSession();ensureEQ();au.play().catch(()=>{})}
+ ls.set("last",id);saveQ();mediaMeta();refreshPlaying();
 }
-function mediaMeta(){
- const t=byId[cur];if(!t||!("mediaSession" in navigator))return;const cv=covers[t.ak];
- try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:t.album,artwork:cv&&cv.url?[{src:cv.url,sizes:"512x512",type:cv.blob.type||"image/jpeg"}]:[]})}catch(e){}
+function refreshPlaying(){
+ renderPlayer();
+ if(tab=="coll")renderColl();
+ else document.querySelectorAll("#hBody .row[data-id],#res .row[data-id]").forEach(r=>r.classList.toggle("cur",r.dataset.id==cur));
+ const c=coll();theme(np&&cur?(albOf(byId[cur].ak)?.s):tab=="coll"&&c?c.s:(c?c.s:null));
+}
+const saveQ=()=>ls.set("q",{ids:queue,qi});
+function savePos(){if(cur)ls.set("pos",{id:cur,t:au.currentTime||0})}
+const artCache={};
+async function artData(k){
+ if(artCache[k])return artCache[k];const cv=covers[k];if(!cv)return null;
+ try{const bmp=await createImageBitmap(cv.blob),c=document.createElement("canvas");c.width=c.height=512;const x=c.getContext("2d"),r=Math.max(512/bmp.width,512/bmp.height);
+  x.drawImage(bmp,(512-bmp.width*r)/2,(512-bmp.height*r)/2,bmp.width*r,bmp.height*r);return artCache[k]=c.toDataURL("image/jpeg",.85)}catch(e){return null}
+}
+async function mediaMeta(){
+ const t=byId[cur];if(!t||!("mediaSession" in navigator))return;
+ const set=src=>{try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:t.album,artwork:src?[{src,sizes:"512x512",type:"image/jpeg"}]:[]})}catch(e){}};
+ set(artCache[t.ak]||null);const d=await artData(t.ak);if(d&&cur==t.id)set(d);
 }
 function next(auto){
  if(!queue.length)return;
@@ -668,16 +690,18 @@ function next(auto){
  load(queue[qi],true);
 }
 function prev(){if(au.currentTime>3||!queue.length){au.currentTime=0;return}qi=(qi-1+queue.length)%queue.length;load(queue[qi],true)}
-function toggle(){if(!cur)return;if(au.paused){ensureEQ();au.play().catch(()=>{})}else au.pause()}
-function playNext(ids){ids=ids.filter(i=>byId[i]);if(!ids.length)return;if(!cur||!queue.length)return playList(ids,ids[0]);queue.splice(qi+1,0,...ids);toast(ids.length>1?`${ids.length} şarkı sıradaki`:"Sıradaki olarak eklendi");if(npMode=="q")renderQueue()}
-function addQueue(ids){ids=ids.filter(i=>byId[i]);if(!ids.length)return;if(!cur||!queue.length)return playList(ids,ids[0]);queue.push(...ids);toast(ids.length>1?`${ids.length} şarkı sıraya eklendi`:"Sıraya eklendi");if(npMode=="q")renderQueue()}
-au.addEventListener("play",render);au.addEventListener("pause",()=>{ls.set("listenSec",listenSec+sessListen);render()});
+function toggle(){if(!cur)return;if(au.paused){claimSession();ensureEQ();au.play().catch(()=>{})}else au.pause()}
+function playNext(ids){ids=ids.filter(i=>byId[i]);if(!ids.length)return;if(!cur||!queue.length)return playList(ids,ids[0]);queue.splice(qi+1,0,...ids);saveQ();toast(ids.length>1?`${ids.length} şarkı sıradaki`:"Sıradaki olarak eklendi");if(npMode=="q")renderQueue()}
+function addQueue(ids){ids=ids.filter(i=>byId[i]);if(!ids.length)return;if(!cur||!queue.length)return playList(ids,ids[0]);queue.push(...ids);saveQ();toast(ids.length>1?`${ids.length} şarkı sıraya eklendi`:"Sıraya eklendi");if(npMode=="q")renderQueue()}
+au.addEventListener("play",()=>{errRun=0;refreshPlaying()});au.addEventListener("pause",()=>{ls.set("listenSec",listenSec+sessListen);savePos();refreshPlaying()});
 au.addEventListener("ended",()=>next(true));
+let errRun=0;
+au.addEventListener("error",()=>{if(!cur||!au.src)return;toast("Bu dosya çalınamadı, atlanıyor");if(++errRun<Math.min(5,queue.length))setTimeout(()=>next(),400)});
 au.addEventListener("loadedmetadata",()=>{const t=byId[cur];if(t&&!t.dur&&isFinite(au.duration)){t.dur=au.duration;put("tracks",t);build()}});
 let seeking=false,lastT=0;
 au.addEventListener("timeupdate",()=>{
  const t=byId[cur],d=au.duration||t?.dur||0,p=d?au.currentTime/d:0,dt=au.currentTime-lastT;lastT=au.currentTime;
- if(dt>0&&dt<2&&!au.paused){sessListen+=dt;if(Math.floor(sessListen)%15==0)ls.set("listenSec",listenSec+sessListen)}
+ if(dt>0&&dt<2&&!au.paused){sessListen+=dt;if(Math.floor(sessListen)%10==0){ls.set("listenSec",listenSec+sessListen);savePos()}}
  if(t&&!counted&&au.currentTime>=Math.min(30,d*.5||30)){counted=true;t.plays=(t.plays||0)+1;t.last=Date.now();put("tracks",t)}
  $("bar").style.width=(p*100)+"%";
  if(!seeking){$("seek").value=Math.round(p*1000);$("seek").style.setProperty("--p",(p*100)+"%")}
@@ -695,13 +719,14 @@ let actx=null,filters=[];
 function ensureEQ(){
  if(actx){if(actx.state=="suspended")actx.resume().catch(()=>{});return}
  if(!eq.on)return;
+ claimSession();
  try{const AC=window.AudioContext||window.webkitAudioContext;actx=new AC();const src=actx.createMediaElementSource(au);
   filters=BANDS.map(([f,type])=>{const b=actx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=1;return b});
   filters.reduce((a,b)=>(a.connect(b),b),src).connect(actx.destination);applyEQ();
  }catch(e){actx=null;toast("Ekolayzır bu cihazda açılamadı")}
 }
 function applyEQ(){filters.forEach((b,i)=>b.gain.value=eq.on?eq.g[i]:0);ls.set("eq",eq)}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&actx&&actx.state!="running"&&!au.paused)actx.resume().catch(()=>{})});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){savePos();return}claimSession();if(actx&&actx.state!="running"&&!au.paused)actx.resume().catch(()=>{})});
 function eqPanel(){
  const html=()=>`<h3>Ekolayzır</h3><label class="sw">Açık<input type="checkbox" id="eqOn" ${eq.on?"checked":""}></label>
   <p class="hint">iPhone'da ekolayzır açıkken ekran kilitlenince müzik durabilir. Sorun olursa kapat ve uygulamayı yeniden başlat.</p>
@@ -791,6 +816,7 @@ function collMenu(){
  const c=coll();
  if(tab!="coll"||!c){
   return sheet([{label:"Müzik ekle",icon:ICON.add,run:pick},{label:"Yeni playlist",icon:ICON.list,run:()=>newPlaylist()},
+   {label:"Depolama kullanımı",icon:ICON.disc,run:async()=>{try{const e=await navigator.storage.estimate();toast(`${(e.usage/1048576).toFixed(0)} MB kullanılıyor · ${tracks.length} şarkı`)}catch(_){toast(`${tracks.length} şarkı`)}}},
    ...(tracks.length?[{label:"Tüm library'yi sil",icon:ICON.trash,warn:1,run:()=>removeIds(tracks.map(t=>t.id))}]:[])]);
  }
  const items=[{title:c.title},{label:"Sıradaki olarak çal",icon:ICON.next,run:()=>playNext(c.ids)},{label:"Sıranın sonuna ekle",icon:ICON.queue,run:()=>addQueue(c.ids)}];
@@ -884,6 +910,7 @@ $("hBody").addEventListener("click",e=>{
  const p=e.target.closest(".card[data-pl]");if(p)return openColl({t:"pl",id:p.dataset.pl});
 });
 $("q").addEventListener("input",renderSearch);
+$("resA").addEventListener("click",e=>{const c=e.target.closest(".card[data-k]");if(c)openColl({t:"album",k:c.dataset.k})});
 $("bigPlay").onclick=()=>{const c=coll();if(!c||!c.ids.length)return;if(cur&&c.ids.includes(cur))toggle();else playList(c.ids,c.ids[0],false)};
 $("shufPlay").onclick=()=>{const c=coll();if(c&&c.ids.length)playList(c.ids,null,true)};
 $("cStar").onclick=()=>{const c=coll();if(!c||c.kind!="album")return;favAlb.has(c.k)?favAlb.delete(c.k):favAlb.add(c.k);saveFavs();renderColl();toast(favAlb.has(c.k)?"Albüm favorilere eklendi":"Favorilerden çıkarıldı")};
@@ -944,7 +971,10 @@ window.addEventListener("drop",e=>{e.preventDefault();dc=0;$("drop").classList.r
  }
  build();
  const last=ls.get("last",null);
- if(last&&byId[last]){const al=albOf(byId[last].ak);if(!ls.get("view",null))view={t:"album",k:al.k};queue=al.ids.slice();qi=queue.indexOf(last);cur=last;url=URL.createObjectURL(byId[last].blob);au.src=url;mediaMeta()}
+ if(last&&byId[last]){const al=albOf(byId[last].ak);if(!ls.get("view",null))view={t:"album",k:al.k};
+  const sq=ls.get("q",null);queue=sq&&sq.ids&&sq.ids.includes(last)?sq.ids.filter(i=>byId[i]):al.ids.slice();qi=queue.indexOf(last);
+  cur=last;url=URL.createObjectURL(byId[last].blob);au.src=url;mediaMeta();
+  const pos=ls.get("pos",null);if(pos&&pos.id==last&&pos.t>2)au.addEventListener("loadedmetadata",()=>{try{au.currentTime=pos.t}catch(e){}},{once:true})}
  go(coll()?"coll":"home");
 })();
 }
