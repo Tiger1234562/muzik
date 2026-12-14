@@ -252,6 +252,41 @@ html.bg-deep .hero::after{background:linear-gradient(180deg,transparent,var(--d)
 .nores{padding:22px;color:var(--soft);font-weight:600;text-align:center;border-radius:24px}
 .h3{font-size:20px;font-weight:800;margin:22px 4px 10px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cal{border-radius:22px;padding:14px 14px 12px;margin-top:12px}
+.calm{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:3px;font-size:10px;font-weight:700;color:var(--soft);height:14px;margin-bottom:4px}
+.calm span{white-space:nowrap;overflow:visible}
+.calg{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:3px}
+.calg i{display:block;aspect-ratio:1;border-radius:3px;background:var(--ink);opacity:.1}
+.calg i.l1{opacity:.32}.calg i.l2{opacity:.55}.calg i.l3{opacity:.78}.calg i.l4{opacity:1}
+.calg i.fut{opacity:0}.calg i.td{outline:1.5px solid var(--ink);outline-offset:1px}
+.calk{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:11px;font-weight:600;color:var(--soft);margin-top:8px}
+.calk i{width:10px;height:10px;border-radius:2px;background:var(--ink);display:block}
+.cals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.cals div{border-radius:16px;padding:10px 12px;background:var(--glass)}
+.cals b{display:block;font-size:20px;font-weight:800;line-height:1.15}.cals span{font-size:12px;font-weight:600;color:var(--soft)}
+.bdg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bdg div{border-radius:18px;padding:12px 8px;text-align:center}
+.bdg b{display:block;font-size:26px;line-height:1.1}.bdg strong{display:block;font-size:13px;font-weight:800;margin-top:6px}.bdg small{display:block;font-size:11px;font-weight:600;color:var(--soft);margin-top:2px}
+.bdg .lk{opacity:.45}.bdg .lk b{filter:grayscale(1)}
+.lpk p{margin:0;padding:10px 12px;border-radius:14px;font-weight:700;font-size:16px;line-height:1.35;cursor:pointer;color:var(--soft)}
+.lpk p.pk{background:var(--acc);color:var(--acc-ink)}
+.lpk{max-height:52vh;overflow-y:auto;margin:6px -4px 0;padding:0 4px}
+#npLyr p{-webkit-touch-callout:none}
+/* ---- Liquid Glass ---- */
+html.liquid{--glass:rgba(255,255,255,.12);--line:rgba(255,255,255,.2)}
+html.liquid .glass{background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.05) 45%,rgba(255,255,255,.11));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -1px 1px rgba(255,255,255,.16),0 6px 18px rgba(0,0,0,.1)}
+html.liquid .dock .glass,html.liquid .toast{background:linear-gradient(135deg,rgba(255,255,255,.24),rgba(255,255,255,.06) 50%,rgba(255,255,255,.14));backdrop-filter:blur(9px) saturate(2) brightness(1.06);-webkit-backdrop-filter:blur(9px) saturate(2) brightness(1.06);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -1.5px 2px rgba(255,255,255,.22),inset 0 0 18px rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.22)}
+html.liquid .sheet,html.liquid .dlgc{background:color-mix(in srgb,var(--sheet) 72%,transparent);backdrop-filter:blur(24px) saturate(2);-webkit-backdrop-filter:blur(24px) saturate(2);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 18px 50px rgba(0,0,0,.3)}
+html.liquid .dock .glass::after,html.liquid .ic.glass::after,html.liquid .pillbtn.glass::after,html.liquid .big::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;background:linear-gradient(150deg,rgba(255,255,255,.85),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 68%,rgba(255,255,255,.45));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+html.liquid .pillbtn.glass,html.liquid .big,html.liquid .dock .glass{position:relative}
+html.liquid .pill .on{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 96%,#fff),color-mix(in srgb,var(--acc) 82%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 3px 10px rgba(0,0,0,.18);transform:scale(1.06)}
+html.liquid .pill button{transition:background .35s,color .35s,transform .45s cubic-bezier(.34,1.56,.64,1)}
+html.liquid .big{box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -2px 6px rgba(0,0,0,.12),0 10px 28px rgba(0,0,0,.28)}
+html.liquid .ic.glass,html.liquid .pillbtn.glass,html.liquid .big,html.liquid .mini{transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+html.liquid .ic.glass:active,html.liquid .pillbtn.glass:active,html.liquid .big:active{transform:scale(.92)}
+html.liquid .seg button.on,html.liquid .chipset button.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(0,0,0,.15)}
+html.liquid.noblur .dock .glass,html.liquid.noblur .sheet,html.liquid.noblur .dlgc,html.liquid.noblur .toast{backdrop-filter:none;-webkit-backdrop-filter:none}
+html.liquid.noblur .dock .glass{background:color-mix(in srgb,var(--d) 85%,#fff)}
 .stat{border-radius:22px;padding:16px}
 .stat b{display:block;font-size:30px;font-weight:800;line-height:1.1}
 .stat span{color:var(--soft);font-size:13px;font-weight:700}
@@ -529,9 +564,11 @@ const ls={get(k,d){try{const v=localStorage.getItem("tide."+k);return v==null?d:
 let tracks=[],covers={},albums=[],byId={},view=ls.get("view",null),tab="home",lib=ls.get("lib","albums"),libArtist=null;
 let favs=new Set(ls.get("favs",[])),favAlb=new Set(ls.get("favAlb",[])),pls=ls.get("pls",[]),sorts=ls.get("sorts",{albums:"recent",songs:"recent",artists:"az"});
 let shuffle=ls.get("shuffle",false),repeat=ls.get("repeat",0);
+const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+let daily=ls.get("daily",null);
 let queue=[],qi=-1,cur=null,url=null,npMode="art",np=false,listenSec=ls.get("listenSec",0),sessListen=0,counted=false;
 let eq=ls.get("eq",{on:false,g:[0,0,0,0,0],p:"flat"}),sleepAt=0,sleepEnd=false;
-const CFG0={mode:"album",color:"#1d5bd8",amoled:false,blur:true,anim:true,cols:2,lyr:24,autoplay:true,start:"feed",autolyr:true,autocover:true,albView:"grid",sbAuto:false,feed:null,font:"jakarta",radius:"normal",bg:"grad",analyze:true};
+const CFG0={mode:"album",color:"#1d5bd8",amoled:false,blur:true,anim:true,cols:2,lyr:24,autoplay:true,start:"feed",autolyr:true,autocover:true,albView:"grid",sbAuto:false,feed:null,font:"jakarta",radius:"normal",bg:"grad",analyze:true,smartShuf:true,look:"classic"};
 let cfg={...CFG0,...ls.get("cfg",{})},pins=ls.get("pins",[]),hist=ls.get("hist",[]),srch=ls.get("srch",[]);
 const saveCfg=()=>ls.set("cfg",cfg);
 const au=new Audio();au.preload="auto";au.loop=true;
@@ -788,6 +825,45 @@ function idsArt(ids,title,key){
  if(ks.length)return art(albOf(ks[0]));
  return art({k:null,title,s:fallback(key)});
 }
+function initDaily(){if(daily)return;daily={};hist.forEach(([id,ts])=>{const t=byId[id];if(!t)return;const k=dayKey(ts);daily[k]=(daily[k]||0)+Math.min(t.dur||180,900)});ls.set("daily",daily)}
+function calData(){
+ initDaily();const plays={},night=[0,0];hist.forEach(([id,ts])=>{const k=dayKey(ts);plays[k]=(plays[k]||0)+1;const h=new Date(ts).getHours();if(h<5)night[0]++;else if(h>=5&&h<9)night[1]++});
+ const act=k=>(daily[k]||0)>=60||(plays[k]||0)>0;
+ const today=new Date();today.setHours(12,0,0,0);
+ let cur=0;{const d=new Date(today);if(!act(dayKey(d)))d.setDate(d.getDate()-1);while(act(dayKey(d))){cur++;d.setDate(d.getDate()-1)}}
+ const keys=new Set([...Object.keys(daily),...Object.keys(plays)]);const sorted=[...keys].filter(act).sort();
+ let best=0,run=0,prevT=null;for(const k of sorted){const t=new Date(k+"T12:00:00").getTime();run=prevT!=null&&Math.round((t-prevT)/864e5)==1?run+1:1;prevT=t;if(run>best)best=run}
+ const y=String(today.getFullYear());const activeYear=sorted.filter(k=>k.startsWith(y)).length;
+ let bestDay=null;for(const k of Object.keys(daily))if(!bestDay||daily[k]>daily[bestDay])bestDay=k;
+ return{plays,act,cur,best,activeYear,bestDay,night}
+}
+const TRM=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+function calHTML(){
+ const D=calData(),W=26,today=new Date();today.setHours(12,0,0,0);
+ const start=new Date(today);start.setDate(start.getDate()-((today.getDay()+6)%7)-(W-1)*7);
+ let cells="",months="",lastM=-1;
+ for(let w=0;w<W;w++){const wd=new Date(start);wd.setDate(start.getDate()+w*7);
+  const m=wd.getMonth();months+=`<span>${m!=lastM&&wd.getDate()<=7?TRM[m]:""}</span>`;if(wd.getDate()<=7)lastM=m;
+  for(let r=0;r<7;r++){const d=new Date(start);d.setDate(start.getDate()+w*7+r);const k=dayKey(d),sec=daily[k]||0,pl=D.plays[k]||0;
+   const fut=d>today,lv=fut?"fut":!sec&&!pl?"":sec<900?"l1":sec<2700?"l2":sec<5400?"l3":"l4";
+   cells+=`<i class="${lv}${k==dayKey(today)?" td":""}" data-cal="${k}"></i>`}}
+ const fm=s=>s>=3600?(s/3600).toFixed(1).replace(".0","")+" sa":Math.round(s/60)+" dk";
+ const bd=D.bestDay&&daily[D.bestDay]>=60?new Date(D.bestDay+"T12:00:00"):null;
+ return`<div class="h3">Dinleme takvimi</div><div class="cal glass"><div class="calm">${months}</div><div class="calg">${cells}</div>
+  <div class="calk">Az<i style="opacity:.1"></i><i style="opacity:.32"></i><i style="opacity:.55"></i><i style="opacity:.78"></i><i></i>Çok</div>
+  <div class="cals"><div><b>${D.cur} gün</b><span>şu anki seri</span></div><div><b>${D.best} gün</b><span>en uzun seri</span></div>
+  <div><b>${D.activeYear}</b><span>bu yıl aktif gün</span></div><div><b>${bd?fm(daily[D.bestDay]):"—"}</b><span>${bd?"en iyi gün · "+bd.getDate()+" "+TRM[bd.getMonth()]:"en iyi gün"}</span></div></div></div>`+badgesHTML(D);
+}
+function badgesHTML(D){
+ const plays=tracks.reduce((s,t)=>s+(t.plays||0),0),hrs=(listenSec+sessListen)/3600,uniq=tracks.filter(t=>t.plays).length,top=Math.max(0,...tracks.map(t=>t.plays||0));
+ const fullAlb=albums.some(a=>a.ids.length>=5&&a.ids.every(id=>(byId[id]?.plays||0)>0));
+ const B=[["🎧","İlk adım",plays,1,"çalma"],["💯","Yüzlük",plays,100,"çalma"],["🏆","Binlik",plays,1000,"çalma"],
+  ["⏱️","10 saat",hrs,10,"saat"],["🌊","100 saat",hrs,100,"saat"],["🔥","Haftalık seri",D.best,7,"gün"],
+  ["⚡","Aylık seri",D.best,30,"gün"],["🌙","Gece kuşu",D.night[0],50,"gece çalması"],["🌅","Erkenci",D.night[1],50,"sabah çalması"],
+  ["🧭","Kaşif",uniq,100,"farklı şarkı"],["💘","Sadık",top,50,"aynı şarkı"],["💿","Albüm sever",fullAlb?1:0,1,"tam albüm"]];
+ const got=B.filter(b=>b[2]>=b[3]).length;
+ return`<div class="h3">Rozetler · ${got}/${B.length}</div><div class="bdg">${B.map(([e,n,v,g,u])=>{const ok=v>=g;return`<div class="glass${ok?"":" lk"}"><b>${e}</b><strong>${n}</strong><small>${ok?"Kazanıldı":(u=="saat"?v.toFixed(1):Math.floor(v))+"/"+g+" "+u}</small></div>`}).join("")}</div>`;
+}
 function logPlay(t){hist.push([t.id,Date.now()]);if(hist.length>3000)hist=hist.slice(-3000);ls.set("hist",hist)}
 function radio(id){
  const t=byId[id];if(!t)return[];
@@ -883,7 +959,7 @@ function renderHome(){
   const ac={};tracks.forEach(t=>{if(t.plays)ac[t.artist]=(ac[t.artist]||0)+t.plays});const ta=Object.entries(ac).sort((a,b)=>b[1]-a[1])[0];
   const lt=listenSec+sessListen;h+=`<button class="wrban" data-wrapped><span style="font-size:30px">✦</span><span><b>Tide Wrapped</b><small>Bu ay, bu yıl ve tüm zamanlar</small></span></button>`;
   h+=`<div class="stats"><div class="stat glass"><b>${plays}</b><span>toplam çalma</span></div><div class="stat glass"><b>${lt>=3600?(lt/3600).toFixed(1)+" sa":Math.round(lt/60)+" dk"}</b><span>dinleme süresi</span></div><div class="stat glass" style="grid-column:1/-1"><b style="font-size:22px">${ta?esc(ta[0]):"Henüz yok"}</b><span>en çok dinlediğin sanatçı${ta?` · ${ta[1]} çalma`:""}</span></div></div>`+
-   (top.length?`<div class="h3">En çok çalınanlar</div>`+listBox(top,"list",{thumb:1,plays:1}):"")+(rec.length?`<div class="h3">Son çalınanlar</div>`+listBox(rec,"list",{thumb:1,sub:1}):"")+
+   calHTML()+(top.length?`<div class="h3">En çok çalınanlar</div>`+listBox(top,"list",{thumb:1,plays:1}):"")+(rec.length?`<div class="h3">Son çalınanlar</div>`+listBox(rec,"list",{thumb:1,sub:1}):"")+
    (!plays&&!hist.length?`<p class="vs" style="margin-top:16px">Bir şarkı 30 saniye çalınca sayılır.</p>`:`<div class="row2" style="display:flex;margin-top:14px"><button class="pillbtn glass" data-hist>Tüm dinleme geçmişi</button></div>`);
  }
  $("hBody").innerHTML=h;watchChunks($("hBody"));
@@ -1028,6 +1104,13 @@ $("npLyr").addEventListener("click",async e=>{
  if(e.target.closest("[data-sync]"))return startSync(cur);
  if(e.target.closest("[data-lyrfind]")){const t=byId[cur];if(!t)return;if(!online())return toast("İnternet bağlantısı yok");toast("Sözler aranıyor…",true);const ok=await fetchLyrics(t,true);toast(ok?"Sözler bulundu":"Bu şarkı için söz bulunamadı");lyrFor=null;return renderPlayer()}const p=e.target.closest("p[data-i]");if(p&&lyrLines){manual();au.currentTime=lyrLines[+p.dataset.i].t;lyrUser=0;if(au.paused)toggle()}});
 ["touchmove","wheel"].forEach(ev=>$("npLyr").addEventListener(ev,()=>lyrUser=Date.now(),{passive:true}));
+{let lpT=0,lpFired=0;const el=$("npLyr"),clr=()=>{clearTimeout(lpT);lpT=0};
+ el.addEventListener("touchstart",e=>{if(ly)return;const p=e.target.closest("p[data-i]"),pl=e.target.closest(".plain");if(!p&&!pl)return;clr();
+  lpT=setTimeout(()=>{lpT=0;lpFired=Date.now();haptic();lyrPicker(cur,p?+p.dataset.i:null)},520)},{passive:true});
+ ["touchmove","touchcancel"].forEach(ev=>el.addEventListener(ev,clr,{passive:true}));
+ el.addEventListener("touchend",e=>{clr();if(Date.now()-lpFired<1500&&e.cancelable)e.preventDefault()},{passive:false});
+ el.addEventListener("contextmenu",e=>e.preventDefault());
+ el.addEventListener("click",e=>{if(Date.now()-lpFired<700){e.stopImmediatePropagation();e.preventDefault()}},true);}
 
 /* ---------- queue view ---------- */
 function renderQueue(){
@@ -1059,7 +1142,26 @@ makeDrag($("npQ"),".qrow",ids=>{queue=[...queue.slice(0,qi+1),...ids];saveQ();re
 makeDrag($("tracks"),".row[data-id]",ids=>{const c=coll();if(c&&c.kind=="pl"){c.p.ids=ids.concat(c.p.ids.filter(i=>!ids.includes(i)));savePls();renderColl()}});
 
 /* ---------- player ---------- */
-function shuffled(ids,first){const a=ids.filter(x=>x!=first);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return first?[first,...a]:a}
+function shuffled(ids,first){const a=ids.filter(x=>x!=first);let o;
+ if(cfg.smartShuf&&a.length>2)o=smartOrder(a,first);
+ else{o=a;for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}}
+ return first?[first,...o]:o}
+const artK=id=>{const t=byId[id];return t?(t.artist||"").toLowerCase().trim():""};
+function smartOrder(a,first){
+ const now=Date.now(),recent=new Set();for(let i=hist.length-1,n=0;i>=0&&n<40;i--,n++){if(now-hist[i][1]<6*36e5||n<15)recent.add(hist[i][0])}
+ const keyed=a.map(id=>{const t=byId[id];let w=1;if(t){
+   if(favs.has(id)||favAlb.has(t.ak))w+=.7;
+   w+=Math.min(t.plays||0,20)/20*.6;
+   if(t.plays&&t.last&&now-t.last>30*864e5)w+=.5;
+   if(!t.plays)w+=.25;
+   if(recent.has(id))w*=.25}
+  return[id,Math.pow(Math.random(),1/w)]});
+ keyed.sort((x,y)=>y[1]-x[1]);const o=keyed.map(x=>x[0]);
+ let prev=first?artK(first):"";
+ for(let i=0;i<o.length;i++){const k=artK(o[i]);
+  if(k&&k==prev){for(let j=i+1;j<Math.min(o.length,i+60);j++){const kj=artK(o[j]);if(kj!=prev){[o[i],o[j]]=[o[j],o[i]];break}}}
+  prev=artK(o[i])}
+ return o}
 let queueBase=[];
 function playList(ids,startId,shuf){
  ids=ids.filter(i=>byId[i]);if(!ids.length)return;queueBase=ids.slice();
@@ -1138,7 +1240,7 @@ function addQueue(ids){ids=ids.filter(i=>byId[i]);if(!ids.length)return;if(!cur|
 au.addEventListener("play",()=>{errRun=0;userPause=false;refreshPlaying()});
 au.addEventListener("playing",()=>{dbg("çalıyor ("+srcKind+")");wantAnalyze();if(npMode=="viz")kickViz();setTimeout(prefetchNext,3000)});
 ["waiting","stalled","emptied"].forEach(ev=>au.addEventListener(ev,()=>dbg(ev)));au.addEventListener("canplay",()=>{if(Date.now()-loadAt<15000)dbg("hazır (canplay)")});
-au.addEventListener("pause",()=>{ls.set("listenSec",listenSec+sessListen);savePos();refreshPlaying();
+au.addEventListener("pause",()=>{ls.set("listenSec",listenSec+sessListen);ls.set("daily",daily);savePos();refreshPlaying();
  dbg(userPause?"durdu (sen)":"durdu (sistem)");
  if(!userPause&&cur&&Date.now()-loadAt<8000&&resumeTries<2){resumeTries++;setTimeout(()=>{if(au.paused&&!userPause){claimSession();au.play().then(()=>dbg("yeniden başladı")).catch(e=>dbg("yeniden başlatılamadı: "+e.name))}},500)}});
 au.addEventListener("ended",()=>next(true));
@@ -1162,7 +1264,7 @@ au.addEventListener("timeupdate",()=>{
   if(!au.paused&&lastCT-ct>2&&ct<1.5&&looped("zaman"))return;
   lastCT=ct;if(ct>maxCT)maxCT=ct}
  const t=byId[cur],d=au.duration||t?.dur||0,p=d?au.currentTime/d:0,dt=au.currentTime-lastT;lastT=au.currentTime;
- if(dt>0&&dt<2&&!au.paused){sessListen+=dt;if(Date.now()-lastSave>10000){lastSave=Date.now();ls.set("listenSec",listenSec+sessListen);savePos()}}
+ if(dt>0&&dt<2&&!au.paused){sessListen+=dt;if(!daily)initDaily();const dk=dayKey(Date.now());daily[dk]=(daily[dk]||0)+dt;if(Date.now()-lastSave>10000){lastSave=Date.now();ls.set("listenSec",listenSec+sessListen);ls.set("daily",daily);savePos()}}
  if(t&&!counted&&au.currentTime>=Math.min(30,d*.5||30)){counted=true;t.plays=(t.plays||0)+1;t.last=Date.now();put("tracks",t);logPlay(t);mixCache=null}
  $("bar").style.width=(p*100)+"%";
  if(np&&!document.hidden){drawWave();if(!seeking){$("seek").value=Math.round(p*1000);$("seek").style.setProperty("--p",(p*100)+"%")}
@@ -1238,13 +1340,13 @@ function sheet(items){
  $("sheet").scrollTop=0;$("sheet").classList.add("open");$("sheetBg").classList.add("open");
 }
 function dialog(html,mount){
- const box=$("dlgc");box.innerHTML=html;$("dlg").classList.add("open");
+ const box=$("dlgc");box.innerHTML=html;$("dlg").classList.add("open");dlgAt=Date.now();
  box.onclick=e=>{if(e.target.closest("[data-close]"))closeDlg()};
  mount&&mount(box);
  setTimeout(()=>box.querySelector("input[type=text]")?.focus(),80);
 }
 function closeDlg(){$("dlg").classList.remove("open");const b=$("dlgc"),c=b.cloneNode(false);b.replaceWith(c)}
-$("dlg").addEventListener("click",e=>{if(e.target.id=="dlg")closeDlg()});
+let dlgAt=0;$("dlg").addEventListener("click",e=>{if(e.target.id=="dlg"&&Date.now()-dlgAt>500)closeDlg()});
 function form(title,fields,save,hint){
  const f=fields.map(x=>x.type=="image"?`<label>${x.label}</label><div class="imgf"><i id="fImg">${x.preview||""}</i><button class="pillbtn glass" type="button" data-img>Görsel seç</button></div>`:
   x.type=="textarea"?`<label for="f_${x.k}">${x.label}</label><textarea id="f_${x.k}" placeholder="${esc(x.ph||"")}">${esc(x.v)}</textarea>`:
@@ -1277,6 +1379,7 @@ function trackMenu(id,ctx){
   ...(t.lyr?[{label:"Sözleri senkronla",icon:ICON.edit,run:()=>startSync(id)}]:[]),
   {label:"Gece / StandBy modu",icon:ICON.disc,run:()=>{if(cur!=id)playList([id],id);openSB()}},
   {label:"Paylaşım kartı",icon:ICON.disc,run:()=>shareCard(id)},
+  ...(t.lyr?[{label:"Söz kartı paylaş",icon:ICON.list,run:()=>lyrPicker(id)}]:[]),
   {label:"Dosyayı paylaş (AirDrop, Dosyalar…)",icon:ICON.queue,run:()=>{const f=new File([t.blob],t.name,{type:t.blob.type||"audio/mpeg"});shareFile(f).then(r=>{if(r=="unsupported")download(t.blob,t.name)})}},
   ...(!t.lyr?[{label:"Sözleri internette ara",icon:ICON.list,run:async()=>{toast("Sözler aranıyor…",true);const ok=await fetchLyrics(t,true);toast(ok?"Sözler bulundu":"Söz bulunamadı");lyrFor=null;renderPlayer()}}]:[]),
   {label:"Düzenle (ad, sanatçı, sözler)",icon:ICON.edit,run:()=>editTrack(id)},
@@ -1400,6 +1503,39 @@ function cardBase(s){
 }
 function cardFooter(x,ink){x.fillStyle=ink;x.globalAlpha=.85;x.font='800 40px "Plus Jakarta Sans",sans-serif';x.textAlign="center";x.fillText("Tide",540,1830);x.globalAlpha=1}
 async function shareCard(id){try{await shareCard0(id)}catch(e){toast("Kart oluşturulamadı")}}
+function lyrTexts(t){const L=parseLRC(t.lyr);return(L?L.map(l=>l.s):String(t.lyr||"").split(/\r?\n/).map(x=>x.replace(/\[[^\]]*\]/g,"").trim())).map(x=>(x||"").trim())}
+function lyrPicker(id,pre){
+ const t=byId[id];if(!t||!t.lyr)return toast("Bu şarkının sözü yok");
+ const lines=lyrTexts(t),sel=new Set(pre!=null&&lines[pre]?[pre]:[]);if(!lines.some(Boolean))return toast("Bu şarkının sözü yok");
+ const cnt=()=>sel.size?`${sel.size} satır seçildi`:"Kart için satırlara dokun (en fazla 6)";
+ dialog(`<h3>Söz kartı</h3><p class="hint" id="lpkN" style="margin:0">${cnt()}</p><div class="lpk">${lines.map((x,i)=>x?`<p data-pk="${i}" class="${sel.has(i)?"pk":""}">${esc(x)}</p>`:"").join("")}</div><div class="dlgb"><button class="glass" data-close>Vazgeç</button><button class="ok" data-pkgo>Kart oluştur</button></div>`,box=>{
+  const first=box.querySelector("p.pk");if(first)setTimeout(()=>first.scrollIntoView({block:"center"}),30);
+  box.addEventListener("click",async e=>{
+   const p=e.target.closest("[data-pk]");if(p){const i=+p.dataset.pk;if(sel.has(i))sel.delete(i);else{if(sel.size>=6)return toast("En fazla 6 satır");sel.add(i)}p.classList.toggle("pk",sel.has(i));haptic();box.querySelector("#lpkN").textContent=cnt();return}
+   if(e.target.closest("[data-pkgo]")){if(!sel.size)return toast("Önce en az bir satır seç");const pick=[...sel].sort((a,b)=>a-b).map(i=>lines[i]);closeDlg();try{await lyricCard(id,pick)}catch(err){toast("Kart oluşturulamadı")}}
+  })});
+}
+function drawFallbackArt(x,X,Y,S,t){const al=albOf(t.ak),s=al&&al.s||fallback(t.ak),w=s.dark?"#141414":"#fff",k=S/200;
+ const g=x.createLinearGradient(X,Y,X+S,Y+S);g.addColorStop(0,s.c);g.addColorStop(1,s.d);x.fillStyle=g;x.fillRect(X,Y,S,S);
+ x.save();x.strokeStyle=w;x.lineWidth=10*k;for(let i=0;i<4;i++){x.globalAlpha=.3-i*.06;x.beginPath();x.arc(X+160*k,Y+40*k,(30+i*34)*k,0,Math.PI*2);x.stroke()}
+ x.globalAlpha=.9;x.fillStyle=w;x.font=`800 ${88*k}px "Plus Jakarta Sans",sans-serif`;x.textAlign="left";x.fillText((((al&&al.title)||t.album||t.title||"?").trim()[0]||"?").toUpperCase(),X+22*k,Y+178*k);x.restore()}
+function fitText(x,s,maxW){if(x.measureText(s).width<=maxW)return s;while(s.length>1&&x.measureText(s+"…").width>maxW)s=s.slice(0,-1);return s+"…"}
+async function lyricCard(id,pick){
+ const t=byId[id];if(!t)return;toast("Kart hazırlanıyor…",true);try{await document.fonts.ready}catch(e){}
+ const al=albOf(t.ak),s=al?al.s:fallback(t.ak),{cv,x,ink,soft}=cardBase(s),img=await coverImg(t.ak);
+ if(img){x.save();x.globalAlpha=.3;x.filter="blur(40px)";const r=Math.max(1080/img.width,1920/img.height)*1.2;x.drawImage(img,(1080-img.width*r)/2,(1920-img.height*r)/2,img.width*r,img.height*r);x.restore()}
+ const F='"Plus Jakarta Sans",sans-serif',PX=150,MW=780;
+ let fs=76,wl=[];for(;fs>=44;fs-=6){x.font=`800 ${fs}px ${F}`;wl=[];pick.forEach((l,i)=>{if(i&&wl.length)wl.push(null);wl.push(...wrapText(x,l,MW))});if(wl.length*fs*1.22<=980)break}
+ const lh=Math.round(fs*1.22),gap=Math.round(fs*.45),textH=wl.reduce((h,l)=>h+(l===null?gap:lh),0);
+ const H=70+120+56+textH+70,Y=Math.round((1920-H)/2)-30;
+ x.save();x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=60;x.shadowOffsetY=20;roundRect(x,90,Y,900,H,56);x.fillStyle=s.c;x.fill();x.restore();
+ x.save();roundRect(x,90,Y,900,H,56);x.clip();const g=x.createLinearGradient(0,Y,0,Y+H);g.addColorStop(0,"rgba(255,255,255,.14)");g.addColorStop(1,"rgba(0,0,0,.12)");x.fillStyle=g;x.fillRect(90,Y,900,H);x.restore();
+ x.save();roundRect(x,PX,Y+70,120,120,22);x.clip();if(img){const r=Math.max(120/img.width,120/img.height);x.drawImage(img,PX+(120-img.width*r)/2,Y+70+(120-img.height*r)/2,img.width*r,img.height*r)}else drawFallbackArt(x,PX,Y+70,120,t);x.restore();
+ x.textAlign="left";x.fillStyle=ink;x.font=`800 44px ${F}`;x.fillText(fitText(x,t.title,620),PX+150,Y+120);
+ x.fillStyle=soft;x.font=`700 36px ${F}`;x.fillText(fitText(x,t.artist||"",620),PX+150,Y+170);
+ x.fillStyle=ink;x.font=`800 ${fs}px ${F}`;let yy=Y+70+120+56+fs*.95;for(const l of wl){if(l===null){yy+=gap;continue}x.fillText(l,PX,yy);yy+=lh}
+ cardFooter(x,ink);$("toast").classList.remove("show");await canvasOut(cv,"tide-soz-"+norm(t.title).replace(/ /g,"-").slice(0,40)+".png");
+}
 async function shareCard0(id){
  const t=byId[id];if(!t)return;toast("Kart hazırlanıyor…",true);
  try{await document.fonts.ready}catch(e){}
@@ -1407,7 +1543,7 @@ async function shareCard0(id){
  if(img){x.globalAlpha=.28;const r=Math.max(1080/img.width,1920/img.height);x.drawImage(img,(1080-img.width*r)/2,(1920-img.height*r)/2,img.width*r,img.height*r);x.globalAlpha=1;
   const g2=x.createLinearGradient(0,0,0,1920);g2.addColorStop(0,"rgba(0,0,0,0)");g2.addColorStop(1,s.dark?"rgba(255,255,255,.25)":"rgba(0,0,0,.45)");x.fillStyle=g2;x.fillRect(0,0,1080,1920)}
  x.save();x.shadowColor="rgba(0,0,0,.4)";x.shadowBlur=60;x.shadowOffsetY=24;roundRect(x,160,260,760,760,48);x.fillStyle=s.d;x.fill();x.restore();
- x.save();roundRect(x,160,260,760,760,48);x.clip();if(img){const r=Math.max(760/img.width,760/img.height);x.drawImage(img,160+(760-img.width*r)/2,260+(760-img.height*r)/2,img.width*r,img.height*r)}else{x.fillStyle=s.c;x.fillRect(160,260,760,760)}x.restore();
+ x.save();roundRect(x,160,260,760,760,48);x.clip();if(img){const r=Math.max(760/img.width,760/img.height);x.drawImage(img,160+(760-img.width*r)/2,260+(760-img.height*r)/2,img.width*r,img.height*r)}else drawFallbackArt(x,160,260,760,t);x.restore();
  x.textAlign="center";x.fillStyle=ink;x.font='800 68px "Plus Jakarta Sans",sans-serif';let y=1130;
  for(const l of wrapText(x,t.title,900).slice(0,2)){x.fillText(l,540,y);y+=80}
  x.fillStyle=soft;x.font='700 44px "Plus Jakarta Sans",sans-serif';x.fillText(t.artist,540,y+10);y+=40;
@@ -1515,14 +1651,15 @@ const SWATCH=["#1d5bd8","#e0233b","#ff5fa8","#8b5cf6","#0ea5a4","#2f8f5b","#f59e
 const FONTS={jakarta:['"Plus Jakarta Sans",system-ui,sans-serif',"Tide (varsayılan)"],system:['-apple-system,system-ui,sans-serif',"iPhone (SF Pro)"],rounded:['ui-rounded,"SF Pro Rounded",-apple-system,sans-serif',"Yuvarlak"],serif:['ui-serif,"New York",Georgia,serif',"Serif"],mono:['ui-monospace,"SF Mono",Menlo,monospace',"Mono"]};
 function applyCfg(){const h=document.documentElement;h.style.setProperty("--font",(FONTS[cfg.font]||FONTS.jakarta)[0]);
  ["r-sharp","r-round"].forEach(c=>h.classList.remove(c));if(cfg.radius!="normal")h.classList.add("r-"+cfg.radius);
- ["bg-flat","bg-deep"].forEach(c=>h.classList.remove(c));if(cfg.bg!="grad")h.classList.add("bg-"+cfg.bg);h.classList.toggle("noblur",!cfg.blur);h.classList.toggle("noanim",!cfg.anim);h.classList.toggle("c3",cfg.cols==3);h.style.setProperty("--lyr",cfg.lyr+"px");saveCfg();bgK=null;render()}
+ ["bg-flat","bg-deep"].forEach(c=>h.classList.remove(c));if(cfg.bg!="grad")h.classList.add("bg-"+cfg.bg);h.classList.toggle("noblur",!cfg.blur);h.classList.toggle("liquid",cfg.look=="liquid");h.classList.toggle("noanim",!cfg.anim);h.classList.toggle("c3",cfg.cols==3);h.style.setProperty("--lyr",cfg.lyr+"px");saveCfg();bgK=null;render()}
 function settings(){
  const sw=(k,l,hint)=>`<label class="sw">${l}<input type="checkbox" data-cb="${k}" ${cfg[k]?"checked":""}></label>${hint?`<p class="hint" style="margin-top:0">${hint}</p>`:""}`;
  const ch=(k,opts)=>`<div class="chipset">${opts.map(([v,l])=>`<button data-ch="${k}" data-v="${v}" class="${String(cfg[k])==String(v)?"on":""}">${l}</button>`).join("")}</div>`;
  const html=()=>`<h3>Ayarlar</h3>
   <h4>Renk</h4>${ch("mode",[["album","Albüm rengi"],["fixed","Sabit renk"]])}
   ${cfg.mode=="fixed"?`<div class="sws">${SWATCH.map(c=>`<button data-col="${c}" class="${cfg.color==c?"on":""}" style="background:${c}" aria-label="${c}"></button>`).join("")}<label class="colpick ${SWATCH.includes(cfg.color)?"":"on"}" aria-label="Özel renk"><input type="color" id="colIn" value="${cfg.color}"></label></div><p class="hint" style="margin-top:0">Gökkuşağı daireye dokunup istediğin rengi seçebilirsin.</p>`:""}
-  <h4>Tema</h4><label>Yazı tipi</label>${ch("font",Object.entries(FONTS).map(([k,[,l]])=>[k,l]))}
+  <h4>Tema</h4><label>Stil</label>${ch("look",[["classic","Klasik"],["liquid","Liquid Glass"]])}
+  <label>Yazı tipi</label>${ch("font",Object.entries(FONTS).map(([k,[,l]])=>[k,l]))}
   <label>Köşeler</label>${ch("radius",[["sharp","Keskin"],["normal","Normal"],["round","Yuvarlak"]])}
   <label>Arka plan</label>${ch("bg",[["grad","Gradyan"],["flat","Düz renk"],["deep","Koyu"]])}
   ${sw("amoled","Saf siyah arka plan","OLED ekranda pil dostu; renk sadece butonlarda kalır.")}
@@ -1531,7 +1668,7 @@ function settings(){
   <div class="row2"><button class="glass" data-feed>Ana sayfa bölümleri</button></div>
   <label>Albüm ızgarası</label>${ch("cols",[[2,"2 sütun"],[3,"3 sütun"]])}
   <label>Söz yazı boyutu</label>${ch("lyr",[[19,"Küçük"],[24,"Orta"],[30,"Büyük"]])}
-  <h4>Çalma</h4>${sw("autoplay","Otomatik oynatma","Sıra bitince benzer şarkılarla devam eder.")}
+  <h4>Çalma</h4>${sw("autoplay","Otomatik oynatma","Sıra bitince benzer şarkılarla devam eder.")}${sw("smartShuf","Akıllı karıştırma","Aynı sanatçı arka arkaya gelmez. Favorilerin ve çok dinlediklerin biraz daha sık çıkar, uzun süredir dinlemediklerin araya girer, az önce dinlediklerin sona kayar.")}
   <label>Açılış ekranı</label>${ch("start",[["feed","Ana sayfa"],["home","Library"]])}
   <h4>İnternet</h4>${sw("autolyr","Sözleri otomatik bul","Sözü olmayan şarkılar için LRCLIB'de arar.")}${sw("autocover","Eksik kapakları bul","Kapağı olmayan albümler için iTunes ve MusicBrainz'de arar.")}
   <p class="hint" style="margin-top:0">Arama için sadece şarkı adı, sanatçı ve albüm adı gönderilir. Müzik dosyaların telefonundan çıkmaz.</p>
@@ -1540,7 +1677,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 18 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 20 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
@@ -1564,7 +1701,7 @@ function exportData(){
  const data={app:"tide",v:1,date:new Date().toISOString(),cfg,eq,sorts,
   favs:[...favs].map(k).filter(Boolean),favAlb:[...favAlb],pins,
   pls:pls.map(p=>({...p,ids:p.ids.map(k).filter(Boolean)})),
-  hist:hist.map(([id,ts])=>[k(id),ts]).filter(x=>x[0]),listenSec:listenSec+sessListen,
+  hist:hist.map(([id,ts])=>[k(id),ts]).filter(x=>x[0]),listenSec:listenSec+sessListen,daily,
   meta:Object.fromEntries(tracks.map(t=>[tkey(t),{title:t.title,artist:t.artist,album:t.album,albumArtist:t.albumArtist,no:t.no,year:t.year,genre:t.genre,lyr:t.lyr,plays:t.plays,last:t.last,ak:t.ak}]))};
  const name=`tide-yedek-${new Date().toLocaleDateString("sv")}.json`,blob=new Blob([JSON.stringify(data)],{type:"application/json"}),file=new File([blob],name,{type:"application/json"});
  shareFile(file).then(r=>{if(r!="ok")download(blob,name);toast("Yedek hazır, Dosyalar'a kaydet")});
@@ -1578,6 +1715,7 @@ async function importData(file){
  const ex=new Set(pls.map(p=>p.id));(d.pls||[]).forEach(p=>{const q={...p,ids:p.ids.map(m).filter(Boolean)};if(ex.has(p.id))pls=pls.map(x=>x.id==p.id?q:x);else pls.push(q)});savePls();
  hist=(d.hist||[]).map(([k,ts])=>[m(k),ts]).filter(x=>x[0]);ls.set("hist",hist);
  if(d.listenSec){listenSec=d.listenSec;sessListen=0;ls.set("listenSec",listenSec)}
+ if(d.daily){daily=d.daily;ls.set("daily",daily)}else{daily=null;ls.set("daily",null);initDaily()}
  if(d.pins){pins=d.pins;ls.set("pins",pins)}if(d.cfg)cfg={...CFG0,...d.cfg};if(d.eq){eq=d.eq;ls.set("eq",eq)}if(d.sorts){sorts=d.sorts;ls.set("sorts",sorts)}
  mixCache=null;build();applyCfg();closeDlg();toast(`Yedek yüklendi · ${n} şarkı eşleşti`);
 }
@@ -1619,6 +1757,8 @@ $("hBody").addEventListener("click",e=>{
  if(e.target.closest("[data-artplay],[data-artshuf]")){const ids=[...$("hBody").querySelectorAll(".res .row[data-id]")].map(r=>r.dataset.id);return playList(ids,null,!!e.target.closest("[data-artshuf]"))}
  if(e.target.closest("[data-wrapped]"))return openWrapped();
  if(e.target.closest("[data-hist]"))return histPanel();
+ const cl=e.target.closest("[data-cal]");if(cl){const k=cl.dataset.cal,d=new Date(k+"T12:00:00"),sec=(daily||{})[k]||0,pl=hist.filter(([,ts])=>dayKey(ts)==k).length;
+  return toast(`${d.getDate()} ${TRM[d.getMonth()]} ${["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"][d.getDay()]} · ${[sec>=60?Math.round(sec/60)+" dk":"",pl?pl+" çalma":""].filter(Boolean).join(" · ")||"dinleme yok"}`)}
  if(e.target.closest("[data-albview]")){cfg.albView=cfg.albView=="list"?"grid":"list";saveCfg();return renderHome()}
  if(e.target.closest("[data-randalb]")){const a=albums[Math.floor(Math.random()*albums.length)];openColl({t:"album",k:a.k});return playList(a.ids,a.ids[0],false)}
  if(e.target.closest("[data-selstart]"))return enterSel(null);
