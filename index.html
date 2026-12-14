@@ -795,8 +795,8 @@ class RustAudio extends EventTarget{
    case"pos":if(!mine)return;this._t=p.t;if(p.d)this._d=p.d;this._at=performance.now();this._fire("timeupdate");break;
    case"seeked":if(!mine)return;this._t=p.t;this._at=performance.now();this._fire("seeked");this._fire("timeupdate");break;
    case"ended":if(!mine)return;
-    if(p.prev){this.follow=p.prev;this._t=0;this._at=performance.now()}else{this._t=this._d||this._t;this._paused=true}
-    this._fire("ended");break;
+    if(p.prev){this.follow=p.prev;this._t=0;this._at=performance.now();this.dispatchEvent(new CustomEvent("follow",{detail:p.prev}));break}
+    this._t=this._d||this._t;this._paused=true;this._fire("ended");break;
    case"error":if(p.id&&!mine)return;dbg("ses motoru: "+(p.msg||""));
     if(/unsupported/.test(p.msg||"")&&this._src){this.mode="html";const h=this._html();h.src=this._src;h.volume=this._vol;if(this._want)h.play().catch(()=>{});return}
     this._err={code:4,message:p.msg||""};this._fire("error");break;
@@ -805,7 +805,8 @@ class RustAudio extends EventTarget{
 }
 function engGain(t){try{return eq.norm?normDb(t):0}catch(e){return 0}}
 const au=ENGINE?new RustAudio():new Audio();au.preload="auto";au.loop=!ENGINE;
-let manualAt=0,lastCT=0,maxCT=0,advId=null,userPause=false,loadAt=0,resumeTries=0;const manual=()=>{manualAt=Date.now();maxCT=0};
+let manualAt=0,lastCT=0,maxCT=0,advId=null,userPause=false,loadAt=0,resumeTries=0;let manualTo=0;const manual=()=>{manualAt=Date.now();maxCT=0;manualTo=0};
+const seekTo=t=>{manual();manualTo=t;au.currentTime=t};
 let dbgLog=ls.get("dbg",[]);
 function dbg(m){dbgLog.push([Date.now(),m,Math.round((au.currentTime||0)*10)/10,document.hidden?1:0,au.readyState,au.networkState]);if(dbgLog.length>80)dbgLog=dbgLog.slice(-80);ls.set("dbg",dbgLog)}
 function claimSession(){try{if(navigator.audioSession&&navigator.audioSession.type!="playback")navigator.audioSession.type="playback"}catch(e){}}
@@ -843,7 +844,7 @@ function art(o,big){
  const s=o.s||fallback(o.k||o.title),w=s.dark?"#141414":"#fff",id="g"+Math.random().toString(36).slice(2,8),letter=esc(((o.title||"?").trim()[0]||"?").toUpperCase());
  return`<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.c}"/><stop offset="1" stop-color="${s.d}"/></linearGradient></defs><rect width="200" height="200" fill="url(#${id})"/>${[0,1,2,3].map(i=>`<circle cx="160" cy="40" r="${30+i*34}" fill="none" stroke="${w}" stroke-opacity="${.3-i*.06}" stroke-width="10"/>`).join("")}<text x="22" y="178" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="88" fill="${w}" fill-opacity=".9">${letter}</text></svg>`;
 }
-const albOf=k=>albums.find(a=>a.k==k);
+let albIdx=new Map();const albOf=k=>albIdx.get(k);
 const artT=t=>art(t&&albOf(t.ak));
 function plArt(p,big){
  if(covers["pl:"+p.id])return art({k:"pl:"+p.id},big);
@@ -875,6 +876,7 @@ function build(){
   const arts=[...new Set(ts.map(t=>t.artist))],t0=ts[0];
   return{k,title:t0.album||t0.title,artist:t0.albumArtist||(arts.length>1?"Various Artists":arts[0]),year:ts.find(t=>t.year)?.year||"",genre:ts.find(t=>t.genre)?.genre||"",ids:ts.map(t=>t.id),dur:ts.reduce((s,t)=>s+(t.dur||0),0),added:Math.max(...ts.map(t=>t.added)),s:covers[k]?.s||fallback(k)};
  }).sort((a,b)=>b.added-a.added);
+ albIdx=new Map(albums.map(a=>[a.k,a]));
  if(!view||!coll())view=albums[0]?{t:"album",k:albums[0].k}:null;
 }
 function artists(){
@@ -1320,7 +1322,13 @@ function genres(){const m={};tracks.forEach(t=>{const g=genreOf(t);if(g)(m[g]=m[
 const SORTS={albums:[["recent","Son eklenen"],["az","A-Z"],["year","Yıl"],["artist","Sanatçı"]],songs:[["recent","Son eklenen"],["az","A-Z"],["plays","En çok çalınan"]],artists:[["az","A-Z"],["count","Şarkı sayısı"]]};
 function sortAlbums(a){const s=sorts.albums;return[...a].sort(s=="az"?(x,y)=>x.title.localeCompare(y.title,"tr"):s=="year"?(x,y)=>(y.year||0)-(x.year||0):s=="artist"?(x,y)=>x.artist.localeCompare(y.artist,"tr")||x.title.localeCompare(y.title,"tr"):(x,y)=>y.added-x.added)}
 const albGridItems=as=>as.map(a=>`<button class="card" data-k="${esc(a.k)}"><div class="cv">${art(a)}</div><strong>${esc(a.title)}${favAlb.has(a.k)?" ★":""}</strong><small>${esc(a.artist)}${a.year?" · "+esc(a.year):""}</small></button>`).join("");
-const albGrid=as=>`<div class="grid">${albGridItems(as)}</div>`;
+const AGN=90,agChunks={};
+const albGrid=as=>{if(as.length<=AGN*1.5)return`<div class="grid">${albGridItems(as)}</div>`;const id="ag"+uid();agChunks[id]={as,n:AGN};
+ return`<div class="grid" data-ag="${id}">${albGridItems(as.slice(0,AGN))}</div><div class="more-ag" data-for="${id}" style="height:1px"></div>`};
+const agIO="IntersectionObserver" in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)moreAlb(e.target)},{rootMargin:"1200px 0px"}):null;
+function moreAlb(sent){const id=sent.dataset.for,c=agChunks[id],g=document.querySelector(`[data-ag="${id}"]`);if(!c||!g){sent.remove();return}
+ g.insertAdjacentHTML("beforeend",albGridItems(c.as.slice(c.n,c.n+AGN)));c.n+=AGN;if(c.n>=c.as.length){agIO&&agIO.unobserve(sent);sent.remove();delete agChunks[id]}}
+function watchAlb(root){for(const k of Object.keys(agChunks))if(!document.querySelector(`[data-ag="${k}"]`))delete agChunks[k];root.querySelectorAll(".more-ag").forEach(s=>{if(agIO)agIO.observe(s);else while(s.isConnected)moreAlb(s)})}
 function renderHome(){
  const n=tracks.length;
  $("hSub").textContent=n?`${albums.length} albüm · ${n} şarkı${db?"":" · bu tarayıcı kaydetmiyor"}`:"Telefonundaki müziklerle çalışır";
@@ -1355,7 +1363,7 @@ function renderHome(){
    calHTML()+(top.length?`<div class="h3">En çok çalınanlar</div>`+listBox(top,"list",{thumb:1,plays:1}):"")+(rec.length?`<div class="h3">Son çalınanlar</div>`+listBox(rec,"list",{thumb:1,sub:1}):"")+
    (!plays&&!hist.length?`<p class="vs" style="margin-top:16px">Bir şarkı 30 saniye çalınca sayılır.</p>`:`<div class="row2" style="display:flex;margin-top:14px"><button class="pillbtn glass" data-hist>Tüm dinleme geçmişi</button></div>`);
  }
- $("hBody").innerHTML=h;watchChunks($("hBody"));
+ $("hBody").innerHTML=h;watchChunks($("hBody"));watchAlb($("hBody"));
 }
 const FEEDSEC=[["wrapped","Tide Wrapped"],["pins","Sabitlenenler"],["quick","Hızlı seçimler"],["mixes","Senin için mixler"],["recent","Son dinlenenler"],["newalb","Son eklenen albümler"],["pls","Playlistlerin"],["genres","Türler"]];
 function feedOrder(){const saved=(cfg.feed||[]).filter(([k])=>FEEDSEC.some(f=>f[0]==k));for(const[k]of FEEDSEC)if(!saved.some(x=>x[0]==k))saved.push([k,k!="genres"]);return saved}
@@ -1402,7 +1410,7 @@ function renderSearch(){
  if(ar.length)a+=`<div class="h3" style="margin-top:0">Sanatçılar</div><div class="res glass" style="margin-bottom:6px">${ar.map(r=>`<div class="row" role="button" tabindex="0" data-artist="${esc(r.name)}"><i class="th round">${art(r.albums[0]||{title:r.name,k:null})}</i><div class="rt"><strong>${esc(r.name)}</strong><small>${r.albums.length} albüm · ${r.count+(r.extra||[]).length} şarkı</small></div></div>`).join("")}</div>`;
  if(al.length)a+=`<div class="h3"${ar.length?"":' style="margin-top:0"'}>Albümler</div>`+albGrid(al);
  if(hits.length&&(al.length||ar.length))a+=`<div class="h3">Şarkılar</div>`;
- $("resA").innerHTML=a;
+ $("resA").innerHTML=a;watchAlb($("resA"));
  $("res").innerHTML=hits.length?hits.map((t,i)=>rowHTML(t,i,{thumb:1,sub:1})).join(""):(a?"":'<div class="nores">Sonuç yok</div>');
  $("res").dataset.q=hits.map(t=>t.id).join(",");
 }
@@ -1436,7 +1444,7 @@ function renderPlayer(){
 function render(){
  renderPlayer();deskSide();
  if(tab=="coll")renderColl();if(tab=="home")renderHome();if(tab=="search")renderSearch();if(tab=="feed")renderFeed();
- const c=coll();theme(np&&cur?(albOf(byId[cur].ak)?.s):c?c.s:null);
+ const c=coll();theme(np&&byId[cur]?(albOf(byId[cur].ak)?.s):c?c.s:null);
 }
 
 /* ---------- lyrics view ---------- */
@@ -1495,7 +1503,7 @@ function syncLyrics(force){
 $("npLyr").addEventListener("click",async e=>{
  const sy=e.target.closest("[data-sy]");if(sy&&ly)return syncAct(sy.dataset.sy);
  if(e.target.closest("[data-sync]"))return startSync(cur);
- if(e.target.closest("[data-lyrfind]")){const t=byId[cur];if(!t)return;if(!online())return toast("İnternet bağlantısı yok");toast("Sözler aranıyor…",true);const ok=await fetchLyrics(t,true);toast(ok?"Sözler bulundu":"Söz bulunamadı");lyrFor=null;return renderPlayer()}const p=e.target.closest("p[data-i]");if(p&&lyrLines){manual();au.currentTime=lyrLines[+p.dataset.i].t;lyrUser=0;if(au.paused)toggle()}});
+ if(e.target.closest("[data-lyrfind]")){const t=byId[cur];if(!t)return;if(!online())return toast("İnternet bağlantısı yok");toast("Sözler aranıyor…",true);const ok=await fetchLyrics(t,true);toast(ok?"Sözler bulundu":"Söz bulunamadı");lyrFor=null;return renderPlayer()}const p=e.target.closest("p[data-i]");if(p&&lyrLines){seekTo(lyrLines[+p.dataset.i].t);lyrUser=0;if(au.paused)toggle()}});
 ["touchmove","wheel"].forEach(ev=>$("npLyr").addEventListener(ev,()=>lyrUser=Date.now(),{passive:true}));
 {let lpT=0,lpFired=0;const el=$("npLyr"),clr=()=>{clearTimeout(lpT);lpT=0};
  el.addEventListener("touchstart",e=>{if(ly)return;const p=e.target.closest("p[data-i]"),pl=e.target.closest(".plain");if(!p&&!pl)return;clr();
@@ -1607,7 +1615,7 @@ function refreshPlaying(){
  renderPlayer();
  if(tab=="coll")renderColl();
  else document.querySelectorAll("#hBody .row[data-id],#res .row[data-id],#fBody .row[data-id]").forEach(r=>r.classList.toggle("cur",r.dataset.id==cur));
- const c=coll();theme(np&&cur?(albOf(byId[cur].ak)?.s):tab=="coll"&&c?c.s:(c?c.s:null));
+ const c=coll();theme(np&&byId[cur]?(albOf(byId[cur].ak)?.s):tab=="coll"&&c?c.s:(c?c.s:null));
 }
 let engQT=0;
 const saveQ=()=>{ls.set("q",{ids:queue,qi});if(ENGINE){clearTimeout(engQT);engQT=setTimeout(engineNext,250)}if(queue[qi+1]!=prefFor)prefFor=null};
@@ -1650,9 +1658,15 @@ au.addEventListener("pause",()=>{ls.set("listenSec",listenSec+sessListen);ls.set
  dbg(userPause?"durdu (sen)":"durdu (sistem)");
  if(!userPause&&cur&&Date.now()-loadAt<8000&&resumeTries<2){resumeTries++;setTimeout(()=>{if(au.paused&&!userPause){claimSession();au.play().then(()=>dbg("yeniden başladı")).catch(e=>dbg("yeniden başlatılamadı: "+e.name))}},500)}});
 au.addEventListener("ended",()=>next(true));
+// Windows engine already started the next song (gapless/crossfade): line the queue up with it
+au.addEventListener("follow",e=>{const id=e.detail;if(!byId[id])return;
+ let i=queue.indexOf(id,qi+1);if(i<0)i=queue.indexOf(id);if(i<0){queue.splice(qi+1,0,id);i=qi+1}
+ qi=i;dbg("geçiş → "+(byId[id].title||"").slice(0,30));
+ if(sleepEnd){sleepEnd=false;load(id,false);wantPlay=false;userPause=true;au.pause();au.currentTime=0;toast("Uyku zamanlayıcı: müzik durdu");return}
+ load(id,true)});
 let errRun=0;
 au.addEventListener("error",()=>{const c=au.error&&au.error.code;dbg("dosya hatası "+c);if(!cur||!au.src||au.src!=url||(c!=3&&c!=4))return;toast("Bu dosya çalınamadı, atlanıyor");if(++errRun<Math.min(5,queue.length))setTimeout(()=>next(),400)});
-au.addEventListener("loadedmetadata",()=>{const t=byId[cur];if(t)dbg(`süre ${isFinite(au.duration)?au.duration.toFixed(0):au.duration}s (kayıtlı ${Math.round(t.dur||0)}s) · ${srcKind} · ${mimeOf(t)}`);if(t&&isFinite(au.duration)&&au.duration>0&&Math.abs((t.dur||0)-au.duration)>1){t.dur=au.duration;put("tracks",t);build();if(tab=="coll")renderColl()}});
+au.addEventListener("loadedmetadata",()=>{if(!ENGINE)au.loop=!(isFinite(au.duration)&&au.duration>0&&au.duration<6);const t=byId[cur];if(t)dbg(`süre ${isFinite(au.duration)?au.duration.toFixed(0):au.duration}s (kayıtlı ${Math.round(t.dur||0)}s) · ${srcKind} · ${mimeOf(t)}`);if(t&&isFinite(au.duration)&&au.duration>0&&Math.abs((t.dur||0)-au.duration)>1){t.dur=au.duration;put("tracks",t);build();if(tab=="coll")renderColl()}});
 let seeking=false,lastT=0,lastSave=0;
 function advanceOnce(why){if(advId==cur)return;advId=cur;dbg("şarkı bitti → sıradaki ("+why+")");claimSession();next(true)}
 const dRef=()=>{const a=au.duration,b=byId[cur]?.dur;return a&&isFinite(a)&&a>0?a:(b&&isFinite(b)?b:0)};
@@ -1660,14 +1674,14 @@ const dRef=()=>{const a=au.duration,b=byId[cur]?.dur;return a&&isFinite(a)&&a>0?
 // Only trust it if we really played close to the end: iOS can briefly report 0 while locked.
 function looped(why){
  const d=dRef(),ct=au.currentTime;
- if(Date.now()-manualAt<1500||ct>=1.5||!cur)return false;
+ if((Date.now()-manualAt<1500&&!(manualTo>0&&d&&manualTo>=d*.7))||ct>=Math.min(1.5,(d||3)*.4)||!cur)return false;
  if(d?maxCT<d*.7:maxCT<3){if(maxCT>2)dbg(`yanlış bitiş sinyali yok sayıldı (${why}, en fazla ${Math.round(maxCT)}s / ${Math.round(d)}s)`);return false}
  const info=`${why}, ${Math.round(maxCT)}/${Math.round(d)}s`;maxCT=0;lastCT=0;if(repeat==2){counted=false;return true}advanceOnce(info);return true;
 }
 au.addEventListener("seeked",()=>looped("döngü"));
 au.addEventListener("timeupdate",()=>{
  {const ct=au.currentTime;
-  if(!au.paused&&lastCT-ct>2&&ct<1.5&&looped("zaman"))return;
+  {const dd=dRef();if(!au.paused&&lastCT-ct>Math.min(2,(dd||5)*.4)&&ct<Math.min(1.5,(dd||5)*.4)&&looped("zaman"))return}
   lastCT=ct;if(ct>maxCT)maxCT=ct}
  const t=byId[cur],d=au.duration||t?.dur||0,p=d?au.currentTime/d:0,dt=au.currentTime-lastT;lastT=au.currentTime;
  if(dt>0&&dt<2&&!au.paused){sessListen+=dt;if(!daily)initDaily();const dk=dayKey(Date.now());daily[dk]=(daily[dk]||0)+dt;if(Date.now()-lastSave>10000){lastSave=Date.now();ls.set("listenSec",listenSec+sessListen);ls.set("daily",daily);savePos()}}
@@ -1679,7 +1693,7 @@ au.addEventListener("timeupdate",()=>{
  syncLyrics();checkSleep();
 });
 if("mediaSession" in navigator){const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};
- h("play",()=>{dbg("kilit ekranı: çal");if(au.paused)toggle()});h("pause",()=>{dbg("kilit ekranı: duraklat");wantPlay=false;userPause=true;au.pause()});h("nexttrack",()=>{dbg("kilit ekranı: sonraki");next()});h("previoustrack",()=>{dbg("kilit ekranı: önceki");prev()});h("seekto",e=>{manual();au.currentTime=e.seekTime})}
+ h("play",()=>{dbg("kilit ekranı: çal");if(au.paused)toggle()});h("pause",()=>{dbg("kilit ekranı: duraklat");wantPlay=false;userPause=true;au.pause()});h("nexttrack",()=>{dbg("kilit ekranı: sonraki");next()});h("previoustrack",()=>{dbg("kilit ekranı: önceki");prev()});h("seekto",e=>seekTo(e.seekTime))}
 
 /* ---------- equalizer ---------- */
 const BANDS=[[32,"lowshelf","32"],[64,"peaking","64"],[125,"peaking","125"],[250,"peaking","250"],[500,"peaking","500"],[1000,"peaking","1k"],[2000,"peaking","2k"],[4000,"peaking","4k"],[8000,"peaking","8k"],[16000,"highshelf","16k"]];
@@ -1725,7 +1739,7 @@ function eqPanel(){
 function checkSleep(){if(sleepAt&&Date.now()>=sleepAt){sleepAt=0;wantPlay=false;userPause=true;au.pause();toast("Uyku zamanlayıcı: müzik durdu");render()}}
 setInterval(()=>{checkSleep();if(np&&(sleepAt))renderPlayer()},15000);
 function sleepMenu(){
- const set=(m,end)=>{sleepAt=m?Date.now()+m*60000:0;sleepEnd=!!end;renderPlayer();toast(m?`${m} dakika sonra duracak`:end?"Şarkı bitince duracak":"Uyku zamanlayıcı kapalı")};
+ const set=(m,end)=>{sleepAt=m?Date.now()+m*60000:0;sleepEnd=!!end;engineNext();renderPlayer();toast(m?`${m} dakika sonra duracak`:end?"Şarkı bitince duracak":"Uyku zamanlayıcı kapalı")};
  sheet([{title:"Uyku zamanlayıcı"+(sleepAt?` · ${Math.ceil((sleepAt-Date.now())/60000)} dk kaldı`:"")},
   ...[15,30,45,60,90].map(m=>({label:`${m} dakika`,run:()=>set(m)})),
   {label:"Şarkı bitince",run:()=>set(0,true)},
@@ -2224,7 +2238,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 30 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 31 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
@@ -2321,7 +2335,8 @@ async function syncFolders(manualRun){
    if(i%200==0){build();render()}
   }
   if(gone.length){const set=new Set(gone.map(t=>t.id));for(const t of gone)await del("tracks",t.id);tracks=tracks.filter(t=>!set.has(t.id));
-   if(cur&&set.has(cur)&&au.paused){cur=null;au.removeAttribute("src")}queue=queue.filter(x=>!set.has(x)||x==cur);qi=queue.indexOf(cur);saveQ()}
+   if(cur&&set.has(cur)){wantPlay=false;userPause=true;au.pause();au.removeAttribute("src");cur=null;if(np)openNP(false);toast("Çalan şarkının dosyası klasörden silindi")}
+   queue=queue.filter(x=>!set.has(x));qi=cur?queue.indexOf(cur):-1;saveQ()}
   build();render();
   const msg=[added&&`${added} şarkı eklendi`,updated&&`${updated} güncellendi`,gone.length&&`${gone.length} kaldırıldı`].filter(Boolean).join(" · ");
   if(msg)toast("Müzik klasörü: "+msg);else if(manualRun)toast("Klasör güncel");
@@ -2467,7 +2482,7 @@ $("pbShuf").onclick=()=>$("npShuf").click();$("pbRep").onclick=()=>$("npRep").cl
 const pbMode=m=>{if(!cur)return;if(np&&npMode==m){npMode="art";openNP(false)}else{npMode=m;if(!np)openNP(true)}renderPlayer()};
 $("pbLyr").onclick=()=>pbMode("lyr");$("pbQ").onclick=()=>pbMode("q");
 $("pbSeek").addEventListener("input",()=>{pbSeeking=true;const d=au.duration||0;$("pbSeek").style.setProperty("--p",$("pbSeek").value/10+"%");$("pbCur").textContent=fmt($("pbSeek").value/1000*d)});
-$("pbSeek").addEventListener("change",()=>{const d=au.duration||0;manual();if(d)au.currentTime=$("pbSeek").value/1000*d;pbSeeking=false;deskTime()});
+$("pbSeek").addEventListener("change",()=>{const d=au.duration||0;if(d)seekTo($("pbSeek").value/1000*d);pbSeeking=false;deskTime()});
 au.addEventListener("timeupdate",deskTime);
 window.addEventListener("resize",wideCheck);wideCheck();
 /* ---------- desktop (Windows app): drag & drop, keyboard ---------- */
@@ -2479,7 +2494,7 @@ document.addEventListener("keydown",e=>{
  const tg=e.target;if(tg&&(tg.tagName=="INPUT"&&!/range|checkbox/.test(tg.type)||tg.tagName=="TEXTAREA"))return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=="f"){e.preventDefault();openNP(false);go("search");setTimeout(()=>$("q").focus(),50);return}
  if(e.ctrlKey||e.metaKey||e.altKey)return;
- const seekBy=d=>{if(!cur||!au.duration)return;manual();au.currentTime=Math.max(0,Math.min(au.duration-.5,au.currentTime+d))};
+ const seekBy=d=>{if(!cur||!au.duration)return;seekTo(Math.max(0,Math.min(au.duration-.5,au.currentTime+d)))};
  if(e.code=="Space"&&!(tg&&tg.tagName=="BUTTON")){e.preventDefault();toggle()}
  else if(e.key=="ArrowRight"){e.preventDefault();e.shiftKey?next():seekBy(5)}
  else if(e.key=="ArrowLeft"){e.preventDefault();e.shiftKey?prev(true):seekBy(-5)}
@@ -2488,7 +2503,7 @@ document.addEventListener("keydown",e=>{
  else if(e.key=="ArrowUp"){e.preventDefault();setVol(vol+.05);toast("Ses %"+Math.round(vol*100))}
  else if(e.key=="ArrowDown"){e.preventDefault();setVol(vol-.05);toast("Ses %"+Math.round(vol*100))}
  else if(e.key.toLowerCase()=="m"){muted=!muted;applyVol(true);toast(muted?"Ses kapalı":"Ses açık")}
- else if(e.key=="Escape"){if(document.documentElement.classList.contains("minimode"))miniMode(false);else if($("dlg").classList.contains("open"))closeDlg();else if(np)openNP(false)}
+ else if(e.key=="Escape"){if($("sheet").classList.contains("open"))sheet(null);else if(document.documentElement.classList.contains("minimode"))miniMode(false);else if($("dlg").classList.contains("open"))closeDlg();else if(np)openNP(false)}
 });
 $("hAdd").onclick=pick;
 let swallow=null;const swallowOn=el=>{swallow=el;setTimeout(()=>{if(swallow==el)swallow=null},700)};
@@ -2562,7 +2577,7 @@ $("npArtist").onclick=()=>{const t=byId[cur];if(!t)return;openNP(false);lib="art
 $("npAlbum").onclick=()=>{const t=byId[cur];if(!t)return;openNP(false);openColl({t:"album",k:t.ak})};
 $("npPlay").onclick=toggle;$("npNext").onclick=()=>next();$("npPrev").onclick=()=>prev();
 $("npShuf").onclick=()=>{shuffle=!shuffle;ls.set("shuffle",shuffle);if(queue.length&&cur){const rest=queue.slice(qi+1);queue=[...queue.slice(0,qi+1),...(shuffle?shuffled(rest):(()=>{const after=queueBase.slice(queueBase.indexOf(cur)+1);const ord=after.filter(i=>rest.includes(i));return ord.concat(rest.filter(i=>!ord.includes(i)))})())];saveQ()}renderPlayer();toast(shuffle?"Karışık çalma açık":"Karışık çalma kapalı")};
-$("npRep").onclick=()=>{repeat=(repeat+1)%3;ls.set("repeat",repeat);renderPlayer();toast(["Tekrar kapalı","Hepsini tekrarla","Bu şarkıyı tekrarla"][repeat])};
+$("npRep").onclick=()=>{repeat=(repeat+1)%3;ls.set("repeat",repeat);engineNext();renderPlayer();toast(["Tekrar kapalı","Hepsini tekrarla","Bu şarkıyı tekrarla"][repeat])};
 $("npFav").onclick=()=>{if(!cur)return;haptic();favs.has(cur)?favs.delete(cur):favs.add(cur);saveFavs();render();toast(favs.has(cur)?"Favorilere eklendi":"Favorilerden çıkarıldı")};
 $("bLyr").onclick=()=>{npMode=npMode=="lyr"?"art":"lyr";lyrFor=null;lyrIdx=-1;renderPlayer()};
 $("bQ").onclick=()=>{npMode=npMode=="q"?"art":"q";renderPlayer()};
@@ -2570,7 +2585,7 @@ $("bViz").onclick=()=>{npMode=npMode=="viz"?"art":"viz";renderPlayer();if(npMode
 $("bSleep").onclick=sleepMenu;$("bEq").onclick=eqPanel;
 const seek=$("seek");
 seek.addEventListener("input",()=>{seeking=true;drawWave();const d=au.duration||0;seek.style.setProperty("--p",seek.value/10+"%");$("tCur").textContent=fmt(seek.value/1000*d)});
-seek.addEventListener("change",()=>{const d=au.duration||0;manual();if(d)au.currentTime=seek.value/1000*d;seeking=false;lyrUser=0});
+seek.addEventListener("change",()=>{const d=au.duration||0;if(d)seekTo(seek.value/1000*d);seeking=false;lyrUser=0});
 $("back").onclick=()=>{if(selMode)return exitSel();if(np)return openNP(false);if($("dlg").classList.contains("open"))return closeDlg();
  const st=navStack.pop();if(st){keepScroll();view=st.view;lib=st.lib;libArtist=st.libArtist;if(st.tab=="coll"&&!coll())st.tab="home";go(st.tab,true,true);return}
  if(tab=="home"&&libArtist){libArtist=null;return renderHome()}if(tab!=cfg.start)go(cfg.start,true)};

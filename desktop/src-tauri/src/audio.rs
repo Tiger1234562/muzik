@@ -1329,6 +1329,53 @@ mod tests {
     }
 
     #[test]
+    fn edge_cases() {
+        let (a, short) = ("/tmp/t/long.mp3", "/tmp/t/short.mp3");
+        if !std::path::Path::new(a).exists() || !std::path::Path::new(short).exists() { return; }
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let mut st = virt_state(48000, log.clone());
+        // missing file and garbage bytes report an error instead of crashing
+        st.handle(Cmd::Load { req: req("X", "/tmp/t/does-not-exist.mp3"), start: 0.0, play: true, follow: false });
+        st.handle(Cmd::Load { req: TrackReq { id: "G".into(), input: Input::Bytes(vec![7u8; 5000], "mp3".into()), gain_db: 0.0, dur_hint: 0.0 }, start: 0.0, play: true, follow: false });
+        let errs = log.lock().unwrap().iter().filter(|(k, _, _)| k == "error").count();
+        assert_eq!(errs, 2, "{:?}", log.lock().unwrap());
+        play_for(&mut st, 0.5, &log, |_, _| {});
+        // a bad preload must not stop the current song
+        st.handle(Cmd::Load { req: req("A", a), start: 0.0, play: true, follow: false });
+        st.handle(Cmd::Preload(Some(req("Bad", "/tmp/t/nope.mp3"))));
+        play_for(&mut st, 13.0, &log, |_, _| {});
+        assert!(log.lock().unwrap().iter().any(|(k, id, _)| k == "ended" && id == "A"), "song ends normally");
+        // seeking past the end finishes the song instead of hanging
+        st.handle(Cmd::Load { req: req("A2", a), start: 0.0, play: true, follow: false });
+        st.handle(Cmd::Seek(99.0));
+        play_for(&mut st, 1.0, &log, |_, _| {});
+        assert!(log.lock().unwrap().iter().any(|(k, id, _)| k == "ended" && id == "A2"), "seek past end ends: {:?}", log.lock().unwrap());
+        // crossfade into a song shorter than the fade, then a load in the middle of a crossfade
+        let log2 = Arc::new(Mutex::new(Vec::new()));
+        let mut st2 = virt_state(44100, log2.clone());
+        st2.handle(Cmd::Xfade(10.0));
+        st2.handle(Cmd::Load { req: req("L", a), start: 0.0, play: true, follow: false });
+        st2.handle(Cmd::Preload(Some(req("S", short))));
+        let mut followed = false;
+        play_for(&mut st2, 4.0, &log2, |_, _| {});
+        let mid = st2.inc.is_some();
+        st2.handle(Cmd::Load { req: req("N", a), start: 0.0, play: true, follow: false });
+        assert!(st2.inc.is_none() && st2.cur.as_ref().unwrap().id == "N", "manual load cancels the crossfade (was fading: {mid})");
+        st2.handle(Cmd::Preload(Some(req("S", short))));
+        play_for(&mut st2, 14.0, &log2, |st, ended| { if ended == "N" { followed = true; st.handle(Cmd::Load { req: req("S", short), start: 0.0, play: true, follow: true }); st.handle(Cmd::Preload(None)); } });
+        let ev: Vec<String> = log2.lock().unwrap().iter().map(|(k, id, _)| format!("{k}:{id}")).collect();
+        assert!(followed && ev.contains(&"ended:S".to_string()), "short song after long fade still ends: {ev:?}");
+        // EQ with big boosts never exceeds full scale
+        let log3 = Arc::new(Mutex::new(Vec::new()));
+        let mut st3 = virt_state(48000, log3.clone());
+        st3.handle(Cmd::Eq { on: true, gains: vec![12.0; 10], preamp_db: 0.0 });
+        st3.handle(Cmd::Load { req: req("B", "/tmp/t/beat.mp3"), start: 0.0, play: true, follow: false });
+        st3.fill();
+        let peak = st3.shared.buf.lock().unwrap().iter().fold(0f32, |m, x| m.max(x.abs()));
+        assert!(peak <= 1.0001, "limiter keeps peaks under 0 dBFS: {peak}");
+    }
+
+    #[test]
     fn analysis_works() {
         let p = std::env::var("TIDE_TEST_MP3").unwrap_or_else(|_| "/tmp/t/beat.mp3".into());
         if !std::path::Path::new(&p).exists() {
