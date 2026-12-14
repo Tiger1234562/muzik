@@ -491,7 +491,7 @@ html.liquid.noblur .dock .glass{background:color-mix(in srgb,var(--d) 85%,#fff)}
 .chipset{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .chipset button{height:36px;padding:0 14px;border-radius:99px;font-weight:700;font-size:13px;background:rgba(255,255,255,.12);border:1px solid var(--line)}
 .chipset button.on{background:var(--acc);color:var(--acc-ink)}
-.band{display:grid;grid-template-columns:58px 1fr 44px;align-items:center;gap:10px;font-size:13px;font-weight:700}
+.band{display:grid;grid-template-columns:52px 1fr 44px;align-items:center;gap:10px;font-size:13px;font-weight:700;min-height:34px}
 .band em{font-style:normal;text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
 .band input{width:100%}
 @media (min-width:700px) and (max-height:560px){
@@ -582,7 +582,12 @@ let shuffle=ls.get("shuffle",false),repeat=ls.get("repeat",0);
 const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 let daily=ls.get("daily",null);
 let queue=[],qi=-1,cur=null,url=null,npMode="art",np=false,listenSec=ls.get("listenSec",0),sessListen=0,counted=false;
-let eq=ls.get("eq",{on:false,g:[0,0,0,0,0],p:"flat"}),sleepAt=0,sleepEnd=false;
+let eq=ls.get("eq",{on:false,g:[0,0,0,0,0,0,0,0,0,0],p:"flat"}),sleepAt=0,sleepEnd=false;
+if(!eq.g||eq.g.length!=10){ // older 5-band settings → 10 bands (interpolated on a log-frequency scale)
+ const of=[60,230,910,3600,14000],og=(eq.g||[]).concat([0,0,0,0,0]).slice(0,5),nf=[32,64,125,250,500,1000,2000,4000,8000,16000];
+ eq.g=nf.map(f=>{const x=Math.log(f);if(x<=Math.log(of[0]))return og[0];if(x>=Math.log(of[4]))return og[4];for(let i=0;i<4;i++){const a=Math.log(of[i]),b=Math.log(of[i+1]);if(x<=b)return Math.round(og[i]+(og[i+1]-og[i])*(x-a)/(b-a))}return 0});
+ if(eq.p!="flat")eq.p="custom";ls.set("eq",eq)}
+if(eq.norm==null)eq.norm=true;
 const CFG0={mode:"album",color:"#1d5bd8",amoled:false,blur:true,anim:true,cols:2,lyr:24,autoplay:true,start:"feed",autolyr:true,autocover:true,albView:"grid",sbAuto:false,feed:null,font:"jakarta",radius:"normal",bg:"grad",analyze:true,smartShuf:true,look:"classic"};
 let cfg={...CFG0,...ls.get("cfg",{})},pins=ls.get("pins",[]),hist=ls.get("hist",[]),srch=ls.get("srch",[]);
 const saveCfg=()=>ls.set("cfg",cfg);
@@ -747,6 +752,18 @@ async function checkCovers(){ // covers whose image data was lost: drop them and
   if(k.startsWith("mv:")||k.startsWith("pl:"))continue;
   const t=tracks.find(x=>x.ak==k&&!x.lost);if(t){const tg=await readTags(t.blob);if(tg.picture&&tg.picture.data)await setCover(k,new Blob([new Uint8Array(tg.picture.data)],{type:tg.picture.format||"image/jpeg"}))}}
  if(n){dbg(n+" bozuk kapak onarıldı");bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";build();render()}
+}
+function kbps(t){return t.dur?Math.round(t.size*8/t.dur/1000):0}
+function tierOf(t){const q=quality(t),k=kbps(t),ext=(t.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase();if(q.ll)return 0;const eff=ext=="m4a"||ext=="aac"||ext=="opus"||ext=="ogg"?k*1.4:k;return eff>=250?1:eff>=170?2:3}
+function qualityPanel(){
+ const T=[["Kayıpsız (FLAC/ALAC/WAV)","CD kalitesi ya da üstü"],["Yüksek","≈256–320 kbps, kulakla ayırt etmesi zor"],["Orta","≈160–250 kbps, iyi kulaklıkta fark edilir"],["Düşük","160 kbps altı, tizler ve davullar bulanık"]];
+ const G=[[],[],[],[]];tracks.forEach(t=>G[tierOf(t)].push(t));
+ const low=G[3].sort((a,b)=>kbps(a)-kbps(b));
+ dialog(`<h3>Ses kalitesi</h3><p class="hint" style="margin-top:0">Tide dosyaları olduğu gibi, işlemeden çalar (ekolayzır kapalıyken). Duyduğun kalite dosyanın kalitesi kadardır.</p>
+  <div class="cals" style="margin-top:6px">${T.map((x,i)=>`<div><b>${G[i].length}</b><span>${x[0]}<br>${x[1]}</span></div>`).join("")}</div>
+  ${low.length?`<h4>En düşük kaliteli şarkılar</h4><div class="res glass" style="max-height:34vh;overflow:auto">${low.slice(0,60).map(t=>`<div class="row" style="cursor:default"><div class="rt"><strong>${esc(t.title)}</strong><small>${esc(t.artist)} · ${esc(quality(t).label)}</small></div></div>`).join("")}</div>
+  <p class="hint">Daha iyi ses için bu şarkıları daha yüksek kaliteli bir kaynaktan indirip tekrar ekle. YouTube'dan indiriyorsan MP3'e dönüştürmek yerine M4A (AAC) seç: her dönüştürme kaliteyi biraz daha düşürür.</p>`:`<p class="hint">Düşük kaliteli şarkı yok.</p>`}
+  <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`);
 }
 function lostPanel(){
  const L=tracks.filter(t=>t.lost);
@@ -1306,7 +1323,7 @@ function load(id,autoplay,startAt){
   if(at<5){const wasPlaying=!au.paused;dbg("belleğe geçildi @"+at.toFixed(1)+"s");const prevUrl=url;manual();url=m2.url;srcKind="bellek";au.src=url;
    au.addEventListener("loadedmetadata",()=>{try{manual();if(at>.3)au.currentTime=at}catch(e){}},{once:true});if(wasPlaying)playSafe();
    setTimeout(()=>{if(prevUrl!=url&&![...mem.values()].some(x=>x.url==prevUrl))URL.revokeObjectURL(prevUrl)},10000)}});
- memKeep();
+ memKeep();applyNorm();
  if(cfg.autolyr&&!t.lyr)fetchLyrics(t).then(ok=>{if(ok&&cur==t.id){lyrFor=null;renderPlayer()}});
  if(cfg.autocover&&!covers[t.ak])fetchCover(t.ak).then(ok=>{if(ok)afterCover(t.ak)});
 }
@@ -1388,28 +1405,38 @@ if("mediaSession" in navigator){const ms=navigator.mediaSession,h=(a,f)=>{try{ms
  h("play",()=>{dbg("kilit ekranı: çal");if(au.paused)toggle()});h("pause",()=>{dbg("kilit ekranı: duraklat");wantPlay=false;userPause=true;au.pause()});h("nexttrack",()=>{dbg("kilit ekranı: sonraki");next()});h("previoustrack",()=>{dbg("kilit ekranı: önceki");prev()});h("seekto",e=>{manual();au.currentTime=e.seekTime})}
 
 /* ---------- equalizer ---------- */
-const BANDS=[[60,"lowshelf","60 Hz"],[230,"peaking","230 Hz"],[910,"peaking","910 Hz"],[3600,"peaking","3.6 kHz"],[14000,"highshelf","14 kHz"]];
-const PRESETS={flat:["Düz",[0,0,0,0,0]],bass:["Bass Boost",[8,5,0,0,0]],vocal:["Vokal",[-2,-1,3,4,1]],treble:["Tiz",[0,0,0,3,6]],acoustic:["Akustik",[3,2,0,1,3]],loud:["Gece",[5,2,-1,2,4]]};
-let actx=null,filters=[];
+const BANDS=[[32,"lowshelf","32"],[64,"peaking","64"],[125,"peaking","125"],[250,"peaking","250"],[500,"peaking","500"],[1000,"peaking","1k"],[2000,"peaking","2k"],[4000,"peaking","4k"],[8000,"peaking","8k"],[16000,"highshelf","16k"]];
+const PRESETS={flat:["Düz",[0,0,0,0,0,0,0,0,0,0]],bass:["Bass Boost",[6,5,4,2,0,0,0,0,0,0]],vocal:["Vokal",[-2,-2,-1,0,2,3,3,2,1,0]],treble:["Tiz",[0,0,0,0,0,0,1,3,4,5]],
+ pop:["Pop",[-1,0,1,3,3,2,1,0,-1,-1]],rock:["Rock",[4,3,1,0,-1,-1,1,2,3,3]],hiphop:["Hip-Hop",[5,4,2,2,-1,-1,1,0,1,2]],edm:["Elektronik",[5,4,1,0,-1,1,0,1,3,4]],
+ acoustic:["Akustik",[3,3,2,1,0,0,1,2,2,2]],loud:["Gece",[4,3,1,0,-1,-1,0,1,2,3]]};
+let actx=null,filters=[],preamp=null,normG=null,limiter=null;
+const dbLin=d=>Math.pow(10,d/20);
+function eqHeadroom(){const m=Math.max(0,...(eq.on?eq.g:[0]));return m?-(m*.8+.5):0} // keep boosted bands from clipping
+function normDb(t){if(!eq.norm||!t||t.rms==null)return 0;let g=-16-t.rms;if(t.peak)g=Math.min(g,-20*Math.log10(t.peak)+1.5);return Math.max(-10,Math.min(6,g))}
+function applyNorm(){if(!normG||!actx)return;const g=dbLin(normDb(byId[cur]));try{normG.gain.setTargetAtTime(g,actx.currentTime,.05)}catch(e){normG.gain.value=g}}
 function ensureEQ(){
  if(actx){if(actx.state=="suspended")actx.resume().catch(()=>{});return}
  if(!eq.on||document.hidden)return; // never build the audio graph in the background: it would start silent
  claimSession();
  try{const AC=window.AudioContext||window.webkitAudioContext;actx=new AC();const src=actx.createMediaElementSource(au);
-  filters=BANDS.map(([f,type])=>{const b=actx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=1;return b});
-  filters.reduce((a,b)=>(a.connect(b),b),src).connect(actx.destination);applyEQ();
+  preamp=actx.createGain();normG=actx.createGain();limiter=actx.createDynamicsCompressor();
+  limiter.threshold.value=-1.5;limiter.knee.value=1;limiter.ratio.value=20;limiter.attack.value=.002;limiter.release.value=.12;
+  filters=BANDS.map(([f,type])=>{const b=actx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=type=="peaking"?1.41:.71;return b});
+  src.connect(preamp);filters.reduce((a,b)=>(a.connect(b),b),preamp).connect(normG);normG.connect(limiter);limiter.connect(actx.destination);applyEQ();applyNorm();
  }catch(e){actx=null;toast("Ekolayzır bu cihazda açılamadı")}
 }
-function applyEQ(){filters.forEach((b,i)=>b.gain.value=eq.on?eq.g[i]:0);ls.set("eq",eq)}
+function applyEQ(){filters.forEach((b,i)=>b.gain.value=eq.on?eq.g[i]:0);if(preamp)preamp.gain.value=dbLin(eqHeadroom());applyNorm();ls.set("eq",eq)}
 document.addEventListener("visibilitychange",()=>{dbg(document.hidden?"ekran kapandı / arka plan":"uygulama açıldı");if(document.hidden){savePos();return}claimSession();if(wantPlay&&au.paused&&cur)au.play().then(()=>{wantPlay=false}).catch(()=>{});if(actx&&actx.state!="running"&&!au.paused)actx.resume().catch(()=>{})});
 function eqPanel(){
  const html=()=>`<h3>Ekolayzır</h3><label class="sw">Açık<input type="checkbox" id="eqOn" ${eq.on?"checked":""}></label>
   <p class="hint">iPhone'da ekolayzır açıkken ekran kilitlenince müzik durabilir. Sorun olursa kapat ve uygulamayı yeniden başlat.</p>
   <div class="chipset">${Object.entries(PRESETS).map(([k,[n]])=>`<button data-p="${k}" class="${eq.p==k?"on":""}">${n}</button>`).join("")}</div>
-  ${BANDS.map(([,,l],i)=>`<div class="band"><span>${l}</span><input class="seek" type="range" min="-12" max="12" step="1" value="${eq.g[i]}" data-b="${i}" style="--p:${(eq.g[i]+12)/24*100}%"><em>${eq.g[i]>0?"+":""}${eq.g[i]} dB</em></div>`).join("")}
+  <label class="sw">Ses seviyesini eşitle<input type="checkbox" id="eqNorm" ${eq.norm?"checked":""}></label>
+  <p class="hint" style="margin-top:0">Ekolayzır açıkken şarkılar arasındaki ses farkını dengeler (şarkı bir kez analiz edildikten sonra). Ön kazanç ve sınırlayıcı, yükseltilen bantlarda cızırtıyı önler.</p>
+  ${BANDS.map(([,,l],i)=>`<div class="band"><span>${l}${i?"":" Hz"}</span><input class="seek" type="range" min="-12" max="12" step="1" value="${eq.g[i]}" data-b="${i}" style="--p:${(eq.g[i]+12)/24*100}%"><em>${eq.g[i]>0?"+":""}${eq.g[i]} dB</em></div>`).join("")}
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
-  box.addEventListener("change",e=>{if(e.target.id=="eqOn"){eq.on=e.target.checked;if(eq.on)ensureEQ();applyEQ();renderPlayer()}});
+  box.addEventListener("change",e=>{if(e.target.id=="eqOn"){eq.on=e.target.checked;if(eq.on)ensureEQ();applyEQ();renderPlayer()}if(e.target.id=="eqNorm"){eq.norm=e.target.checked;applyEQ();if(eq.norm)analyze(byId[cur])}});
   box.addEventListener("input",e=>{const b=e.target.dataset.b;if(b==null)return;eq.g[+b]=+e.target.value;eq.p="custom";e.target.style.setProperty("--p",(eq.g[+b]+12)/24*100+"%");e.target.nextElementSibling.textContent=(eq.g[+b]>0?"+":"")+eq.g[+b]+" dB";box.querySelectorAll("[data-p]").forEach(x=>x.classList.remove("on"));applyEQ()});
   box.addEventListener("click",e=>{const p=e.target.closest("[data-p]");if(!p)return;eq.p=p.dataset.p;eq.g=PRESETS[eq.p][1].slice();if(!eq.on){eq.on=true;ensureEQ()}applyEQ();box.innerHTML=html();renderPlayer()});
  });
@@ -1492,7 +1519,7 @@ function trackMenu(id,ctx){
   {label:"Gece / StandBy modu",icon:ICON.disc,run:()=>{if(cur!=id)playList([id],id);openSB()}},
   {label:"Paylaşım kartı",icon:ICON.disc,run:()=>shareCard(id)},
   ...(t.lyr?[{label:"Söz kartı paylaş",icon:ICON.list,run:()=>lyrPicker(id)}]:[]),
-  {label:"Dosyayı paylaş (AirDrop, Dosyalar…)",icon:ICON.queue,run:()=>{const f=new File([t.blob],t.name,{type:t.blob.type||"audio/mpeg"});shareFile(f).then(r=>{if(r=="unsupported")download(t.blob,t.name)})}},
+  {label:"Dosyayı paylaş (AirDrop, Dosyalar…)",icon:ICON.queue,run:()=>{if(!t.blob)return toast("Bu şarkının dosyası kayıp");const f=new File([t.blob],t.name,{type:t.blob.type||"audio/mpeg"});shareFile(f).then(r=>{if(r=="unsupported")download(t.blob,t.name)})}},
   ...(!t.lyr?[{label:"Sözleri internette ara",icon:ICON.list,run:async()=>{toast("Sözler aranıyor…",true);const ok=await fetchLyrics(t,true);toast(ok?"Sözler bulundu":"Söz bulunamadı");lyrFor=null;renderPlayer()}}]:[]),
   {label:"Düzenle (ad, sanatçı, sözler)",icon:ICON.edit,run:()=>editTrack(id)},
   {label:"Şarkıyı sil",icon:ICON.trash,warn:1,run:()=>removeIds([id])});
@@ -1503,8 +1530,9 @@ function collMenu(){
  if(tab!="coll"||!c){
   return sheet([{label:"Müzik ekle",icon:ICON.add,run:pick},{label:"Yeni playlist",icon:ICON.list,run:()=>newPlaylist()},{label:"Ayarlar",icon:ICON.edit,run:settings},
    {label:"Tide Wrapped",icon:ICON.star,run:openWrapped},
-   {label:"Tüm şarkıları analiz et",icon:ICON.disc,run:async()=>{if(!cfg.analyze)return toast("Önce Ayarlar'dan ses analizini aç");const L=tracks.filter(t=>!t.wave);let n=0;for(const t of L){if(document.hidden){toast("Uygulama arka plana geçti, analiz durdu");break}toast(`Analiz ${++n}/${L.length} · ekranı açık tut`,true);await analyze(t)}if(!document.hidden)toast(L.length?"Analiz tamamlandı":"Bütün şarkılar zaten analiz edilmiş")}},
+   {label:"Tüm şarkıları analiz et",icon:ICON.disc,run:async()=>{if(!cfg.analyze)return toast("Önce Ayarlar'dan ses analizini aç");const L=tracks.filter(t=>!t.lost&&(!t.wave||t.rms==null));let n=0;for(const t of L){if(document.hidden){toast("Uygulama arka plana geçti, analiz durdu");break}toast(`Analiz ${++n}/${L.length} · ekranı açık tut`,true);await analyze(t)}if(!document.hidden)toast(L.length?"Analiz tamamlandı":"Bütün şarkılar zaten analiz edilmiş")}},
    {label:"Tüm eksik sözleri bul",icon:ICON.list,run:()=>bulk("lyr")},{label:"Eksik kapakları bul",icon:ICON.disc,run:()=>bulk("cover")},
+   {label:"Ses kalitesi raporu",icon:ICON.disc,run:qualityPanel},
    {label:"Yinelenen şarkılar",icon:ICON.queue,run:dupPanel},
    {label:"Kayıp dosyalar"+(tracks.some(t=>t.lost)?" · "+tracks.filter(t=>t.lost).length:""),icon:ICON.disc,run:async()=>{await checkFiles();lostPanel()}},
    {label:"Depolama kullanımı",icon:ICON.disc,run:async()=>{try{const e=await navigator.storage.estimate();toast(`${(e.usage/1048576).toFixed(0)} MB kullanılıyor · ${tracks.length} şarkı`)}catch(_){toast(`${tracks.length} şarkı`)}}},
@@ -1804,7 +1832,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 23 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 24 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
@@ -1944,7 +1972,7 @@ function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(
  for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<h;j++){const a=i+j,b=a+h,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
 let anBusy=null;
 async function analyze(t){
- if(!cfg.analyze||!t||t.wave||anBusy||document.hidden)return false;
+ if(!cfg.analyze||!t||!t.blob||(t.wave&&t.rms!=null)||anBusy||document.hidden)return false;
  anBusy=t.id;if(npMode=="viz")kickViz();
  try{
   const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)return false;
@@ -1955,6 +1983,8 @@ async function analyze(t){
   const W=240,wave=new Uint8Array(W),seg=Math.max(1,Math.floor(N/W)),wt=new Float32Array(W);let wmax=0;
   for(let k=0;k<W;k++){let m=0;for(let i=k*seg,e=Math.min(N,i+seg);i<e;i+=3){const v=mono[i]<0?-mono[i]:mono[i];if(v>m)m=v}wt[k]=m;if(m>wmax)wmax=m}
   for(let k=0;k<W;k++)wave[k]=Math.round(255*Math.sqrt(wt[k]/(wmax||1)));
+  {const B=Math.max(1,Math.round(sr*.4)),es=[];for(let o=0;o+B<=N;o+=B){let q=0;for(let i=o;i<o+B;i+=2)q+=mono[i]*mono[i];es.push(q/(B/2))}
+   const gated=es.filter(e=>e>1e-5),mean=gated.length?gated.reduce((a,b)=>a+b,0)/gated.length:1e-9;t.rms=Math.round(10*Math.log10(mean)*10)/10;t.peak=Math.round(wmax*1000)/1000}
   const F=1024,hop=Math.round(sr/VZR),frames=Math.max(1,Math.floor((N-F)/hop)),re=new Float32Array(F),im=new Float32Array(F),win=new Float32Array(F);
   for(let i=0;i<F;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/(F-1));
   const edges=[];for(let b=0;b<=VZB;b++)edges.push(Math.min(F/2,Math.max(1,Math.round(40*Math.pow(Math.min(11000,sr/2)/40,b/VZB)/(sr/F)))));
@@ -1966,10 +1996,10 @@ async function analyze(t){
   }
   const viz=new Uint8Array(frames*VZB);for(let f=0;f<frames;f++)for(let b=0;b<VZB;b++)viz[f*VZB+b]=Math.round(255*Math.min(1,raw[f*VZB+b]/(bmax[b]||1)));
   t.wave=wave;t.viz=viz;if(!t.dur||!isFinite(t.dur))t.dur=ab.duration;await put("tracks",t);
-  if(cur==t.id)drawWave();return true;
+  if(cur==t.id){drawWave();applyNorm()}return true;
  }catch(e){if(e.message!="hidden")dbg("analiz hatası: "+(e&&(e.name||e.message)));return false}finally{anBusy=null}
 }
-function wantAnalyze(){const t=byId[cur];if(t&&!t.wave&&cfg.analyze)setTimeout(()=>{if(cur==t.id)analyze(t)},1200)}
+function wantAnalyze(){const t=byId[cur];if(t&&(!t.wave||t.rms==null)&&cfg.analyze)setTimeout(()=>{if(cur==t.id)analyze(t)},1200)}
 let inkC="#fff",accC="#fff";
 function readColors(){const cs=getComputedStyle(document.documentElement);inkC=cs.getPropertyValue("--ink").trim()||"#fff";accC=cs.getPropertyValue("--c").trim()||"#1d5bd8"}
 function drawWave(){
