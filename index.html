@@ -1543,6 +1543,43 @@ makeDrag($("npQ"),".qrow",ids=>{queue=[...queue.slice(0,qi+1),...ids];saveQ();re
 makeDrag($("tracks"),".row[data-id]",ids=>{const c=coll();if(c&&c.kind=="pl"){c.p.ids=ids.concat(c.p.ids.filter(i=>!ids.includes(i)));savePls();renderColl()}});
 
 /* ---------- player ---------- */
+/* ---------- play queue: the one place that decides what plays ----------
+   queue = song ids, qi = position of the current song (cur).
+   - Every change ends in saveQ() (or setQ/qDrop, which call it). saveQ repairs the queue
+     (no deleted songs, queue[qi] is always cur), stores it and tells the preloader
+     (phone: memory cache, Windows: audio engine) what comes next.
+   - planNext() is the only place that decides what plays after the current song.
+     next(), the phone preloader and the Windows engine all ask it, so they can't disagree.
+     Random choices (radio songs, reshuffle on repeat-all) are written into the queue
+     right away, so asking twice gives the same answer. */
+function qFix(){
+ if(queue.some(id=>!byId[id])){let n=-1;queue=queue.filter((id,i)=>{if(!byId[id])return false;if(i<=qi)n++;return true});qi=n}
+ if(cur&&byId[cur]&&queue[qi]!==cur){
+  let best=-1;for(let i=0;i<queue.length;i++)if(queue[i]===cur&&(best<0||Math.abs(i-qi)<Math.abs(best-qi)))best=i;
+  if(best<0){best=Math.max(0,Math.min(qi+1,queue.length));queue.splice(best,0,cur)}
+  qi=best}
+ if(qi>=queue.length)qi=queue.length-1;if(qi<-1)qi=-1;
+}
+const qOk=()=>(!cur||queue[qi]===cur)&&qi<queue.length&&queue.every(id=>byId[id]);
+let engQT=0;
+function saveQ(){qFix();ls.set("q",{ids:queue,qi});clearTimeout(engQT);
+ if(ENGINE)engQT=setTimeout(engineNext,250);
+ else if(cur&&!au.paused&&Date.now()-loadAt>3000)engQT=setTimeout(prefetchNext,600)}
+function setQ(ids,i){queue=ids;qi=i;saveQ()}
+// remove songs from the queue, keeping the position: after the current song is removed, "next" plays the one after it
+function qDrop(ids){const s=ids instanceof Set?ids:new Set(ids);let n=-1;queue=queue.filter((x,i)=>{if(s.has(x))return false;if(i<=qi)n++;return true});qi=n;saveQ()}
+let planKey="",radioFirst=null;
+function planNext(auto){
+ if(!queue.length)return null;
+ if(auto&&sleepEnd)return{stop:"sleep"};
+ if(auto&&repeat==2)return{same:true};
+ if(qi>=queue.length-1&&repeat!=1&&cfg.autoplay&&cur){const add=radio(cur);if(add.length){radioFirst=add[0];setQ([...queue,...add],qi);if(np&&npMode=="q")renderQueue()}}
+ if(qi<queue.length-1)return{i:qi+1};
+ if(repeat==1||!auto){
+  if(repeat==1&&shuffle&&queue.length>2&&planKey!=cur+"|"+qi+"|"+queue.length){const last=queue[qi],a=[...shuffled(queue.filter(x=>x!=last)),last];setQ(a,a.length-1);planKey=cur+"|"+qi+"|"+queue.length}
+  return{i:0}}
+ return{stop:"end"};
+}
 function shuffled(ids,first){const a=ids.filter(x=>x!=first);let o;
  if(cfg.smartShuf&&a.length>2)o=smartOrder(a,first);
  else{o=a;for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}}
@@ -1574,7 +1611,7 @@ function playList(ids,startId,shuf){
 const MIME={mp3:"audio/mpeg",m4a:"audio/mp4",mp4:"audio/mp4",aac:"audio/aac",flac:"audio/flac",wav:"audio/wav",aif:"audio/aiff",aiff:"audio/aiff",ogg:"audio/ogg",oga:"audio/ogg",opus:"audio/ogg"};
 const mimeOf=t=>MIME[(t.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase()]||(t.blob&&t.blob.type)||"audio/mpeg";
 const mem=new Map(),memBusy=new Map(); // id -> {url}
-function memKeep(){const keep=new Set([cur,queue[qi+1]].filter(Boolean));for(const[id,m]of mem)if(!keep.has(id)&&m.url!=url){URL.revokeObjectURL(m.url);mem.delete(id)}}
+function memKeep(){const keep=new Set([cur,queue[qi+1],prefFor].filter(Boolean));for(const[id,m]of mem)if(!keep.has(id)&&m.url!=url){URL.revokeObjectURL(m.url);mem.delete(id)}}
 function memLoad(id){
  if(mem.has(id))return Promise.resolve(mem.get(id));if(memBusy.has(id))return memBusy.get(id);
  const t=byId[id];if(!t)return Promise.resolve(null);
@@ -1584,11 +1621,11 @@ function memLoad(id){
 }
 let srcKind="",prefFor=null;
 function engineNext(){if(!ENGINE)return;
- let n=null;if(sleepEnd)n=null;else if(repeat==2)n=cur;else if(qi<queue.length-1)n=queue[qi+1];else if(repeat==1)n=queue[0];
- // autoplay: line up similar songs before the last one ends, so the switch is gapless too
- if(!n&&!sleepEnd&&repeat==0&&cfg.autoplay&&cur&&qi==queue.length-1){const add=radio(cur);if(add.length){queue.push(...add);ls.set("q",{ids:queue,qi});n=queue[qi+1];if(npMode=="q")renderQueue()}}
- const t=n&&byId[n];au.preloadTrack(t&&!t.lost&&(t.path||t.blob)?t:null)}
-function prefetchNext(){if(ENGINE)return engineNext();const n=queue[qi+1];if(n&&prefFor!=n&&byId[n]){prefFor=n;memLoad(n).then(m=>m&&dbg("sıradaki belleğe alındı"))}}
+ const p=planNext(true),n=p?(p.same?cur:p.i!=null?queue[p.i]:null):null,t=n&&byId[n];
+ au.preloadTrack(t&&!t.lost&&(t.path||t.blob)?t:null)}
+function prefetchNext(){if(ENGINE)return engineNext();
+ const p=planNext(true),n=p&&p.i!=null?queue[p.i]:null;
+ if(n&&prefFor!=n&&byId[n]){prefFor=n;memLoad(n).then(m=>m&&dbg("sıradaki belleğe alındı"))}}
 let lostRun=0;
 function load(id,autoplay,startAt){
  const t=byId[id];if(!t)return;
@@ -1617,8 +1654,6 @@ function refreshPlaying(){
  else document.querySelectorAll("#hBody .row[data-id],#res .row[data-id],#fBody .row[data-id]").forEach(r=>r.classList.toggle("cur",r.dataset.id==cur));
  const c=coll();theme(np&&byId[cur]?(albOf(byId[cur].ak)?.s):tab=="coll"&&c?c.s:(c?c.s:null));
 }
-let engQT=0;
-const saveQ=()=>{ls.set("q",{ids:queue,qi});if(ENGINE){clearTimeout(engQT);engQT=setTimeout(engineNext,250)}if(queue[qi+1]!=prefFor)prefFor=null};
 function savePos(){if(cur)ls.set("pos",{id:cur,t:au.currentTime||0})}
 const artCache={};
 async function artData(k){
@@ -1632,12 +1667,12 @@ async function mediaMeta(){
  set(artCache[t.ak]||null);const d=await artData(t.ak);if(d&&cur==t.id)set(d);
 }
 function next(auto){
- if(!queue.length)return;
- if(auto&&sleepEnd){sleepEnd=false;wantPlay=false;userPause=true;au.pause();manual();au.currentTime=0;advId=null;toast("Uyku zamanlayıcı: müzik durdu");refreshPlaying();return}
- if(auto&&repeat==2){manual();au.currentTime=0;playSafe();return}
- if(qi>=queue.length-1&&repeat!=1&&cfg.autoplay&&cur){const add=radio(cur);if(add.length){queue.push(...add);saveQ();if(auto)toast("Sıra bitti, benzer şarkılarla devam ediliyor")}}
- if(qi<queue.length-1)qi++;else if(repeat==1||!auto){if(repeat==1&&shuffle&&queue.length>2){const last=queue[qi];queue=[...shuffled(queue.filter(x=>x!=last)),last];saveQ()}qi=0}else{wantPlay=false;userPause=true;au.pause();manual();au.currentTime=0;advId=null;dbg("sıra bitti");refreshPlaying();return}
- load(queue[qi],true);
+ const p=planNext(auto);if(!p)return;
+ if(p.stop=="sleep"){sleepEnd=false;wantPlay=false;userPause=true;au.pause();manual();au.currentTime=0;advId=null;toast("Uyku zamanlayıcı: müzik durdu");refreshPlaying();return}
+ if(p.same){manual();au.currentTime=0;playSafe();return}
+ if(p.stop=="end"){wantPlay=false;userPause=true;au.pause();manual();au.currentTime=0;advId=null;dbg("sıra bitti");refreshPlaying();return}
+ if(auto&&radioFirst&&queue[p.i]===radioFirst){radioFirst=null;toast("Sıra bitti, benzer şarkılarla devam ediliyor")}
+ qi=p.i;load(queue[qi],true);
 }
 function prev(force){if((!force&&au.currentTime>3)||!queue.length){manual();au.currentTime=0;return}qi=(qi-1+queue.length)%queue.length;load(queue[qi],true)}
 let wantPlay=false;
@@ -1739,7 +1774,7 @@ function eqPanel(){
 function checkSleep(){if(sleepAt&&Date.now()>=sleepAt){sleepAt=0;wantPlay=false;userPause=true;au.pause();toast("Uyku zamanlayıcı: müzik durdu");render()}}
 setInterval(()=>{checkSleep();if(np&&(sleepAt))renderPlayer()},15000);
 function sleepMenu(){
- const set=(m,end)=>{sleepAt=m?Date.now()+m*60000:0;sleepEnd=!!end;engineNext();renderPlayer();toast(m?`${m} dakika sonra duracak`:end?"Şarkı bitince duracak":"Uyku zamanlayıcı kapalı")};
+ const set=(m,end)=>{sleepAt=m?Date.now()+m*60000:0;sleepEnd=!!end;saveQ();renderPlayer();toast(m?`${m} dakika sonra duracak`:end?"Şarkı bitince duracak":"Uyku zamanlayıcı kapalı")};
  sheet([{title:"Uyku zamanlayıcı"+(sleepAt?` · ${Math.ceil((sleepAt-Date.now())/60000)} dk kaldı`:"")},
   ...[15,30,45,60,90].map(m=>({label:`${m} dakika`,run:()=>set(m)})),
   {label:"Şarkı bitince",run:()=>set(0,true)},
@@ -1898,8 +1933,8 @@ function editAlbum(k){
 }
 async function removeIds(ids){
  const set=new Set(ids);{const ig=new Set(ls.get("ignored",[]));ids.forEach(id=>{const t=byId[id];if(t&&t.path)ig.add(t.path)});ls.set("ignored",[...ig])}
- if(cur&&set.has(cur)){wantPlay=false;userPause=true;au.pause();au.removeAttribute("src");cur=null;queue=[];qi=-1;if(np)openNP(false)}
- const curId=queue[qi];queue=queue.filter(x=>!set.has(x));qi=queue.indexOf(curId);
+ if(cur&&set.has(cur)){wantPlay=false;userPause=true;au.pause();au.removeAttribute("src");cur=null;if(np)openNP(false)}
+ qDrop(set);
  for(const id of ids){await del("tracks",id);await del("files",id);favs.delete(id)}
  pls.forEach(p=>p.ids=p.ids.filter(i=>!set.has(i)));savePls();saveFavs();
  tracks=tracks.filter(t=>!set.has(t.id));
@@ -1935,7 +1970,7 @@ async function swapFile(old,src){ // src: another track (just imported / scanned
  await put("tracks",old);
  // drop the temporary record of the new file
  tracks=tracks.filter(x=>x!==src);delete byId[src.id];await del("tracks",src.id);if(!src.path)await del("files",src.id);
- queue=queue.filter(x=>x!=src.id);qi=queue.indexOf(cur);if(src.id==cur)cur=old.id;
+ if(src.id==cur)cur=old.id;queue=queue.map(x=>x==src.id?old.id:x);saveQ();
  mem.delete(old.id);if(legacy)legacy.delete(old.id);
  if(wasCur){load(old.id,playing,at)}
  build();render();
@@ -2238,7 +2273,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 31 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 32 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
@@ -2336,7 +2371,7 @@ async function syncFolders(manualRun){
   }
   if(gone.length){const set=new Set(gone.map(t=>t.id));for(const t of gone)await del("tracks",t.id);tracks=tracks.filter(t=>!set.has(t.id));
    if(cur&&set.has(cur)){wantPlay=false;userPause=true;au.pause();au.removeAttribute("src");cur=null;if(np)openNP(false);toast("Çalan şarkının dosyası klasörden silindi")}
-   queue=queue.filter(x=>!set.has(x));qi=cur?queue.indexOf(cur):-1;saveQ()}
+   qDrop(set)}
   build();render();
   const msg=[added&&`${added} şarkı eklendi`,updated&&`${updated} güncellendi`,gone.length&&`${gone.length} kaldırıldı`].filter(Boolean).join(" · ");
   if(msg)toast("Müzik klasörü: "+msg);else if(manualRun)toast("Klasör güncel");
@@ -2577,7 +2612,7 @@ $("npArtist").onclick=()=>{const t=byId[cur];if(!t)return;openNP(false);lib="art
 $("npAlbum").onclick=()=>{const t=byId[cur];if(!t)return;openNP(false);openColl({t:"album",k:t.ak})};
 $("npPlay").onclick=toggle;$("npNext").onclick=()=>next();$("npPrev").onclick=()=>prev();
 $("npShuf").onclick=()=>{shuffle=!shuffle;ls.set("shuffle",shuffle);if(queue.length&&cur){const rest=queue.slice(qi+1);queue=[...queue.slice(0,qi+1),...(shuffle?shuffled(rest):(()=>{const after=queueBase.slice(queueBase.indexOf(cur)+1);const ord=after.filter(i=>rest.includes(i));return ord.concat(rest.filter(i=>!ord.includes(i)))})())];saveQ()}renderPlayer();toast(shuffle?"Karışık çalma açık":"Karışık çalma kapalı")};
-$("npRep").onclick=()=>{repeat=(repeat+1)%3;ls.set("repeat",repeat);engineNext();renderPlayer();toast(["Tekrar kapalı","Hepsini tekrarla","Bu şarkıyı tekrarla"][repeat])};
+$("npRep").onclick=()=>{repeat=(repeat+1)%3;ls.set("repeat",repeat);saveQ();renderPlayer();toast(["Tekrar kapalı","Hepsini tekrarla","Bu şarkıyı tekrarla"][repeat])};
 $("npFav").onclick=()=>{if(!cur)return;haptic();favs.has(cur)?favs.delete(cur):favs.add(cur);saveFavs();render();toast(favs.has(cur)?"Favorilere eklendi":"Favorilerden çıkarıldı")};
 $("bLyr").onclick=()=>{npMode=npMode=="lyr"?"art":"lyr";lyrFor=null;lyrIdx=-1;renderPlayer()};
 $("bQ").onclick=()=>{npMode=npMode=="q"?"art":"q";renderPlayer()};

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tide</title>
+<meta name="theme-color" content="#1d5bd8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tide">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+@@include css/01-base.css
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<style>
+@@include css/02-collection.css
+</style>
+<section id="collView">
+  <div class="hero"><div class="art" id="heroArt"></div></div>
+  <div class="head">
+    <h1 id="cTitle"></h1>
+    <div class="chips" id="cChips"></div>
+    <div class="by"><i id="cAvatar"></i><button id="cArtist"></button></div>
+    <div class="meta" id="cMeta"></div>
+    <div class="acts">
+      <button class="pillbtn glass" id="shufPlay"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.3 1 4.5 3l2 4c1.2 2 2.5 3 4.5 3H21M18 14l3 3-3 3M3 17h3.5c1.3 0 2.3-.4 3.2-1.2M13.3 8.2C14.2 7.4 15.2 7 16.5 7H21M18 4l3 3-3 3"/></svg>Karışık</button>
+      <button class="ic glass" id="cStar" aria-label="Albümü favorile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+      <button class="ic glass" id="cAdd" aria-label="Playlist'e ekle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
+      <button class="ic glass" id="cMore" aria-label="Seçenekler"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <button class="big" id="bigPlay" aria-label="Çal"></button>
+    </div>
+  </div>
+</section>
+
+<style>
+@@include css/03-list.css
+</style>
+<section class="list glass" id="tracks"></section>
+<section id="moreBy"></section>
+
+<style>
+@@include css/04-views.css
+</style>
+<section id="feedView">
+  <div class="vh"><h2 class="vt" id="fTitle">Ana sayfa</h2><button class="ic glass" id="fSet" aria-label="Ayarlar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button></div>
+  <p class="vs" id="fSub"></p>
+  <div id="fBody"></div>
+</section>
+<section id="homeView">
+  <div class="vh"><h2 class="vt">Library</h2><button class="ic glass" id="hSet" aria-label="Ayarlar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button><button class="ic glass" id="hMore" aria-label="Seçenekler"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><button class="ic glass" id="hAdd" aria-label="Müzik ekle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <p class="vs" id="hSub"></p>
+  <div id="hBody"></div>
+</section>
+<section id="searchView">
+  <h2 class="vt" style="margin:8px 4px 16px">Search</h2>
+  <label class="sbox glass"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Şarkı, albüm, sanatçı" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+  <div class="chipset" id="sF" style="margin:0 0 12px"></div>
+  <div id="resA"></div>
+  <div class="res glass" id="res" data-ctx="list"></div>
+</section>
+
+<style>
+@@include css/05-desktop.css
+</style>
+<div id="ubg"></div>
+<input type="file" id="bgFile" accept="image/*,video/*" hidden><input type="file" id="themeFile" accept=".json,application/json" hidden>
+<div id="mm" data-tauri-drag-region>
+  <div class="mmart" id="mmArt" data-tauri-drag-region></div>
+  <div class="mmtx" data-tauri-drag-region><strong id="mmT" data-tauri-drag-region>Tide</strong><small id="mmA" data-tauri-drag-region></small>
+    <div class="mmb"><button id="mmPrev" aria-label="Önceki"></button><button class="pp" id="mmPlay" aria-label="Çal"></button><button id="mmNext" aria-label="Sonraki"></button><button class="ex" id="mmEx" aria-label="Büyüt" title="Büyük pencereye dön"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div></div>
+  <div class="mmp"><i id="mmBar"></i></div>
+</div>
+<aside id="side" aria-label="Menü"></aside>
+<div id="pbar" aria-label="Çalan şarkı">
+  <div class="pl" id="pbL"><div class="th" id="pbArt"></div><div style="min-width:0"><strong id="pbT">Tide</strong><small id="pbA">Bir şarkı seç</small></div></div>
+  <div class="pc">
+    <div class="pcb"><button id="pbShuf" aria-label="Karıştır"></button><button id="pbPrev" aria-label="Önceki"></button><button class="pp" id="pbPlay" aria-label="Çal"></button><button id="pbNext" aria-label="Sonraki"></button><button id="pbRep" aria-label="Tekrar"></button></div>
+    <div class="ps"><span id="pbCur">0:00</span><input type="range" id="pbSeek" min="0" max="1000" value="0" aria-label="Konum"><span id="pbDur">0:00</span></div>
+  </div>
+  <div class="pr"><button id="pbLyr" aria-label="Sözler"></button><button id="pbQ" aria-label="Sıradaki"></button><button id="pbEq" aria-label="Ekolayzır"></button><button id="pbMini" aria-label="Mini oynatıcı" title="Mini oynatıcı"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="11" y="12" width="7" height="5" rx="1.2" fill="currentColor"/></svg></button>
+    <div class="vol"><button id="pbMute" aria-label="Sesi kapat" style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center"></button><input type="range" id="pbVol" min="0" max="100" value="100" aria-label="Ses"></div></div>
+</div>
+<div class="dock">
+  <div class="nav">
+    <button class="ic glass" id="back" aria-label="Geri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="pill glass">
+      <button id="tFeed" aria-label="Ana sayfa"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2l9 7.6V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9.2z"/></svg></button>
+      <button id="tHome" aria-label="Library"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="4" height="16" rx="1.2"/><rect x="9" y="4" width="4" height="16" rx="1.2"/><path d="M15.2 5.4l3.4-1 3.9 14.9-3.4 1z"/></svg></button>
+      <button id="tColl" aria-label="Albüm"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="5" width="3" height="14" rx="1.5"/><rect x="8" y="3" width="13" height="18" rx="3"/></svg></button>
+      <button id="tSearch" aria-label="Ara"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+    </div>
+  </div>
+  <div class="selbar glass" id="selbar">
+    <div class="sh"><button class="ic" data-sx aria-label="Seçimi kapat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="selN">0 seçili</span><button class="pillbtn" data-sall style="height:36px">Tümü</button></div>
+    <div class="sa" id="selA"></div>
+  </div>
+  <div class="mini glass" id="mini" role="button" tabindex="0" aria-label="Çalan şarkıyı aç">
+    <div class="mv" id="mv"><div class="th" id="mArt"></div><div class="tx"><strong id="mTitle"></strong><small id="mSub"></small></div></div>
+    <button class="ic" id="mPlay" aria-label="Çal"></button>
+    <button class="ic" id="mNext" aria-label="Sonraki"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5v11a1 1 0 001.5.9L12 13.6v3.9a1 1 0 001.5.9l8-5a1 1 0 000-1.8l-8-5A1 1 0 0012 6.5v3.9L4.5 5.6A1 1 0 003 6.5z"/></svg></button>
+    <div class="bar" id="bar"></div>
+  </div>
+</div>
+
+<style>
+@@include css/06-player.css
+</style>
+<div class="np" id="np" aria-hidden="true">
+  <div class="npbg" id="npBg"><i></i><i></i></div>
+  <div class="npin">
+    <div class="grab"></div>
+    <div class="nptop">
+      <button class="ic glass" id="npClose" aria-label="Kapat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button>
+      <span id="npAlbum"></span>
+      <button class="ic glass" id="npMore" aria-label="Şarkı seçenekleri"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    </div>
+    <div class="stage">
+      <div class="npart" id="npArt"></div>
+      <canvas class="vizc" id="viz" aria-label="Görselleştirici"></canvas>
+      <div class="pane glass" id="npLyr"></div>
+      <div class="pane glass" id="npQ" data-ctx="queue"></div>
+    </div>
+    <div class="npinfo"><div><strong id="npTitle"></strong><small id="npArtist"></small></div>
+      <button class="ic glass" id="npFav" aria-label="Favori"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button></div>
+    <div class="seekwrap"><canvas id="wave" aria-hidden="true"></canvas><input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Konum"></div>
+    <div class="times"><span id="tCur">0:00</span><span class="ql" id="npQual"></span><span id="tLeft">-0:00</span></div>
+    <div class="npvol"><button id="npMute" aria-label="Sesi kapat"></button><input type="range" id="npVolR" min="0" max="100" value="100" aria-label="Ses"></div>
+    <div class="ctr">
+      <button class="ic" id="npShuf" aria-label="Karışık"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.3 1 4.5 3l2 4c1.2 2 2.5 3 4.5 3H21M18 14l3 3-3 3M3 17h3.5c1.3 0 2.3-.4 3.2-1.2M13.3 8.2C14.2 7.4 15.2 7 16.5 7H21M18 4l3 3-3 3"/></svg></button>
+      <button class="ic" id="npPrev" aria-label="Önceki"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M21 6.5v11a1 1 0 01-1.5.9L12 13.6v3.9a1 1 0 01-1.5.9l-8-5a1 1 0 010-1.8l8-5a1 1 0 011.5.9v3.9l7.5-4.8A1 1 0 0121 6.5z"/></svg></button>
+      <button class="big" id="npPlay" aria-label="Çal"></button>
+      <button class="ic" id="npNext" aria-label="Sonraki"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5v11a1 1 0 001.5.9L12 13.6v3.9a1 1 0 001.5.9l8-5a1 1 0 000-1.8l-8-5A1 1 0 0012 6.5v3.9L4.5 5.6A1 1 0 003 6.5z"/></svg></button>
+      <button class="ic" id="npRep" aria-label="Tekrar"></button>
+    </div>
+    <div class="npbar glass">
+      <button id="bLyr" aria-label="Sözler"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 011 1v10a1 1 0 01-1 1H9l-5 4V6a1 1 0 011-1zM8 9h8M8 13h5"/></svg></button>
+      <button id="bQ" aria-label="Sıradaki"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+      <button id="bSleep" aria-label="Uyku zamanlayıcı"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/></svg></button>
+      <button id="bEq" aria-label="Ekolayzır"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2.4" fill="currentColor"/><circle cx="12" cy="8" r="2.4" fill="currentColor"/><circle cx="18" cy="16" r="2.4" fill="currentColor"/></svg></button>
+      <button id="bViz" aria-label="Görselleştirici"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<style>
+@@include css/07-sheets.css
+</style>
+<div class="sheetbg" id="sheetBg"></div>
+<div class="sheet glass" id="sheet" role="menu"></div>
+<div class="dlg" id="dlg"><div class="dlgc glass" id="dlgc" role="dialog" aria-modal="true"></div></div>
+<div class="toast glass" id="toast"></div>
+<input type="file" id="file" accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus,.lrc" multiple hidden>
+<input type="file" id="imgFile" accept="image/*" hidden>
+<input type="file" id="repFile" accept="audio/*,.mp3,.m4a,.flac,.wav,.aac,.alac,.ogg,.opus" hidden>
+<input type="file" id="mvFile" accept="video/*,image/gif" hidden>
+<label class="hap" id="hapL" aria-hidden="true"><input type="checkbox" switch id="hapI" tabindex="-1"></label>
+<input type="file" id="jsonFile" accept=".json,application/json" hidden>
+
+</div>
+<script src="jsmediatags.min.js"></script>
+<script>
+{
+@@include js/00-core.js
+@@include js/05-engine.js
+@@include js/10-color-art.js
+@@include js/15-library.js
+@@include js/20-theme-online.js
+@@include js/25-mixes-stats.js
+@@include js/30-views.js
+@@include js/35-lyrics-queue.js
+@@include js/38-queue.js
+@@include js/40-player.js
+@@include js/45-eq-sleep.js
+@@include js/50-nav-dialogs.js
+@@include js/55-edit-files.js
+@@include js/60-share-cards.js
+@@include js/65-settings.js
+@@include js/70-windows.js
+@@include js/75-input.js
+@@include js/80-analysis-viz.js
+@@include js/85-standby-select.js
+@@include js/90-boot.js
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+.list{margin:14px 12px 0;border-radius:24px;padding:6px}
+.list:empty{display:none}
+.row{-webkit-touch-callout:none;display:flex;align-items:center;gap:12px;width:100%;padding:8px 4px 8px 12px;border-radius:16px;text-align:left;transition:background .2s;cursor:pointer;touch-action:pan-y}
+.row:active{background:rgba(255,255,255,.1)}
+.row.cur{background:rgba(255,255,255,.18)}
+.row b{width:22px;font-size:14px;color:var(--soft);font-weight:700;text-align:center;flex:none;display:grid;place-items:center}
+.row .rt{flex:1}
+.row strong{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;color:var(--soft);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row em{font-style:normal;color:var(--soft);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+.row i.th{width:46px;height:46px;border-radius:10px;overflow:hidden;flex:none}
+.row i.th.round{border-radius:50%}
+.row i.th svg{width:100%;height:100%}
+.row .rm{width:36px;height:40px;display:grid;place-items:center;color:var(--soft);flex:none;border-radius:12px}
+.row .fv{font-size:12px}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
+.eq i{width:3px;background:var(--ink);border-radius:2px;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+.paused .eq i{animation-play-state:paused}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}

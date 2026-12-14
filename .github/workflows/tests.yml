@@ -1,0 +1,28 @@
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  phone-and-desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: index.html is built from src/
+        run: node build.mjs --check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install pytest playwright
+          python -m playwright install --with-deps chromium
+      - name: Make test songs
+        run: tests/make_media.sh
+      - name: Run tests (iPhone 14 Pro Max + Windows with fake engine)
+        run: python -m pytest tests -v
