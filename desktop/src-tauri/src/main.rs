@@ -2,6 +2,8 @@
 // plus the native parts a web page can't do: music folders, tray, media keys, Discord presence.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod audio;
+
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -106,7 +108,8 @@ fn read_one(path: &str) -> TagInfo {
 /// Tags for a batch of files (title, artist, album, duration, lyrics...).
 #[tauri::command]
 async fn read_tags(paths: Vec<String>) -> Result<Vec<TagInfo>, String> {
-    tauri::async_runtime::spawn_blocking(move || paths.iter().map(|p| read_one(p)).collect())
+    use rayon::prelude::*;
+    tauri::async_runtime::spawn_blocking(move || paths.par_iter().map(|p| read_one(p)).collect())
         .await
         .map_err(|e| e.to_string())
 }
@@ -376,6 +379,235 @@ fn set_presence(state: State<Discord>, presence: Option<Presence>) {
     }
 }
 
+// ---------------------------------------------------------------- native audio engine
+
+fn hdr<'a>(req: &'a tauri::ipc::Request, k: &str) -> &'a str {
+    req.headers().get(k).and_then(|v| v.to_str().ok()).unwrap_or("")
+}
+
+fn raw_body(req: &tauri::ipc::Request) -> Vec<u8> {
+    match req.body() {
+        tauri::ipc::InvokeBody::Raw(b) => b.clone(),
+        _ => Vec::new(),
+    }
+}
+
+#[tauri::command]
+fn player_load(eng: State<audio::Engine>, id: String, path: String, start: f64, play: bool, follow: bool, gain: f32, dur: f64) {
+    eng.send(audio::Cmd::Load { req: audio::TrackReq { id, input: audio::Input::Path(path), gain_db: gain, dur_hint: dur }, start, play, follow });
+}
+
+#[tauri::command]
+fn player_load_bytes(eng: State<audio::Engine>, request: tauri::ipc::Request) {
+    let id = hdr(&request, "x-id").to_string();
+    let ext = hdr(&request, "x-ext").to_string();
+    let start = hdr(&request, "x-start").parse().unwrap_or(0.0);
+    let play = hdr(&request, "x-play") == "1";
+    let follow = hdr(&request, "x-follow") == "1";
+    let gain = hdr(&request, "x-gain").parse().unwrap_or(0.0);
+    let dur = hdr(&request, "x-dur").parse().unwrap_or(0.0);
+    let body = raw_body(&request);
+    eng.send(audio::Cmd::Load { req: audio::TrackReq { id, input: audio::Input::Bytes(body, ext), gain_db: gain, dur_hint: dur }, start, play, follow });
+}
+
+#[tauri::command]
+fn player_preload(eng: State<audio::Engine>, id: Option<String>, path: Option<String>, gain: f32, dur: f64) {
+    match (id, path) {
+        (Some(id), Some(path)) => eng.send(audio::Cmd::Preload(Some(audio::TrackReq { id, input: audio::Input::Path(path), gain_db: gain, dur_hint: dur }))),
+        _ => eng.send(audio::Cmd::Preload(None)),
+    }
+}
+
+#[tauri::command]
+fn player_preload_bytes(eng: State<audio::Engine>, request: tauri::ipc::Request) {
+    let id = hdr(&request, "x-id").to_string();
+    let ext = hdr(&request, "x-ext").to_string();
+    let gain = hdr(&request, "x-gain").parse().unwrap_or(0.0);
+    let dur = hdr(&request, "x-dur").parse().unwrap_or(0.0);
+    let body = raw_body(&request);
+    eng.send(audio::Cmd::Preload(Some(audio::TrackReq { id, input: audio::Input::Bytes(body, ext), gain_db: gain, dur_hint: dur })));
+}
+
+#[tauri::command]
+fn player_ctl(eng: State<audio::Engine>, cmd: String, value: Option<f64>) {
+    let v = value.unwrap_or(0.0);
+    match cmd.as_str() {
+        "play" => eng.send(audio::Cmd::Play),
+        "pause" => eng.send(audio::Cmd::Pause),
+        "seek" => eng.send(audio::Cmd::Seek(v)),
+        "volume" => eng.set_volume(v as f32),
+        "xfade" => eng.send(audio::Cmd::Xfade(v as f32)),
+        "tick" => eng.send(audio::Cmd::Tick(v as u64)),
+        _ => {}
+    }
+}
+
+#[tauri::command]
+fn player_gain(eng: State<audio::Engine>, id: String, db: f32) {
+    eng.send(audio::Cmd::Gain { id, db });
+}
+
+#[tauri::command]
+fn player_eq(eng: State<audio::Engine>, on: bool, gains: Vec<f32>, preamp: f32) {
+    eng.send(audio::Cmd::Eq { on, gains, preamp_db: preamp });
+}
+
+/// Waveform, visualizer bands and loudness for a file in a music folder.
+#[tauri::command]
+async fn analyze_file(path: String) -> Result<audio::Analysis, String> {
+    tauri::async_runtime::spawn_blocking(move || audio::analyze(audio::Input::Path(path))).await.map_err(|e| e.to_string())?
+}
+
+/// Same for an imported song (bytes sent from the page).
+#[tauri::command]
+async fn analyze_bytes(request: tauri::ipc::Request<'_>) -> Result<audio::Analysis, String> {
+    let ext = hdr(&request, "x-ext").to_string();
+    let body = raw_body(&request);
+    tauri::async_runtime::spawn_blocking(move || audio::analyze(audio::Input::Bytes(body, ext))).await.map_err(|e| e.to_string())?
+}
+
+// ---------------------------------------------------------------- write tags into files
+
+#[derive(Deserialize)]
+struct NewTags {
+    title: Option<String>,
+    artist: Option<String>,
+    album: Option<String>,
+    album_artist: Option<String>,
+    year: Option<String>,
+    genre: Option<String>,
+    track: Option<u32>,
+    disc: Option<u32>,
+    cover: Option<String>, // base64 JPEG
+}
+
+/// Saves the song info (and cover) into the file itself. Returns the new size and modification time.
+#[tauri::command]
+async fn write_tags(path: String, tags: NewTags) -> Result<FileStat, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use lofty::config::WriteOptions;
+        use lofty::picture::{MimeType, Picture, PictureType};
+        use lofty::prelude::*;
+        use lofty::tag::Tag;
+        let mut file = lofty::read_from_path(&path).map_err(|e| e.to_string())?;
+        if file.primary_tag().is_none() {
+            let tt = file.primary_tag_type();
+            file.insert_tag(Tag::new(tt));
+        }
+        let tag = file.primary_tag_mut().ok_or("no tag")?;
+        let set = |tag: &mut Tag, k: ItemKey, v: &Option<String>| {
+            if let Some(v) = v {
+                if v.trim().is_empty() {
+                    tag.remove_key(&k);
+                } else {
+                    tag.insert_text(k, v.trim().to_string());
+                }
+            }
+        };
+        set(tag, ItemKey::TrackTitle, &tags.title);
+        set(tag, ItemKey::TrackArtist, &tags.artist);
+        set(tag, ItemKey::AlbumTitle, &tags.album);
+        set(tag, ItemKey::AlbumArtist, &tags.album_artist);
+        set(tag, ItemKey::Genre, &tags.genre);
+        if let Some(y) = &tags.year {
+            set(tag, ItemKey::Year, &Some(y.clone()));
+            set(tag, ItemKey::RecordingDate, &Some(y.clone()));
+        }
+        if let Some(n) = tags.track.filter(|n| *n > 0) {
+            tag.set_track(n);
+        }
+        if let Some(n) = tags.disc.filter(|n| *n > 0) {
+            tag.set_disk(n);
+        }
+        if let Some(c) = &tags.cover {
+            let data = b64_decode(c);
+            if !data.is_empty() {
+                tag.remove_picture_type(PictureType::CoverFront);
+                tag.push_picture(Picture::new_unchecked(PictureType::CoverFront, Some(MimeType::Jpeg), None, data));
+            }
+        }
+        file.save_to_path(&path, WriteOptions::default()).map_err(|e| e.to_string())?;
+        let m = std::fs::metadata(&path).map_err(|e| e.to_string())?;
+        let mtime = m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64).unwrap_or(0);
+        Ok(FileStat { path: path.clone(), size: m.len(), mtime })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+// ---------------------------------------------------------------- self update
+
+/// Downloads the new installer, runs it (passive mode) once Tide has closed, then starts Tide again.
+#[tauri::command]
+async fn install_update(app: AppHandle, url: String) -> Result<(), String> {
+    let app2 = app.clone();
+    let file = tauri::async_runtime::spawn_blocking(move || -> Result<PathBuf, String> {
+        use std::io::{Read, Write};
+        let resp = ureq::get(&url).call().map_err(|e| e.to_string())?;
+        let total: u64 = resp.header("Content-Length").and_then(|v| v.parse().ok()).unwrap_or(0);
+        let dir = std::env::temp_dir().join("tide-update");
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("Tide-Setup.exe");
+        let mut out = std::fs::File::create(&path).map_err(|e| e.to_string())?;
+        let mut rd = resp.into_reader();
+        let mut buf = vec![0u8; 64 * 1024];
+        let (mut got, mut last) = (0u64, 0u64);
+        loop {
+            let n = rd.read(&mut buf).map_err(|e| e.to_string())?;
+            if n == 0 {
+                break;
+            }
+            out.write_all(&buf[..n]).map_err(|e| e.to_string())?;
+            got += n as u64;
+            if total > 0 && got * 100 / total != last {
+                last = got * 100 / total;
+                let _ = app2.emit("upd", last);
+            }
+        }
+        if got < 100_000 {
+            return Err("download too small".into());
+        }
+        Ok(path)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let script = format!(
+            "timeout /t 2 /nobreak >nul & start \"\" /wait \"{}\" /P & start \"\" \"{}\"",
+            file.display(),
+            exe.display()
+        );
+        std::process::Command::new("cmd").args(["/C", &script]).creation_flags(0x08000000).spawn().map_err(|e| e.to_string())?;
+        app.exit(0);
+    }
+    #[cfg(not(windows))]
+    let _ = (file, app);
+    Ok(())
+}
+
+// ---------------------------------------------------------------- background sleep (WebView2 memory)
+
+#[tauri::command]
+fn set_low_memory(app: AppHandle, on: bool) {
+    #[cfg(windows)]
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.with_webview(move |pw| unsafe {
+            use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL};
+            use windows_core::Interface;
+            if let Ok(core) = pw.controller().CoreWebView2() {
+                if let Ok(c19) = core.cast::<ICoreWebView2_19>() {
+                    let _ = c19.SetMemoryUsageTargetLevel(if on { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL });
+                }
+            }
+        });
+    }
+    #[cfg(not(windows))]
+    let _ = (app, on);
+}
+
 // ---------------------------------------------------------------- app
 
 fn main() {
@@ -395,9 +627,25 @@ fn main() {
             set_close_to_tray,
             quit_app,
             set_media,
-            set_presence
+            set_presence,
+            player_load,
+            player_load_bytes,
+            player_preload,
+            player_preload_bytes,
+            player_ctl,
+            player_gain,
+            player_eq,
+            analyze_file,
+            analyze_bytes,
+            write_tags,
+            install_update,
+            set_low_memory
         ])
         .setup(|app| {
+            let h = app.handle().clone();
+            app.manage(audio::Engine::start(move |ev| {
+                let _ = h.emit("pl", ev);
+            }));
             let toggle = MenuItemBuilder::with_id("toggle", "Çal / Duraklat").build(app)?;
             let next = MenuItemBuilder::with_id("next", "Sonraki").build(app)?;
             let prev = MenuItemBuilder::with_id("prev", "Önceki").build(app)?;
