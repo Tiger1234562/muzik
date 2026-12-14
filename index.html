@@ -660,8 +660,8 @@ function playList(ids,startId,shuf){
 }
 function load(id,autoplay){
  const t=byId[id];if(!t)return;
- cur=id;counted=false;lastT=0;lastCT=0;advId=null;manual();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(t.blob);au.src=url;
- if(autoplay){claimSession();ensureEQ();au.play().catch(()=>{})}
+ cur=id;counted=false;lastT=0;lastCT=0;advId=null;manual();const old=url;url=URL.createObjectURL(t.blob);au.src=url;if(old)setTimeout(()=>{if(old!=url)URL.revokeObjectURL(old)},10000);
+ if(autoplay){claimSession();ensureEQ();playSafe()}
  ls.set("last",id);saveQ();mediaMeta();refreshPlaying();
 }
 function refreshPlaying(){
@@ -685,28 +685,29 @@ async function mediaMeta(){
 }
 function next(auto){
  if(!queue.length)return;
- if(auto&&sleepEnd){sleepEnd=false;au.pause();manual();au.currentTime=0;advId=null;toast("Uyku zamanlayıcı: müzik durdu");refreshPlaying();return}
- if(auto&&repeat==2){manual();au.currentTime=0;au.play();return}
- if(qi<queue.length-1)qi++;else if(repeat==1||!auto)qi=0;else{au.pause();manual();au.currentTime=0;advId=null;refreshPlaying();return}
+ if(auto&&sleepEnd){sleepEnd=false;wantPlay=false;au.pause();manual();au.currentTime=0;advId=null;toast("Uyku zamanlayıcı: müzik durdu");refreshPlaying();return}
+ if(auto&&repeat==2){manual();au.currentTime=0;playSafe();return}
+ if(qi<queue.length-1)qi++;else if(repeat==1||!auto)qi=0;else{wantPlay=false;au.pause();manual();au.currentTime=0;advId=null;refreshPlaying();return}
  load(queue[qi],true);
 }
 function prev(){if(au.currentTime>3||!queue.length){manual();au.currentTime=0;return}qi=(qi-1+queue.length)%queue.length;load(queue[qi],true)}
-function toggle(){if(!cur)return;if(au.paused){claimSession();ensureEQ();au.play().catch(()=>{})}else au.pause()}
+let wantPlay=false;
+function playSafe(){wantPlay=true;const u=au.src;au.play().then(()=>{wantPlay=false}).catch(()=>setTimeout(()=>{if(au.src==u&&au.paused&&wantPlay)au.play().then(()=>{wantPlay=false}).catch(()=>{})},600))}
+function toggle(){if(!cur)return;if(au.paused){claimSession();ensureEQ();playSafe()}else{wantPlay=false;au.pause()}}
 function playNext(ids){ids=ids.filter(i=>byId[i]);if(!ids.length)return;if(!cur||!queue.length)return playList(ids,ids[0]);queue.splice(qi+1,0,...ids);saveQ();toast(ids.length>1?`${ids.length} şarkı sıradaki`:"Sıradaki olarak eklendi");if(npMode=="q")renderQueue()}
 function addQueue(ids){ids=ids.filter(i=>byId[i]);if(!ids.length)return;if(!cur||!queue.length)return playList(ids,ids[0]);queue.push(...ids);saveQ();toast(ids.length>1?`${ids.length} şarkı sıraya eklendi`:"Sıraya eklendi");if(npMode=="q")renderQueue()}
 au.addEventListener("play",()=>{errRun=0;refreshPlaying()});au.addEventListener("pause",()=>{ls.set("listenSec",listenSec+sessListen);savePos();refreshPlaying()});
 au.addEventListener("ended",()=>next(true));
 let errRun=0;
-au.addEventListener("error",()=>{if(!cur||!au.src)return;toast("Bu dosya çalınamadı, atlanıyor");if(++errRun<Math.min(5,queue.length))setTimeout(()=>next(),400)});
+au.addEventListener("error",()=>{const c=au.error&&au.error.code;if(!cur||!au.src||au.src!=url||(c!=3&&c!=4))return;toast("Bu dosya çalınamadı, atlanıyor");if(++errRun<Math.min(5,queue.length))setTimeout(()=>next(),400)});
 au.addEventListener("loadedmetadata",()=>{const t=byId[cur];if(t&&!t.dur&&isFinite(au.duration)){t.dur=au.duration;put("tracks",t);build()}});
 let seeking=false,lastT=0;
 function advanceOnce(){if(advId==cur)return;advId=cur;claimSession();next(true)}
 au.addEventListener("timeupdate",()=>{
  {const d=au.duration,ct=au.currentTime;
-  if(d&&isFinite(d)&&d>2&&!au.paused&&Date.now()-manualAt>1500){
-   const wrapped=lastCT>d-2&&ct<1.5;
-   if(repeat==2){if(wrapped){counted=false}}
-   else if(wrapped||ct>=d-.3){lastCT=0;advanceOnce();return}
+  if(Date.now()-manualAt>1500&&!au.paused){
+   const wrapped=lastCT>3&&ct<1.5&&lastCT-ct>2&&(!d||!isFinite(d)||lastCT>d*.8);
+   if(wrapped){if(repeat==2)counted=false;else{lastCT=0;advanceOnce();return}}
   }
   lastCT=ct}
  const t=byId[cur],d=au.duration||t?.dur||0,p=d?au.currentTime/d:0,dt=au.currentTime-lastT;lastT=au.currentTime;
@@ -719,7 +720,7 @@ au.addEventListener("timeupdate",()=>{
  syncLyrics();checkSleep();
 });
 if("mediaSession" in navigator){const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};
- h("play",()=>{if(au.paused)toggle()});h("pause",()=>au.pause());h("nexttrack",()=>next());h("previoustrack",prev);h("seekto",e=>{manual();au.currentTime=e.seekTime})}
+ h("play",()=>{if(au.paused)toggle()});h("pause",()=>{wantPlay=false;au.pause()});h("nexttrack",()=>next());h("previoustrack",prev);h("seekto",e=>{manual();au.currentTime=e.seekTime})}
 
 /* ---------- equalizer ---------- */
 const BANDS=[[60,"lowshelf","60 Hz"],[230,"peaking","230 Hz"],[910,"peaking","910 Hz"],[3600,"peaking","3.6 kHz"],[14000,"highshelf","14 kHz"]];
@@ -735,7 +736,7 @@ function ensureEQ(){
  }catch(e){actx=null;toast("Ekolayzır bu cihazda açılamadı")}
 }
 function applyEQ(){filters.forEach((b,i)=>b.gain.value=eq.on?eq.g[i]:0);ls.set("eq",eq)}
-document.addEventListener("visibilitychange",()=>{if(document.hidden){savePos();return}claimSession();if(actx&&actx.state!="running"&&!au.paused)actx.resume().catch(()=>{})});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){savePos();return}claimSession();if(wantPlay&&au.paused&&cur)au.play().then(()=>{wantPlay=false}).catch(()=>{});if(actx&&actx.state!="running"&&!au.paused)actx.resume().catch(()=>{})});
 function eqPanel(){
  const html=()=>`<h3>Ekolayzır</h3><label class="sw">Açık<input type="checkbox" id="eqOn" ${eq.on?"checked":""}></label>
   <p class="hint">iPhone'da ekolayzır açıkken ekran kilitlenince müzik durabilir. Sorun olursa kapat ve uygulamayı yeniden başlat.</p>
@@ -750,7 +751,7 @@ function eqPanel(){
 }
 
 /* ---------- sleep ---------- */
-function checkSleep(){if(sleepAt&&Date.now()>=sleepAt){sleepAt=0;au.pause();toast("Uyku zamanlayıcı: müzik durdu");render()}}
+function checkSleep(){if(sleepAt&&Date.now()>=sleepAt){sleepAt=0;wantPlay=false;au.pause();toast("Uyku zamanlayıcı: müzik durdu");render()}}
 setInterval(()=>{checkSleep();if(np&&(sleepAt))renderPlayer()},15000);
 function sleepMenu(){
  const set=(m,end)=>{sleepAt=m?Date.now()+m*60000:0;sleepEnd=!!end;renderPlayer();toast(m?`${m} dakika sonra duracak`:end?"Şarkı bitince duracak":"Uyku zamanlayıcı kapalı")};
