@@ -580,7 +580,8 @@ async fn install_update(app: AppHandle, url: String) -> Result<(), String> {
             file.display(),
             exe.display()
         );
-        std::process::Command::new("cmd").args(["/C", &script]).creation_flags(0x08000000).spawn().map_err(|e| e.to_string())?;
+        // raw_arg: Rust's normal quoting turns "" into \"\" which cmd.exe can't read ("Die Datei \\ wurde nicht gefunden")
+        std::process::Command::new("cmd").raw_arg(format!("/C \"{}\"", script)).creation_flags(0x08000000).spawn().map_err(|e| e.to_string())?;
         app.exit(0);
     }
     #[cfg(not(windows))]
