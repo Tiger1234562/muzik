@@ -229,6 +229,8 @@ html.bg-deep .hero::after{background:linear-gradient(180deg,transparent,var(--d)
 .seek.wv::-webkit-slider-thumb{width:4px;height:40px;margin-top:0;border-radius:2px}
 .vizc{display:none;width:100%;flex:1;min-height:0}
 .np.m-viz .npart{display:none}.np.m-viz .vizc{display:block}
+html.npopen .toast{top:calc(72px + env(safe-area-inset-top))}
+.toast{max-width:min(88vw,360px)}
 .sws{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
 .sws button{width:38px;height:38px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
 .sws button.on{border-color:var(--ink)}
@@ -630,6 +632,16 @@ function plArt(p,big){
 }
 
 /* ---------- library ---------- */
+const cleanArtist=a=>String(a||"").replace(/\s+-\s+Topic$/i,"").replace(/VEVO$/,"").trim();
+const cleanTitle=t=>String(t||"").replace(/\s*[\(\[【][^\)\]】]*(official|audio|video|lyric|visuali[sz]er|\bmv\b|\bhd\b|4k|clip)[^\)\]】]*[\)\]】]/ig,"").trim()||String(t||"");
+function fixTopic(){ // older imports: "Artist - Topic" from YouTube downloads
+ const moves=[];for(const t of tracks){if(!/\s-\sTopic$/i.test(t.artist||"")&&!/\s-\sTopic$/i.test(t.albumArtist||""))continue;
+  const old=t.ak,single=old.includes("\u0001single\u0001");t.artist=cleanArtist(t.artist);t.albumArtist=cleanArtist(t.albumArtist);t.ak=keyFor(single?"":t.album,t.albumArtist,t.artist,t.title);
+  if(t.lyrMiss)delete t.lyrMiss;put("tracks",t);if(old!=t.ak)moves.push([old,t.ak])}
+ if(!moves.length)return;
+ (async()=>{for(const[a,b]of moves){await moveCover(a,b);if(favAlb.has(a)){favAlb.delete(a);favAlb.add(b);saveFavs()}pins.forEach(v=>{if(v.t=="album"&&v.k==a)v.k=b});if(view&&view.t=="album"&&view.k==a)view={t:"album",k:b}}ls.set("pins",pins);build();render()})();
+ dbg(moves.length+" şarkıda '- Topic' temizlendi");build();
+}
 const keyFor=(album,aa,artist,title)=>(album?(aa||artist)+"\u0001"+album:artist+"\u0001single\u0001"+title).toLowerCase();
 function build(){
  mixCache=null;byId={};tracks.forEach(t=>byId[t.id]=t);
@@ -684,10 +696,39 @@ async function scaled(blob,max,q){
   return await new Promise(res=>c.toBlob(b=>res(b||blob),"image/jpeg",q||.86));
  }catch(e){return blob}
 }
-async function setCover(k,blob){
+async function autoCrop(blob){
+ try{const bmp=await createImageBitmap(blob),W=bmp.width,H=bmp.height,sc=160/Math.max(W,H),w=Math.max(16,Math.round(W*sc)),h=Math.max(16,Math.round(H*sc));
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(bmp,0,0,w,h);const D=x.getImageData(0,0,w,h).data;
+  const uni=(x0,x1,y0,y1)=>{let n=0,s=[0,0,0],q=[0,0,0];for(let y=y0;y<y1;y++)for(let xx=x0;xx<x1;xx++){const i=(y*w+xx)*4;for(let k=0;k<3;k++){s[k]+=D[i+k];q[k]+=D[i+k]*D[i+k]}n++}
+   let v=0;for(let k=0;k<3;k++){const m=s[k]/n;v+=q[k]/n-m*m}return Math.sqrt(Math.max(0,v/3))<11};
+  const sideCols=(y0,y1)=>{let l=0,r=w-1;while(l<w*.45&&uni(l,l+1,y0,y1))l++;while(r>w*.55&&uni(r,r+1,y0,y1))r--;return[l,r]};
+  let box=null;const ar=W/H;
+  if(ar>1.5&&ar<2){const[l,r]=sideCols(0,h);box=[l,0,r-l+1,h]}
+  else if(ar>.85&&ar<1.18){let t=0,b=h-1;while(t<h*.4&&uni(0,w,t,t+1))t++;while(b>h*.6&&uni(0,w,b,b+1))b--;
+   if(t>h*.05&&h-1-b<h*.05)b=h-1-t;if(h-1-b>h*.05&&t<h*.05)t=h-1-b;
+   const bh=b-t+1,bar=w/bh;if(t>h*.05&&bar>1.5&&bar<2){const[l,r]=sideCols(t,b+1);box=[l,t,r-l+1,bh]}}
+  if(!box){bmp.close&&bmp.close();return blob}
+  let[bx,by,bw,bh]=box;if(bw/bh>1.2||bh/bw>1.2){const sz=Math.min(bw,bh);bx+=(bw-sz)/2;by+=(bh-sz)/2;bw=bh=sz}
+  const ix=bw*.01;bx+=ix;by+=ix;bw-=2*ix;bh-=2*ix;
+  const X=bx/sc,Y=by/sc,S=Math.min(bw,bh)/sc,o=Math.min(1000,Math.round(S));if(S<120){bmp.close&&bmp.close();return blob}
+  const c2=document.createElement("canvas");c2.width=c2.height=o;c2.getContext("2d").drawImage(bmp,X,Y,S,S,0,0,o,o);bmp.close&&bmp.close();
+  const out=await new Promise(r=>c2.toBlob(r,"image/jpeg",.9));if(out)dbg("kapak kenar boşluğu kırpıldı");return out||blob;
+ }catch(e){return blob}
+}
+async function setCover(k,blob,raw){
+ if(!raw)blob=await autoCrop(blob);
  const big=await scaled(blob,1000),thumb=await scaled(big,300,.8),s=await paletteOf(thumb);if(!s)return false;
  const o=covers[k];if(o){if(o.url&&!o.remote)URL.revokeObjectURL(o.url);if(o.turl)URL.revokeObjectURL(o.turl)}
  covers[k]={k,blob:big,thumb,s,url:URL.createObjectURL(big),turl:URL.createObjectURL(thumb)};delete artCache[k];await put("covers",{k,blob:big,thumb,s});return true;
+}
+async function cropOldCovers(){
+ if(ls.get("crop1",false))return;let n=0;
+ for(const c of Object.values(covers)){if(c.remote||!c.blob||c.k.startsWith("mv:")||c.k.startsWith("pl:"))continue;
+  const nb=await autoCrop(c.blob);if(nb!==c.blob){const big=await scaled(nb,1000),thumb=await scaled(big,300,.8),s=await paletteOf(thumb)||c.s;
+   if(c.url)URL.revokeObjectURL(c.url);if(c.turl)URL.revokeObjectURL(c.turl);Object.assign(c,{blob:big,thumb,s,url:URL.createObjectURL(big),turl:URL.createObjectURL(thumb)});delete artCache[c.k];
+   await put("covers",{k:c.k,blob:big,thumb,s});n++}
+  await new Promise(r=>setTimeout(r,30))}
+ ls.set("crop1",true);if(n){dbg(n+" kapak kırpıldı");build()}
 }
 async function migrateCovers(){ // older covers: full-size art and no thumbnail; shrink them once in the background
  for(const c of Object.values(covers)){
@@ -712,7 +753,7 @@ async function addFiles0(list){
   const tg=await readTags(f);
   let base=f.name.replace(/\.[^.]+$/,""),fa="",ft=base;
   const mm=base.match(/^(?:\d+[\s.\-_]+)?(.+?)\s+-\s+(.+)$/);if(mm){fa=mm[1];ft=mm[2]}
-  const artist=txt(tg.artist)||fa||"Unknown Artist",album=txt(tg.album),albumArtist=txt(tg.TPE2)||txt(tg.aART)||"",title=txt(tg.title)||ft;
+  const artist=cleanArtist(txt(tg.artist)||fa)||"Unknown Artist",album=txt(tg.album),albumArtist=cleanArtist(txt(tg.TPE2)||txt(tg.aART)||""),title=txt(tg.title)||ft;
   const ak=keyFor(album,albumArtist,artist,title);
   let blob=f;const fty=MIME[(f.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase()]||f.type||"audio/mpeg";try{blob=new Blob([await f.arrayBuffer()],{type:fty})}catch(e){}
   const t={id:uid(),name:f.name,size:f.size,blob,title,artist,album:album||title,albumArtist,no:trackNo(tg),disc:parseInt(txt(tg.TPOS)||"")||1,
@@ -752,18 +793,25 @@ const near=(a,b)=>{a=norm(a);b=norm(b);return!!a&&!!b&&(a==b||a.includes(b)||b.i
 const online=()=>navigator.onLine!==false;
 const tfetch=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined});
 const lyrBusy=new Set(),netFail=new Set();window.addEventListener("online",()=>netFail.clear());
+const LYRV=Date.UTC(2026,11,14,17);
 async function fetchLyrics(t,force){
  if(!t||t.lyr||!online()||lyrBusy.has(t.id))return!!(t&&t.lyr);
- if(!force&&(netFail.has(t.id)||t.lyrMiss&&Date.now()-t.lyrMiss<7*864e5))return false;
+ if(!force&&(netFail.has(t.id)||t.lyrMiss&&t.lyrMiss>LYRV&&Date.now()-t.lyrMiss<7*864e5))return false;
  lyrBusy.add(t.id);
  try{
   const base="https://lrclib.net/api/",q=new URLSearchParams({track_name:t.title,artist_name:t.artist});
   if(t.album&&t.album!=t.title)q.set("album_name",t.album);if(t.dur)q.set("duration",Math.round(t.dur));
   let j=null;try{const r=await tfetch(base+"get?"+q);if(r.ok)j=await r.json()}catch(e){}
-  if(!j||!(j.syncedLyrics||j.plainLyrics)){
-   const r=await tfetch(base+"search?"+new URLSearchParams({track_name:t.title,artist_name:t.artist}));const arr=r.ok?await r.json():[];
-   const ok=(arr||[]).filter(x=>near(x.artistName,t.artist)&&near(x.trackName,t.title)&&(!t.dur||!x.duration||Math.abs(x.duration-t.dur)<4));
-   j=ok.find(x=>x.syncedLyrics)||ok.find(x=>x.plainLyrics)||null;
+  const A=cleanArtist(t.artist),T=cleanTitle(t.title),has=x=>x&&(x.syncedLyrics||x.plainLyrics),pick=arr=>arr.find(x=>x.syncedLyrics)||arr.find(x=>x.plainLyrics)||null;
+  const durOk=(x,tol)=>!t.dur||!x.duration||Math.abs(x.duration-t.dur)<tol;
+  if(!has(j)){
+   const r=await tfetch(base+"search?"+new URLSearchParams({track_name:T,artist_name:A}));const arr=r.ok?await r.json():[];
+   j=pick((arr||[]).filter(x=>near(x.artistName,A)&&near(x.trackName,T)&&durOk(x,4)));
+  }
+  if(!has(j)){ // free-text search: artist names often differ (feat., romanized names, "- Topic"); trust title + duration
+   const r=await tfetch(base+"search?"+new URLSearchParams({q:T+" "+A}));let arr=r.ok?await r.json():[];arr=arr||[];
+   j=pick(arr.filter(x=>near(x.trackName,T)&&durOk(x,4)&&(near(x.artistName,A)||durOk(x,2))));
+   if(!has(j)){const r2=await tfetch(base+"search?"+new URLSearchParams({q:T}));const a2=r2.ok?await r2.json():[];j=pick((a2||[]).filter(x=>near(x.trackName,T)&&t.dur&&x.duration&&Math.abs(x.duration-t.dur)<2&&(near(x.artistName,A)||norm(x.trackName)==norm(T))))}
   }
   const ly=j&&(j.syncedLyrics||j.plainLyrics);
   if(ly){t.lyr=ly;t.lyrSrc="LRCLIB";delete t.lyrMiss;await put("tracks",t);return true}
@@ -876,10 +924,15 @@ function badgesHTML(D){
 function logPlay(t){hist.push([t.id,Date.now()]);if(hist.length>3000)hist=hist.slice(-3000);ls.set("hist",hist)}
 function radio(id){
  const t=byId[id];if(!t)return[];
- const recent=new Set(queue.slice(-60)),yr=parseInt(t.year)||0;
+ const N=tracks.length,yr=parseInt(t.year)||0,lim=Math.max(1,Math.min(N-2,400));
+ const recent=new Set([...queue.slice(-lim),...hist.slice(-lim).map(h=>h[0])]);
  const sc=x=>(x.artist==t.artist?3:0)+(x.albumArtist&&x.albumArtist==t.albumArtist?1:0)+(x.genre&&x.genre==t.genre?2:0)+(yr&&Math.abs((parseInt(x.year)||0)-yr)<6?1:0)+(favs.has(x.id)?1:0)+Math.random()*1.5;
- let pool=tracks.filter(x=>!recent.has(x.id));if(!pool.length)pool=tracks.filter(x=>x.id!=id);
- return pool.map(x=>[sc(x),x.id]).sort((a,b)=>b[0]-a[0]).slice(0,15).map(x=>x[1]);
+ let pool=tracks.filter(x=>x.id!=id&&!recent.has(x.id));
+ if(pool.length<Math.min(5,N-1)){const last=new Set(queue.slice(-Math.ceil(N/3)));pool=tracks.filter(x=>x.id!=id&&!last.has(x.id))}
+ if(!pool.length)pool=tracks.filter(x=>x.id!=id);
+ const o=pool.map(x=>[sc(x),x.id]).sort((a,b)=>b[0]-a[0]).slice(0,15).map(x=>x[1]);
+ let pa=artK(id);for(let i=0;i<o.length;i++){if(artK(o[i])&&artK(o[i])==pa){for(let j=i+1;j<o.length;j++)if(artK(o[j])!=pa){[o[i],o[j]]=[o[j],o[i]];break}}pa=artK(o[i])}
+ return o;
 }
 function quality(t){
  const ext=(t.name.match(/\.([^.]+)$/)||[,""])[1].toUpperCase(),kb=t.dur?Math.round(t.size*8/t.dur/1000):0;
@@ -1115,7 +1168,7 @@ function syncLyrics(force){
 $("npLyr").addEventListener("click",async e=>{
  const sy=e.target.closest("[data-sy]");if(sy&&ly)return syncAct(sy.dataset.sy);
  if(e.target.closest("[data-sync]"))return startSync(cur);
- if(e.target.closest("[data-lyrfind]")){const t=byId[cur];if(!t)return;if(!online())return toast("İnternet bağlantısı yok");toast("Sözler aranıyor…",true);const ok=await fetchLyrics(t,true);toast(ok?"Sözler bulundu":"Bu şarkı için söz bulunamadı");lyrFor=null;return renderPlayer()}const p=e.target.closest("p[data-i]");if(p&&lyrLines){manual();au.currentTime=lyrLines[+p.dataset.i].t;lyrUser=0;if(au.paused)toggle()}});
+ if(e.target.closest("[data-lyrfind]")){const t=byId[cur];if(!t)return;if(!online())return toast("İnternet bağlantısı yok");toast("Sözler aranıyor…",true);const ok=await fetchLyrics(t,true);toast(ok?"Sözler bulundu":"Söz bulunamadı");lyrFor=null;return renderPlayer()}const p=e.target.closest("p[data-i]");if(p&&lyrLines){manual();au.currentTime=lyrLines[+p.dataset.i].t;lyrUser=0;if(au.paused)toggle()}});
 ["touchmove","wheel"].forEach(ev=>$("npLyr").addEventListener(ev,()=>lyrUser=Date.now(),{passive:true}));
 {let lpT=0,lpFired=0;const el=$("npLyr"),clr=()=>{clearTimeout(lpT);lpT=0};
  el.addEventListener("touchstart",e=>{if(ly)return;const p=e.target.closest("p[data-i]"),pl=e.target.closest(".plain");if(!p&&!pl)return;clr();
@@ -1234,8 +1287,8 @@ function next(auto){
  if(!queue.length)return;
  if(auto&&sleepEnd){sleepEnd=false;wantPlay=false;userPause=true;au.pause();manual();au.currentTime=0;advId=null;toast("Uyku zamanlayıcı: müzik durdu");refreshPlaying();return}
  if(auto&&repeat==2){manual();au.currentTime=0;playSafe();return}
- if(qi>=queue.length-1&&repeat!=1&&cfg.autoplay&&cur){const add=radio(cur);if(add.length){queue.push(...add);saveQ();if(auto)toast("Otomatik oynatma: benzer şarkılar")}}
- if(qi<queue.length-1)qi++;else if(repeat==1||!auto)qi=0;else{wantPlay=false;userPause=true;au.pause();manual();au.currentTime=0;advId=null;dbg("sıra bitti");refreshPlaying();return}
+ if(qi>=queue.length-1&&repeat!=1&&cfg.autoplay&&cur){const add=radio(cur);if(add.length){queue.push(...add);saveQ();if(auto)toast("Sıra bitti, benzer şarkılarla devam ediliyor")}}
+ if(qi<queue.length-1)qi++;else if(repeat==1||!auto){if(repeat==1&&shuffle&&queue.length>2){const last=queue[qi];queue=[...shuffled(queue.filter(x=>x!=last)),last];saveQ()}qi=0}else{wantPlay=false;userPause=true;au.pause();manual();au.currentTime=0;advId=null;dbg("sıra bitti");refreshPlaying();return}
  load(queue[qi],true);
 }
 function prev(force){if((!force&&au.currentTime>3)||!queue.length){manual();au.currentTime=0;return}qi=(qi-1+queue.length)%queue.length;load(queue[qi],true)}
@@ -1339,7 +1392,7 @@ function go(v,noPush,noKeep){
  render();restoreScroll();
  if(v=="search")setTimeout(()=>$("q").focus(),60);
 }
-function openNP(o){np=o;if(o){wantAnalyze();const d=au.duration||byId[cur]?.dur||0,ct=au.getAttribute("src")?au.currentTime:resumeAt,p=d?ct/d:0;$("seek").value=Math.round(p*1000);$("seek").style.setProperty("--p",p*100+"%");$("tCur").textContent=fmt(ct);$("tLeft").textContent="-"+fmt(d-ct)}$("np").classList.toggle("open",o);$("np").setAttribute("aria-hidden",!o);$("np").style.transform="";lyrFor=null;render()}
+function openNP(o){np=o;document.documentElement.classList.toggle("npopen",!!o);if(o){wantAnalyze();const d=au.duration||byId[cur]?.dur||0,ct=au.getAttribute("src")?au.currentTime:resumeAt,p=d?ct/d:0;$("seek").value=Math.round(p*1000);$("seek").style.setProperty("--p",p*100+"%");$("tCur").textContent=fmt(ct);$("tLeft").textContent="-"+fmt(d-ct)}$("np").classList.toggle("open",o);$("np").setAttribute("aria-hidden",!o);$("np").style.transform="";lyrFor=null;render()}
 function openColl(v){keepScroll();navStack.push({tab,view,lib,libArtist});view=v;ls.set("view",v);scrollMem["c:"+JSON.stringify(v)]=0;go("coll",true,true)}
 
 /* ---------- toast, sheet, dialog ---------- */
@@ -1459,7 +1512,7 @@ function editAlbum(k){
   async v=>{
    const nk=keyFor(v.title||a.title,v.artist,t0.artist,t0.title);
    for(const id of a.ids){const t=byId[id];t.album=v.title||a.title;t.albumArtist=v.artist;if(v.year)t.year=v.year.slice(0,4);t.genre=v.genre;t.ak=nk;await put("tracks",t)}
-   if(v.img){const ok=await setCover(nk,v.img);if(!ok)toast("Görsel okunamadı")}
+   if(v.img){const ok=await setCover(nk,v.img,true);if(!ok)toast("Görsel okunamadı")}
    if(nk!=k){await moveCover(k,nk);if(covers[k]&&!tracks.some(t=>t.ak==k)){delete covers[k];await del("covers",k)}}
    view={t:"album",k:nk};ls.set("view",view);bgK=null;build();render();mediaMeta();toast("Kaydedildi");
   },"Değişiklikler sadece Tide'da geçerli.");
@@ -1666,7 +1719,7 @@ function histPanel(){
 
 function plCover(p){
  $("imgFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;toast("Kapak hazırlanıyor…",true);
-  const ok=await setCover("pl:"+p.id,f);toast(ok?"Kapak güncellendi":"Bu görsel okunamadı");$("heroArt").dataset.k="";bgK=null;render()};
+  const ok=await setCover("pl:"+p.id,f,true);toast(ok?"Kapak güncellendi":"Bu görsel okunamadı");$("heroArt").dataset.k="";bgK=null;render()};
  $("imgFile").click();
 }
 
@@ -1701,7 +1754,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 21 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 22 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
@@ -2019,7 +2072,7 @@ if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElemen
   const cs=await getAll("covers")||[];for(const c of cs){const s=c.s&&c.s.c?scheme(...rgb2hsl(...unhex(c.s.c))):c.s;covers[c.k]={...c,s,url:c.remote||URL.createObjectURL(c.blob),turl:c.thumb?URL.createObjectURL(c.thumb):null}}
   tracks=(await getAll("tracks")||[]).sort((a,b)=>a.added-b.added);
  }
- build();
+ fixTopic();build();
  const last=ls.get("last",null);
  if(last&&byId[last]){const al=albOf(byId[last].ak);if(!ls.get("view",null))view={t:"album",k:al.k};
   const sq=ls.get("q",null);queue=sq&&sq.ids&&sq.ids.includes(last)?sq.ids.filter(i=>byId[i]):al.ids.slice();qi=queue.indexOf(last);
@@ -2027,7 +2080,7 @@ if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElemen
  dbg("iOS "+(iosVer()||"?")+(standalone()?" · ana ekran":" · tarayıcı")+" · açılış · ses oturumu: "+((navigator.audioSession&&navigator.audioSession.type)||"yok")+(cur?" · bekleyen: "+(byId[cur].title||"").slice(0,24):""));
  applyCfg();
  tab="";go(cfg.start=="home"?"home":"feed",true);
- setTimeout(()=>migrateCovers().then(()=>{bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}),2500);
+ setTimeout(()=>migrateCovers().then(cropOldCovers).then(()=>{bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}),2500);
 })();
 }
 </script>
