@@ -231,6 +231,7 @@ html.bg-deep .hero::after{background:linear-gradient(180deg,transparent,var(--d)
 .np.m-viz .npart{display:none}.np.m-viz .vizc{display:block}
 html.npopen .toast{top:calc(72px + env(safe-area-inset-top))}
 .toast{max-width:min(88vw,360px)}
+.row.lost{opacity:.42}.row.lost .rt small::before{content:"Dosya kayıp · ";font-weight:800}
 .sws{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
 .sws button{width:38px;height:38px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
 .sws button.on{border-color:var(--ink)}
@@ -564,10 +565,13 @@ const ICON={
 
 /* ---------- storage ---------- */
 let db=null;
-const idb=()=>new Promise(res=>{try{const r=indexedDB.open("tide",1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore("tracks",{keyPath:"id"});d.createObjectStore("covers",{keyPath:"k"})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
+const idb=()=>new Promise(res=>{try{const r=indexedDB.open("tide",2);r.onupgradeneeded=()=>{const d=r.result,has=n=>d.objectStoreNames.contains(n);if(!has("tracks"))d.createObjectStore("tracks",{keyPath:"id"});if(!has("covers"))d.createObjectStore("covers",{keyPath:"k"});if(!has("files"))d.createObjectStore("files",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
 const tx=(st,mode,fn)=>new Promise(res=>{if(!db)return res(null);try{const t=db.transaction(st,mode),s=t.objectStore(st),r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(null)}catch(e){res(null)}});
 const getAll=st=>tx(st,"readonly",s=>s.getAll());
-const put=(st,v)=>tx(st,"readwrite",s=>s.put(v));
+const legacy=new Set(); // tracks whose audio still lives inside the track record (old format), until moved
+const put=(st,v)=>{if(st=="tracks"&&v&&"blob" in v&&!legacy.has(v.id)){const{blob,...r}=v;v=r}return tx(st,"readwrite",s=>s.put(v))};
+const fresh=async b=>b?new Blob([await b.arrayBuffer()],{type:b.type||""}):b;
+const readable=async b=>{if(!b)return false;try{await b.slice(0,16).arrayBuffer();return true}catch(e){return false}};
 const del=(st,k)=>tx(st,"readwrite",s=>s.delete(k));
 const ls={get(k,d){try{const v=localStorage.getItem("tide."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("tide."+k,JSON.stringify(v))}catch(e){}}};
 
@@ -691,7 +695,7 @@ const trackNo=tg=>{let v=tg.track;if(v&&typeof v=="object")v=v.data??v.track;if(
 const lyricsOf=tg=>{let v=tg.lyrics||(tg.USLT&&tg.USLT.data);if(!v)return"";if(typeof v=="string")return v;if(v.lyrics)return v.lyrics;if(v.data)return typeof v.data=="string"?v.data:(v.data.lyrics||"");return""};
 async function scaled(blob,max,q){
  try{const bmp=await createImageBitmap(blob);const r=Math.min(1,max/Math.max(bmp.width,bmp.height));
-  if(r==1&&blob.size<400000&&max>400){bmp.close&&bmp.close();return blob}
+  if(r==1&&blob.size<400000&&max>400){bmp.close&&bmp.close();return await fresh(blob)}
   const c=document.createElement("canvas");c.width=Math.round(bmp.width*r);c.height=Math.round(bmp.height*r);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
   return await new Promise(res=>c.toBlob(b=>res(b||blob),"image/jpeg",q||.86));
  }catch(e){return blob}
@@ -716,10 +720,41 @@ async function autoCrop(blob){
  }catch(e){return blob}
 }
 async function setCover(k,blob,raw){
+ try{blob=await fresh(blob)}catch(e){return false}
  if(!raw)blob=await autoCrop(blob);
  const big=await scaled(blob,1000),thumb=await scaled(big,300,.8),s=await paletteOf(thumb);if(!s)return false;
  const o=covers[k];if(o){if(o.url&&!o.remote)URL.revokeObjectURL(o.url);if(o.turl)URL.revokeObjectURL(o.turl)}
  covers[k]={k,blob:big,thumb,s,url:URL.createObjectURL(big),turl:URL.createObjectURL(thumb)};delete artCache[k];await put("covers",{k,blob:big,thumb,s});return true;
+}
+async function migrateFiles(){ // move audio out of the track records into their own store (written once, never rewritten)
+ if(!legacy.size||!db)return;const L=tracks.filter(t=>legacy.has(t.id));let i=0;dbg("dosyalar yeni kayda taşınıyor: "+L.length);
+ for(const t of L){
+  if(L.length>5&&!document.hidden)toast(`Kütüphane güvenli kayda taşınıyor ${++i}/${L.length}`,true);
+  let nb=null;try{nb=new Blob([await t.blob.arrayBuffer()],{type:mimeOf(t)})}catch(e){}
+  if(!nb){legacy.delete(t.id);t.lost=true;await put("tracks",t);continue}
+  if((await put("files",{id:t.id,blob:nb}))==null){dbg("taşıma durdu (depolama?)");break}
+  t.blob=nb;legacy.delete(t.id);await put("tracks",t);
+ }
+ if(L.length>5)$("toast").classList.remove("show");
+}
+async function checkFiles(){ // find songs whose stored audio can no longer be read
+ let n=0;for(const t of tracks){if(t.lost){n++;continue}if(!(await readable(t.blob))){t.lost=true;put("tracks",t);n++}}
+ if(n){dbg(n+" şarkının dosyası okunamıyor");build();render();toast(`${n} şarkının dosyası kayıp · Library ⋯ → Kayıp dosyalar`)}
+}
+async function checkCovers(){ // covers whose image data was lost: drop them and rebuild from the song's own tags
+ let n=0;for(const c of Object.values(covers)){if(c.remote||!c.blob)continue;if(await readable(c.blob)&&(!c.thumb||await readable(c.thumb)))continue;
+  const k=c.k;if(c.url)URL.revokeObjectURL(c.url);if(c.turl)URL.revokeObjectURL(c.turl);delete covers[k];delete artCache[k];await del("covers",k);n++;
+  if(k.startsWith("mv:")||k.startsWith("pl:"))continue;
+  const t=tracks.find(x=>x.ak==k&&!x.lost);if(t){const tg=await readTags(t.blob);if(tg.picture&&tg.picture.data)await setCover(k,new Blob([new Uint8Array(tg.picture.data)],{type:tg.picture.format||"image/jpeg"}))}}
+ if(n){dbg(n+" bozuk kapak onarıldı");bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";build();render()}
+}
+function lostPanel(){
+ const L=tracks.filter(t=>t.lost);
+ if(!L.length)return toast("Kayıp dosya yok, hepsi yerinde");
+ dialog(`<h3>Kayıp dosyalar · ${L.length}</h3><p class="hint" style="margin-top:0">Bu şarkıların ses dosyası telefonun depolamasında artık okunamıyor. Aynı dosyaları tekrar seçersen istatistikleri, favorileri ve playlistleriyle birlikte geri gelir.</p>
+  <div class="res glass" style="max-height:40vh;overflow:auto">${L.map(t=>`<div class="row" style="cursor:default"><div class="rt"><strong>${esc(t.title)}</strong><small>${esc(t.artist)} · ${esc(t.name)}</small></div></div>`).join("")}</div>
+  <div class="dlgb"><button class="glass" data-lrm>Listeden sil</button><button class="ok" data-lre>Dosyaları yeniden ekle</button></div>`,box=>{
+  box.addEventListener("click",e=>{if(e.target.closest("[data-lre]")){closeDlg();pick()}if(e.target.closest("[data-lrm]")){closeDlg();removeIds(L.map(t=>t.id))}})});
 }
 async function cropOldCovers(){
  if(ls.get("crop1",false))return;let n=0;
@@ -745,9 +780,12 @@ async function addFiles0(list){
  if(!files.length&&!lrcs.length)return toast("Ses dosyası bulunamadı");
  let lyrN=0;
  for(const t of tracks){const l=lrcMap[baseName(t.name)];if(l){t.lyr=l;lyrN++;await put("tracks",t)}}
- const seen=new Set(tracks.map(t=>t.name+"|"+t.size));let n=0,skip=0,bad=0,full=false,firstAk=null;
+ const seen=new Set(tracks.map(t=>t.name+"|"+t.size));let n=0,skip=0,bad=0,full=false,firstAk=null,restored=0;
  for(const f of files){
-  if(seen.has(f.name+"|"+f.size)){skip++;continue}
+  if(seen.has(f.name+"|"+f.size)){const ex=tracks.find(t=>t.name==f.name&&t.size==f.size);
+   if(ex&&(ex.lost||!(await readable(ex.blob)))){let nb=null;try{nb=new Blob([await f.arrayBuffer()],{type:mimeOf(ex)})}catch(e){}
+    if(nb&&(await put("files",{id:ex.id,blob:nb}))!=null){ex.blob=nb;delete ex.lost;legacy.delete(ex.id);await put("tracks",ex);mem.delete(ex.id);restored++;continue}}
+   skip++;continue}
   toast(`Ekleniyor ${n+skip+bad+1}/${files.length}`,true);
   const dur=await readDur(f);if(dur<0){bad++;continue}
   const tg=await readTags(f);
@@ -755,19 +793,22 @@ async function addFiles0(list){
   const mm=base.match(/^(?:\d+[\s.\-_]+)?(.+?)\s+-\s+(.+)$/);if(mm){fa=mm[1];ft=mm[2]}
   const artist=cleanArtist(txt(tg.artist)||fa)||"Unknown Artist",album=txt(tg.album),albumArtist=cleanArtist(txt(tg.TPE2)||txt(tg.aART)||""),title=txt(tg.title)||ft;
   const ak=keyFor(album,albumArtist,artist,title);
-  let blob=f;const fty=MIME[(f.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase()]||f.type||"audio/mpeg";try{blob=new Blob([await f.arrayBuffer()],{type:fty})}catch(e){}
+  let blob=null;const fty=MIME[(f.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase()]||f.type||"audio/mpeg";try{blob=new Blob([await f.arrayBuffer()],{type:fty})}catch(e){}
+  if(!blob){bad++;continue}
   const t={id:uid(),name:f.name,size:f.size,blob,title,artist,album:album||title,albumArtist,no:trackNo(tg),disc:parseInt(txt(tg.TPOS)||"")||1,
    year:(txt(tg.year)||"").slice(0,4),genre:txt(tg.genre).replace(/^\(\d+\)/,""),dur,ak,added:Date.now()+n,plays:0,last:0,lyr:lrcMap[baseName(f.name)]||lyricsOf(tg)||""};
   if(t.lyr)lyrN++;
   if(!covers[ak]&&tg.picture&&tg.picture.data)await setCover(ak,new Blob([new Uint8Array(tg.picture.data)],{type:tg.picture.format||"image/jpeg"}));
-  if(db&&(await put("tracks",t))==null){full=true;break}
+  if(db&&(await put("files",{id:t.id,blob}))==null){full=true;break}
+  if(db&&(await put("tracks",t))==null){await del("files",t.id);full=true;break}
   if(!firstAk)firstAk=ak;tracks.push(t);seen.add(f.name+"|"+f.size);n++;
   if(n==1||n%5==0){build();render()}
  }
  build();
+ if(restored&&!n)render();
  if(firstAk){view={t:"album",k:firstAk};go("coll")}else render();
  if(cfg.autocover&&n)(async()=>{for(const a of albums.filter(a=>!covers[a.k]).slice(0,30)){if(await fetchCover(a.k))afterCover(a.k);await new Promise(r=>setTimeout(r,1100))}})();
- const parts=[full&&"Depolama doldu, kalanlar eklenemedi",n&&`${n} şarkı eklendi`,skip&&`${skip} zaten vardı`,bad&&`${bad} dosya bu cihazda çalınamıyor`,lyrN&&`${lyrN} söz`].filter(Boolean);
+ const parts=[full&&"Depolama doldu, kalanlar eklenemedi",restored&&`${restored} kayıp dosya geri geldi`,n&&`${n} şarkı eklendi`,skip&&`${skip} zaten vardı`,bad&&`${bad} dosya bu cihazda çalınamıyor`,lyrN&&`${lyrN} söz`].filter(Boolean);
  toast(parts.length?parts.join(" · "):"Hepsi zaten library'de");
 }
 
@@ -952,7 +993,7 @@ const mixCard=m=>`<button class="card" data-mix="${esc(m.id)}"><div class="cv mi
 /* ---------- render ---------- */
 function rowHTML(t,i,o={}){
  const isCur=cur==t.id,lead=o.thumb?`<i class="th">${artT(t)}</i>`:`<b>${isCur?'<span class="eq"><i></i><i></i><i></i></span>':(o.num||t.no||i+1)}</b>`;
- return`<div class="row${isCur?" cur":""}${selMode&&sel.has(t.id)?" sel":""}" role="button" tabindex="0" data-id="${t.id}">${lead}<div class="rt"><strong>${esc(t.title)}${favs.has(t.id)?' <span class="fv">★</span>':""}</strong><small>${esc(o.sub?t.artist+" · "+t.album:o.plays?t.plays+" kez çalındı":t.artist)}</small></div><em>${fmt(t.dur)}</em><button class="rm" data-more aria-label="Seçenekler">${ICON.dots}</button>${o.drag?`<span class="hd" aria-label="Sürükle">${ICON.grip}</span>`:""}</div>`;
+ return`<div class="row${isCur?" cur":""}${t.lost?" lost":""}${selMode&&sel.has(t.id)?" sel":""}" role="button" tabindex="0" data-id="${t.id}">${lead}<div class="rt"><strong>${esc(t.title)}${favs.has(t.id)?' <span class="fv">★</span>':""}</strong><small>${esc(o.sub?t.artist+" · "+t.album:o.plays?t.plays+" kez çalındı":t.artist)}</small></div><em>${fmt(t.dur)}</em><button class="rm" data-more aria-label="Seçenekler">${ICON.dots}</button>${o.drag?`<span class="hd" aria-label="Sürükle">${ICON.grip}</span>`:""}</div>`;
 }
 const CHUNK=150,chunks={};
 function listBox(ts,ctx,o){
@@ -1237,19 +1278,24 @@ function playList(ids,startId,shuf){
  load(queue[qi],true);
 }
 const MIME={mp3:"audio/mpeg",m4a:"audio/mp4",mp4:"audio/mp4",aac:"audio/aac",flac:"audio/flac",wav:"audio/wav",aif:"audio/aiff",aiff:"audio/aiff",ogg:"audio/ogg",oga:"audio/ogg",opus:"audio/ogg"};
-const mimeOf=t=>MIME[(t.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase()]||t.blob.type||"audio/mpeg";
+const mimeOf=t=>MIME[(t.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase()]||(t.blob&&t.blob.type)||"audio/mpeg";
 const mem=new Map(),memBusy=new Map(); // id -> {url}
 function memKeep(){const keep=new Set([cur,queue[qi+1]].filter(Boolean));for(const[id,m]of mem)if(!keep.has(id)&&m.url!=url){URL.revokeObjectURL(m.url);mem.delete(id)}}
 function memLoad(id){
  if(mem.has(id))return Promise.resolve(mem.get(id));if(memBusy.has(id))return memBusy.get(id);
  const t=byId[id];if(!t)return Promise.resolve(null);
- const p=t.blob.arrayBuffer().then(buf=>{const m={url:URL.createObjectURL(new Blob([buf],{type:mimeOf(t)}))};mem.set(id,m);memKeep();return m}).catch(e=>{dbg("belleğe alınamadı: "+(e&&e.name));return null}).finally(()=>memBusy.delete(id));
+ if(!t.blob)return Promise.resolve(null);
+ const p=t.blob.arrayBuffer().then(buf=>{const m={url:URL.createObjectURL(new Blob([buf],{type:mimeOf(t)}))};mem.set(id,m);memKeep();return m}).catch(async e=>{dbg("belleğe alınamadı: "+(e&&e.name));if(!(await readable(t.blob))){t.lost=true;put("tracks",t);build()}return null}).finally(()=>memBusy.delete(id));
  memBusy.set(id,p);return p;
 }
 let srcKind="",prefFor=null;
 function prefetchNext(){const n=queue[qi+1];if(n&&prefFor!=n&&byId[n]){prefFor=n;memLoad(n).then(m=>m&&dbg("sıradaki belleğe alındı"))}}
+let lostRun=0;
 function load(id,autoplay,startAt){
  const t=byId[id];if(!t)return;
+ if(t.lost||!t.blob){cur=id;refreshPlaying();toast("Bu şarkının dosyası kayıp, aynı dosyayı tekrar eklersen geri gelir");dbg("kayıp dosya: "+(t.title||"").slice(0,30));
+  if(autoplay&&queue.length>1&&++lostRun<queue.length)setTimeout(()=>{if(cur==id)next(true)},900);else lostRun=0;return}
+ lostRun=0;
  dbg("yükle: "+(t.title||"").slice(0,30)+(autoplay?"":" (beklet)"));cur=id;counted=false;lastT=0;lastCT=0;advId=null;manual();loadAt=Date.now();resumeTries=0;if(autoplay)userPause=false;const old=url,m=mem.get(id);
  if(m){url=m.url;srcKind="bellek"}else{url=URL.createObjectURL(t.blob.slice(0,t.blob.size,mimeOf(t)));srcKind="depo"}
  au.src=url;if(startAt>0)au.addEventListener("loadedmetadata",()=>{try{manual();au.currentTime=startAt}catch(e){}},{once:true});if(old&&![...mem.values()].some(x=>x.url==old))setTimeout(()=>{if(old!=url&&![...mem.values()].some(x=>x.url==old))URL.revokeObjectURL(old)},10000);
@@ -1460,6 +1506,7 @@ function collMenu(){
    {label:"Tüm şarkıları analiz et",icon:ICON.disc,run:async()=>{if(!cfg.analyze)return toast("Önce Ayarlar'dan ses analizini aç");const L=tracks.filter(t=>!t.wave);let n=0;for(const t of L){if(document.hidden){toast("Uygulama arka plana geçti, analiz durdu");break}toast(`Analiz ${++n}/${L.length} · ekranı açık tut`,true);await analyze(t)}if(!document.hidden)toast(L.length?"Analiz tamamlandı":"Bütün şarkılar zaten analiz edilmiş")}},
    {label:"Tüm eksik sözleri bul",icon:ICON.list,run:()=>bulk("lyr")},{label:"Eksik kapakları bul",icon:ICON.disc,run:()=>bulk("cover")},
    {label:"Yinelenen şarkılar",icon:ICON.queue,run:dupPanel},
+   {label:"Kayıp dosyalar"+(tracks.some(t=>t.lost)?" · "+tracks.filter(t=>t.lost).length:""),icon:ICON.disc,run:async()=>{await checkFiles();lostPanel()}},
    {label:"Depolama kullanımı",icon:ICON.disc,run:async()=>{try{const e=await navigator.storage.estimate();toast(`${(e.usage/1048576).toFixed(0)} MB kullanılıyor · ${tracks.length} şarkı`)}catch(_){toast(`${tracks.length} şarkı`)}}},
    ...(tracks.length?[{label:"Tüm library'yi sil",icon:ICON.trash,warn:1,run:()=>removeIds(tracks.map(t=>t.id))}]:[])]);
  }
@@ -1483,14 +1530,17 @@ function motionCover(ak){
  $("mvFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   const video=/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm)$/i.test(f.name);if(!video&&!/gif|image/.test(f.type))return toast("Video ya da GIF seç");
   if(f.size>40*1048576)return toast("Dosya çok büyük (en fazla 40 MB)");
-  const k="mv:"+ak;if(covers[k]?.url)URL.revokeObjectURL(covers[k].url);
-  covers[k]={k,blob:f,video,url:URL.createObjectURL(f)};await put("covers",{k,blob:f,video});$("heroArt").dataset.k="";renderColl();toast("Hareketli kapak eklendi")};
+  const k="mv:"+ak;let b=null;try{b=await fresh(f)}catch(e){}if(!b)return toast("Dosya okunamadı");if(covers[k]?.url)URL.revokeObjectURL(covers[k].url);
+  covers[k]={k,blob:b,video,url:URL.createObjectURL(b)};await put("covers",{k,blob:b,video});$("heroArt").dataset.k="";renderColl();toast("Hareketli kapak eklendi")};
  $("mvFile").click();
 }
 async function moveCover(from,to){
- const mf=covers["mv:"+from];if(mf&&from!=to&&!covers["mv:"+to]){covers["mv:"+to]={...mf,k:"mv:"+to};await put("covers",{k:"mv:"+to,blob:mf.blob,video:mf.video});delete covers["mv:"+from];await del("covers","mv:"+from)}
+ const mf=covers["mv:"+from];if(mf&&from!=to&&!covers["mv:"+to]){let b=null;try{b=await fresh(mf.blob)}catch(e){}if(b){covers["mv:"+to]={...mf,k:"mv:"+to,blob:b,url:URL.createObjectURL(b)};await put("covers",{k:"mv:"+to,blob:b,video:mf.video})}delete covers["mv:"+from];await del("covers","mv:"+from)}
  if(from==to||!covers[from]||covers[to])return;
- const c=covers[from];covers[to]={...c,k:to};await put("covers",c.remote?{k:to,remote:c.remote,s:c.s}:{k:to,blob:c.blob,thumb:c.thumb,s:c.s});
+ const c=covers[from];
+ if(c.remote){covers[to]={...c,k:to};await put("covers",{k:to,remote:c.remote,s:c.s})}
+ else{let b=null,th=null;try{b=await fresh(c.blob);th=c.thumb?await fresh(c.thumb):null}catch(e){}
+  if(b){covers[to]={k:to,blob:b,thumb:th,s:c.s,url:URL.createObjectURL(b),turl:th?URL.createObjectURL(th):null};await put("covers",{k:to,blob:b,thumb:th,s:c.s})}}
  if(!tracks.some(t=>t.ak==from)){delete covers[from];await del("covers",from)}
 }
 function editTrack(id){
@@ -1521,7 +1571,7 @@ async function removeIds(ids){
  const set=new Set(ids);
  if(cur&&set.has(cur)){wantPlay=false;userPause=true;au.pause();au.removeAttribute("src");cur=null;queue=[];qi=-1;if(np)openNP(false)}
  const curId=queue[qi];queue=queue.filter(x=>!set.has(x));qi=queue.indexOf(curId);
- for(const id of ids){await del("tracks",id);favs.delete(id)}
+ for(const id of ids){await del("tracks",id);await del("files",id);favs.delete(id)}
  pls.forEach(p=>p.ids=p.ids.filter(i=>!set.has(i)));savePls();saveFavs();
  tracks=tracks.filter(t=>!set.has(t.id));
  for(const k of Object.keys(covers))if(!k.startsWith("pl:")&&!tracks.some(t=>t.ak==(k.startsWith("mv:")?k.slice(3):k))){if(covers[k].url)URL.revokeObjectURL(covers[k].url);delete covers[k];await del("covers",k)}
@@ -1754,7 +1804,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 22 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 23 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
@@ -2071,6 +2121,8 @@ if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElemen
  if(db){
   const cs=await getAll("covers")||[];for(const c of cs){const s=c.s&&c.s.c?scheme(...rgb2hsl(...unhex(c.s.c))):c.s;covers[c.k]={...c,s,url:c.remote||URL.createObjectURL(c.blob),turl:c.thumb?URL.createObjectURL(c.thumb):null}}
   tracks=(await getAll("tracks")||[]).sort((a,b)=>a.added-b.added);
+  const fl=await getAll("files")||[],fm={};fl.forEach(f=>fm[f.id]=f.blob);
+  for(const t of tracks){if(fm[t.id])t.blob=fm[t.id];else if(t.blob)legacy.add(t.id);else t.lost=true}
  }
  fixTopic();build();
  const last=ls.get("last",null);
@@ -2080,7 +2132,7 @@ if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElemen
  dbg("iOS "+(iosVer()||"?")+(standalone()?" · ana ekran":" · tarayıcı")+" · açılış · ses oturumu: "+((navigator.audioSession&&navigator.audioSession.type)||"yok")+(cur?" · bekleyen: "+(byId[cur].title||"").slice(0,24):""));
  applyCfg();
  tab="";go(cfg.start=="home"?"home":"feed",true);
- setTimeout(()=>migrateCovers().then(cropOldCovers).then(()=>{bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}),2500);
+ setTimeout(()=>migrateFiles().then(checkFiles).then(migrateCovers).then(cropOldCovers).then(checkCovers).then(()=>{bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}),2500);
 })();
 }
 </script>
