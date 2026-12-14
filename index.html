@@ -232,6 +232,44 @@ html.bg-deep .hero::after{background:linear-gradient(180deg,transparent,var(--d)
 html.npopen .toast{top:calc(72px + env(safe-area-inset-top))}
 .toast{max-width:min(88vw,360px)}
 .row.lost{opacity:.42}.row.lost .rt small::before{content:"Dosya kayıp · ";font-weight:800}
+/* ===== customization ===== */
+#ubg{position:fixed;inset:0;z-index:0;display:none;overflow:hidden;pointer-events:none;background:var(--d)}
+#ubg img,#ubg video{position:absolute;inset:-60px;width:calc(100% + 120px);height:calc(100% + 120px);object-fit:cover;filter:blur(var(--bgb,24px)) saturate(1.2);transform:translateZ(0)}
+#ubg::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--bgd,.35)}
+html.hasbg #ubg{display:block}
+html.hasbg .app{background:transparent!important}
+html.hasbg .hero::after{background:linear-gradient(180deg,transparent,rgba(0,0,0,.35))}
+html.hasbg body{background:#000}
+.app{z-index:1}
+html.compact .row{padding-top:5px;padding-bottom:5px;min-height:46px}
+html.compact .row .th{width:36px;height:36px}
+html.compact .grid{gap:12px}
+html.compact .card strong{font-size:13px}html.compact .card small{font-size:12px}
+html.compact .h3{margin-top:14px}
+html.compact #pbar{height:76px}
+.cssed{width:100%;min-height:150px;font:12px/1.45 ui-monospace,Consolas,monospace;background:rgba(0,0,0,.25);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px;resize:vertical}
+.fold{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.08);margin:6px 0;font-size:13px;font-weight:600;word-break:break-all}
+.fold span{flex:1}.fold button{flex:none;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.12)}
+#side .updbar,#side .updbar:hover{margin:8px 0;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:13px}
+html.wide.side-icons #side .updbar::before{content:"↑";font-size:18px}
+html.minimode .toast{display:none}
+/* mini player window */
+#mm{display:none}
+html.minimode body>*:not(.app):not(.toast):not(#ubg):not(#mm){display:none!important}
+html.minimode .app>*:not(#mm):not(.toast):not(#ubg){display:none!important}
+html.minimode .app{margin:0!important;padding:0!important;min-height:0}
+html.minimode #mm{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;position:fixed;inset:0;padding:10px 12px;background:linear-gradient(135deg,var(--c),var(--d));color:var(--ink);user-select:none;-webkit-user-select:none}
+#mm .mmart{width:88px;height:88px;border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#mm .mmart svg{width:100%;height:100%}
+#mm .mmtx{min-width:0;display:flex;flex-direction:column;gap:2px;height:100%;justify-content:center}
+#mm strong{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mm small{font-size:12px;color:var(--soft);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mm .mmb{display:flex;align-items:center;gap:4px;margin-top:4px}
+#mm .mmb button{width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
+#mm .mmb button:hover{background:rgba(255,255,255,.14)}
+#mm .mmb .pp{background:var(--acc);color:var(--acc-ink)}
+#mm .mmb .ex{margin-left:auto}
+#mm .mmp{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2)}#mm .mmp i{display:block;height:100%;background:var(--ink);width:0}
 /* ===== desktop (Windows) wide layout: sidebar + bottom player bar ===== */
 #side,#pbar{display:none}
 html.wide .dock{display:none!important}
@@ -298,7 +336,18 @@ html.wide .npart{max-width:min(100%,62vh)}
 html.wide .npinfo,html.wide .npbar{grid-column:2}
 html.wide .npinfo{grid-row:3;margin:0 0 12px}
 html.wide .npbar{grid-row:4}
-html.wide .np.m-lyr .stage,html.wide .np.m-q .stage{grid-column:1/-1}
+html.wide .np.m-lyr .stage,html.wide .np.m-q .stage{grid-column:1/-1;grid-row:2;min-height:0}
+html.wide .np.m-lyr .npinfo,html.wide .np.m-q .npinfo{grid-row:3;margin-top:14px}
+html.wide .np.m-lyr .stage,html.wide .np.m-q .stage{align-items:stretch}html.wide .np.m-lyr #npLyr,html.wide .np.m-q #npQ{height:100%;width:100%}
+html.wide.side-icons #side{width:72px;padding-left:8px;padding-right:8px}
+html.wide.side-icons #side button{font-size:0;justify-content:center;padding:10px 0}
+html.wide.side-icons #side .brand{font-size:18px;text-align:center;padding:0 0 14px}
+html.wide.side-icons #side h5{font-size:0;margin:12px 0 4px;border-top:1px solid var(--line)}
+html.wide.side-icons #side .pls button span{display:none}
+html.wide.side-icons .app{margin-left:72px}html.wide.side-icons .np{left:72px}
+html.wide.side-hidden #side{display:none}html.wide.side-hidden .app{margin-left:0}html.wide.side-hidden .np{left:0}
+html.wide.npc .npin{display:flex;flex-direction:column;max-width:600px;padding-top:16px}
+html.wide.npc .stage{display:block}html.wide.npc .npart{max-width:min(100%,46vh)}
 html.wide .np.m-lyr .npinfo,html.wide .np.m-q .npinfo,html.wide .np.m-lyr .npbar,html.wide .np.m-q .npbar{grid-column:1/-1}
 html.desk ::-webkit-scrollbar{width:10px;height:0}
 html.desk ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:99px;border:3px solid transparent;background-clip:padding-box}
@@ -421,6 +470,14 @@ html.liquid.noblur .dock .glass{background:color-mix(in srgb,var(--d) 85%,#fff)}
 .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translate(-50%,-120px);padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;z-index:60;transition:transform .35s;max-width:90vw;text-align:center;background:var(--sheet)}
 .toast.show{transform:translate(-50%,0)}
 </style>
+<div id="ubg"></div>
+<input type="file" id="bgFile" accept="image/*,video/*" hidden><input type="file" id="themeFile" accept=".json,application/json" hidden>
+<div id="mm" data-tauri-drag-region>
+  <div class="mmart" id="mmArt" data-tauri-drag-region></div>
+  <div class="mmtx" data-tauri-drag-region><strong id="mmT" data-tauri-drag-region>Tide</strong><small id="mmA" data-tauri-drag-region></small>
+    <div class="mmb"><button id="mmPrev" aria-label="Önceki"></button><button class="pp" id="mmPlay" aria-label="Çal"></button><button id="mmNext" aria-label="Sonraki"></button><button class="ex" id="mmEx" aria-label="Büyüt" title="Büyük pencereye dön"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div></div>
+  <div class="mmp"><i id="mmBar"></i></div>
+</div>
 <aside id="side" aria-label="Menü"></aside>
 <div id="pbar" aria-label="Çalan şarkı">
   <div class="pl" id="pbL"><div class="th" id="pbArt"></div><div style="min-width:0"><strong id="pbT">Tide</strong><small id="pbA">Bir şarkı seç</small></div></div>
@@ -428,7 +485,7 @@ html.liquid.noblur .dock .glass{background:color-mix(in srgb,var(--d) 85%,#fff)}
     <div class="pcb"><button id="pbShuf" aria-label="Karıştır"></button><button id="pbPrev" aria-label="Önceki"></button><button class="pp" id="pbPlay" aria-label="Çal"></button><button id="pbNext" aria-label="Sonraki"></button><button id="pbRep" aria-label="Tekrar"></button></div>
     <div class="ps"><span id="pbCur">0:00</span><input type="range" id="pbSeek" min="0" max="1000" value="0" aria-label="Konum"><span id="pbDur">0:00</span></div>
   </div>
-  <div class="pr"><button id="pbLyr" aria-label="Sözler"></button><button id="pbQ" aria-label="Sıradaki"></button><button id="pbEq" aria-label="Ekolayzır"></button>
+  <div class="pr"><button id="pbLyr" aria-label="Sözler"></button><button id="pbQ" aria-label="Sıradaki"></button><button id="pbEq" aria-label="Ekolayzır"></button><button id="pbMini" aria-label="Mini oynatıcı" title="Mini oynatıcı"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="11" y="12" width="7" height="5" rx="1.2" fill="currentColor"/></svg></button>
     <div class="vol"><button id="pbMute" aria-label="Sesi kapat" style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center"></button><input type="range" id="pbVol" min="0" max="100" value="100" aria-label="Ses"></div></div>
 </div>
 <div class="dock">
@@ -675,7 +732,7 @@ if(!eq.g||eq.g.length!=10){ // older 5-band settings → 10 bands (interpolated 
  eq.g=nf.map(f=>{const x=Math.log(f);if(x<=Math.log(of[0]))return og[0];if(x>=Math.log(of[4]))return og[4];for(let i=0;i<4;i++){const a=Math.log(of[i]),b=Math.log(of[i+1]);if(x<=b)return Math.round(og[i]+(og[i+1]-og[i])*(x-a)/(b-a))}return 0});
  if(eq.p!="flat")eq.p="custom";ls.set("eq",eq)}
 if(eq.norm==null)eq.norm=true;
-const CFG0={mode:"album",color:"#1d5bd8",amoled:false,blur:true,anim:true,cols:2,lyr:24,autoplay:true,start:"feed",autolyr:true,autocover:true,albView:"grid",sbAuto:false,feed:null,font:"jakarta",radius:"normal",bg:"grad",analyze:true,smartShuf:true,look:"classic"};
+const CFG0={mode:"album",color:"#1d5bd8",amoled:false,blur:true,anim:true,cols:2,lyr:24,autoplay:true,start:"feed",autolyr:true,autocover:true,albView:"grid",sbAuto:false,feed:null,font:"jakarta",radius:"normal",bg:"grad",analyze:true,smartShuf:true,look:"classic",scale:100,density:"normal",bgMode:"none",bgBlur:24,bgDim:35,side:"full",npLayout:"side",pbLyr:true,pbQ:true,pbEq:true,pbMini:true,tray:true,discord:false,discordId:"",css:"",folders:[]};
 let cfg={...CFG0,...ls.get("cfg",{})},pins=ls.get("pins",[]),hist=ls.get("hist",[]),srch=ls.get("srch",[]);
 const saveCfg=()=>ls.set("cfg",cfg);
 const au=new Audio();au.preload="auto";au.loop=true;
@@ -728,15 +785,16 @@ function plArt(p,big){
 }
 
 /* ---------- library ---------- */
-const cleanArtist=a=>String(a||"").replace(/\s+-\s+Topic$/i,"").replace(/VEVO$/,"").trim();
+const dedupeArtists=a=>{const parts=a.split(/\s*[,;]\s*/);if(parts.length<2)return a;const seen=new Set(),out=[];for(const x of parts){const k=x.toLowerCase().trim();if(k&&!seen.has(k)){seen.add(k);out.push(x.trim())}}return out.join(", ")};
+const cleanArtist=a=>dedupeArtists(String(a||"").replace(/\s+-\s+Topic$/i,"").replace(/VEVO$/,"").trim());
 const cleanTitle=t=>String(t||"").replace(/\s*[\(\[【][^\)\]】]*(official|audio|video|lyric|visuali[sz]er|\bmv\b|\bhd\b|4k|clip)[^\)\]】]*[\)\]】]/ig,"").trim()||String(t||"");
 function fixTopic(){ // older imports: "Artist - Topic" from YouTube downloads
- const moves=[];for(const t of tracks){if(!/\s-\sTopic$/i.test(t.artist||"")&&!/\s-\sTopic$/i.test(t.albumArtist||""))continue;
+ const moves=[];for(const t of tracks){if(cleanArtist(t.artist)==(t.artist||"").trim()&&cleanArtist(t.albumArtist)==(t.albumArtist||"").trim())continue;
   const old=t.ak,single=old.includes("\u0001single\u0001");t.artist=cleanArtist(t.artist);t.albumArtist=cleanArtist(t.albumArtist);t.ak=keyFor(single?"":t.album,t.albumArtist,t.artist,t.title);
   if(t.lyrMiss)delete t.lyrMiss;put("tracks",t);if(old!=t.ak)moves.push([old,t.ak])}
  if(!moves.length)return;
  (async()=>{for(const[a,b]of moves){await moveCover(a,b);if(favAlb.has(a)){favAlb.delete(a);favAlb.add(b);saveFavs()}pins.forEach(v=>{if(v.t=="album"&&v.k==a)v.k=b});if(view&&view.t=="album"&&view.k==a)view={t:"album",k:b}}ls.set("pins",pins);build();render()})();
- dbg(moves.length+" şarkıda '- Topic' temizlendi");build();
+ dbg(moves.length+" şarkıda sanatçı adı temizlendi");build();
 }
 const keyFor=(album,aa,artist,title)=>(album?(aa||artist)+"\u0001"+album:artist+"\u0001single\u0001"+title).toLowerCase();
 function build(){
@@ -830,14 +888,14 @@ async function migrateFiles(){ // move audio out of the track records into their
  if(L.length>5)$("toast").classList.remove("show");
 }
 async function checkFiles(){ // find songs whose stored audio can no longer be read
- let n=0;for(const t of tracks){if(t.lost){n++;continue}if(!(await readable(t.blob))){t.lost=true;put("tracks",t);n++}}
+ let n=0;for(const t of tracks){if(t.path)continue;if(t.lost){n++;continue}if(!(await readable(t.blob))){t.lost=true;put("tracks",t);n++}}
  if(n){dbg(n+" şarkının dosyası okunamıyor");build();render();toast(`${n} şarkının dosyası kayıp · Library ⋯ → Kayıp dosyalar`)}
 }
 async function checkCovers(){ // covers whose image data was lost: drop them and rebuild from the song's own tags
  let n=0;for(const c of Object.values(covers)){if(c.remote||!c.blob)continue;if(await readable(c.blob)&&(!c.thumb||await readable(c.thumb)))continue;
   const k=c.k;if(c.url)URL.revokeObjectURL(c.url);if(c.turl)URL.revokeObjectURL(c.turl);delete covers[k];delete artCache[k];await del("covers",k);n++;
-  if(k.startsWith("mv:")||k.startsWith("pl:"))continue;
-  const t=tracks.find(x=>x.ak==k&&!x.lost);if(t){const tg=await readTags(t.blob);if(tg.picture&&tg.picture.data)await setCover(k,new Blob([new Uint8Array(tg.picture.data)],{type:tg.picture.format||"image/jpeg"}))}}
+  if(k.startsWith("mv:")||k.startsWith("pl:")||k.startsWith("bg:"))continue;
+  const t=tracks.find(x=>x.ak==k&&!x.lost);if(t&&t.path){await folderCover(t);continue}if(t&&t.blob){const tg=await readTags(t.blob);if(tg.picture&&tg.picture.data)await setCover(k,new Blob([new Uint8Array(tg.picture.data)],{type:tg.picture.format||"image/jpeg"}))}}
  if(n){dbg(n+" bozuk kapak onarıldı");bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";build();render()}
 }
 function kbps(t){return t.dur?Math.round(t.size*8/t.dur/1000):0}
@@ -862,7 +920,7 @@ function lostPanel(){
 }
 async function cropOldCovers(){
  if(ls.get("crop1",false))return;let n=0;
- for(const c of Object.values(covers)){if(c.remote||!c.blob||c.k.startsWith("mv:")||c.k.startsWith("pl:"))continue;
+ for(const c of Object.values(covers)){if(c.remote||!c.blob||c.k.startsWith("mv:")||c.k.startsWith("pl:")||c.k.startsWith("bg:"))continue;
   const nb=await autoCrop(c.blob);if(nb!==c.blob){const big=await scaled(nb,1000),thumb=await scaled(big,300,.8),s=await paletteOf(thumb)||c.s;
    if(c.url)URL.revokeObjectURL(c.url);if(c.turl)URL.revokeObjectURL(c.turl);Object.assign(c,{blob:big,thumb,s,url:URL.createObjectURL(big),turl:URL.createObjectURL(thumb)});delete artCache[c.k];
    await put("covers",{k:c.k,blob:big,thumb,s});n++}
@@ -871,7 +929,7 @@ async function cropOldCovers(){
 }
 async function migrateCovers(){ // older covers: full-size art and no thumbnail; shrink them once in the background
  for(const c of Object.values(covers)){
-  if(c.remote||c.thumb||!c.blob||c.k.startsWith("mv:"))continue;
+  if(c.remote||c.thumb||!c.blob||c.k.startsWith("mv:")||c.k.startsWith("bg:"))continue;
   const big=await scaled(c.blob,1000),thumb=await scaled(big,300,.8);
   if(c.url)URL.revokeObjectURL(c.url);Object.assign(c,{blob:big,thumb,url:URL.createObjectURL(big),turl:URL.createObjectURL(thumb)});
   await put("covers",{k:c.k,blob:big,thumb,s:c.s});await new Promise(r=>setTimeout(r,60));
@@ -989,7 +1047,7 @@ async function fetchCover(k,force){
   coverMiss[k]=Date.now();ls.set("coverMiss",coverMiss);return false;
  }catch(e){netFail.add(k);return false}finally{coverBusy.delete(k)}
 }
-const afterCover=k=>{bgK=null;build();if(tab=="coll"&&coll()&&(coll().k==k||coll().kind!="album"))renderColl();else if(tab!="coll")render();if(cur&&byId[cur]&&byId[cur].ak==k){renderPlayer();mediaMeta()}};
+const afterCover=k=>{bgK=null;if(cfg.bgMode=="cover")bgLayer();build();if(tab=="coll"&&coll()&&(coll().k==k||coll().kind!="album"))renderColl();else if(tab!="coll")render();if(cur&&byId[cur]&&byId[cur].ak==k){renderPlayer();mediaMeta()}};
 let bulkRun=false;
 async function bulk(kind){
  if(bulkRun)return toast("Zaten çalışıyor");if(!online())return toast("İnternet bağlantısı yok");
@@ -1388,7 +1446,7 @@ function memKeep(){const keep=new Set([cur,queue[qi+1]].filter(Boolean));for(con
 function memLoad(id){
  if(mem.has(id))return Promise.resolve(mem.get(id));if(memBusy.has(id))return memBusy.get(id);
  const t=byId[id];if(!t)return Promise.resolve(null);
- if(!t.blob)return Promise.resolve(null);
+ if(!t.blob||t.path)return Promise.resolve(null);
  const p=t.blob.arrayBuffer().then(buf=>{const m={url:URL.createObjectURL(new Blob([buf],{type:mimeOf(t)}))};mem.set(id,m);memKeep();return m}).catch(async e=>{dbg("belleğe alınamadı: "+(e&&e.name));if(!(await readable(t.blob))){t.lost=true;put("tracks",t);build()}return null}).finally(()=>memBusy.delete(id));
  memBusy.set(id,p);return p;
 }
@@ -1397,11 +1455,11 @@ function prefetchNext(){const n=queue[qi+1];if(n&&prefFor!=n&&byId[n]){prefFor=n
 let lostRun=0;
 function load(id,autoplay,startAt){
  const t=byId[id];if(!t)return;
- if(t.lost||!t.blob){cur=id;refreshPlaying();toast("Bu şarkının dosyası kayıp, aynı dosyayı tekrar eklersen geri gelir");dbg("kayıp dosya: "+(t.title||"").slice(0,30));
+ if(t.lost||(!t.blob&&!t.path)){cur=id;refreshPlaying();toast("Bu şarkının dosyası kayıp, aynı dosyayı tekrar eklersen geri gelir");dbg("kayıp dosya: "+(t.title||"").slice(0,30));
   if(autoplay&&queue.length>1&&++lostRun<queue.length)setTimeout(()=>{if(cur==id)next(true)},900);else lostRun=0;return}
  lostRun=0;
  dbg("yükle: "+(t.title||"").slice(0,30)+(autoplay?"":" (beklet)"));cur=id;counted=false;lastT=0;lastCT=0;advId=null;manual();loadAt=Date.now();resumeTries=0;if(autoplay)userPause=false;const old=url,m=mem.get(id);
- if(m){url=m.url;srcKind="bellek"}else{url=URL.createObjectURL(t.blob.slice(0,t.blob.size,mimeOf(t)));srcKind="depo"}
+ if(t.path){url=TA.core.convertFileSrc(t.path);srcKind="disk"}else if(m){url=m.url;srcKind="bellek"}else{url=URL.createObjectURL(t.blob.slice(0,t.blob.size,mimeOf(t)));srcKind="depo"}
  au.src=url;if(startAt>0)au.addEventListener("loadedmetadata",()=>{try{manual();au.currentTime=startAt}catch(e){}},{once:true});if(old&&![...mem.values()].some(x=>x.url==old))setTimeout(()=>{if(old!=url&&![...mem.values()].some(x=>x.url==old))URL.revokeObjectURL(old)},10000);
  if(autoplay){claimSession();ensureEQ();playSafe()}
  ls.set("last",id);saveQ();mediaMeta();refreshPlaying();
@@ -1410,7 +1468,7 @@ function load(id,autoplay,startAt){
   if(at<5){const wasPlaying=!au.paused;dbg("belleğe geçildi @"+at.toFixed(1)+"s");const prevUrl=url;manual();url=m2.url;srcKind="bellek";au.src=url;
    au.addEventListener("loadedmetadata",()=>{try{manual();if(at>.3)au.currentTime=at}catch(e){}},{once:true});if(wasPlaying)playSafe();
    setTimeout(()=>{if(prevUrl!=url&&![...mem.values()].some(x=>x.url==prevUrl))URL.revokeObjectURL(prevUrl)},10000)}});
- memKeep();applyNorm();
+ memKeep();applyNorm();if(cfg.bgMode=="cover")bgLayer();
  if(cfg.autolyr&&!t.lyr)fetchLyrics(t).then(ok=>{if(ok&&cur==t.id){lyrFor=null;renderPlayer()}});
  if(cfg.autocover&&!covers[t.ak])fetchCover(t.ak).then(ok=>{if(ok)afterCover(t.ak)});
 }
@@ -1606,6 +1664,7 @@ function trackMenu(id,ctx){
   {label:"Gece / StandBy modu",icon:ICON.disc,run:()=>{if(cur!=id)playList([id],id);openSB()}},
   {label:"Paylaşım kartı",icon:ICON.disc,run:()=>shareCard(id)},
   ...(t.lyr?[{label:"Söz kartı paylaş",icon:ICON.list,run:()=>lyrPicker(id)}]:[]),
+  ...(t.path?[{label:"Klasörde göster",icon:ICON.queue,run:()=>{try{TA.opener.revealItemInDir(t.path)}catch(e){toast("Açılamadı")}}}]:[]),
   {label:"Dosyayı paylaş (AirDrop, Dosyalar…)",icon:ICON.queue,run:()=>{if(!t.blob)return toast("Bu şarkının dosyası kayıp");const f=new File([t.blob],t.name,{type:t.blob.type||"audio/mpeg"});shareFile(f).then(r=>{if(r=="unsupported")download(t.blob,t.name)})}},
   ...(!t.lyr?[{label:"Sözleri internette ara",icon:ICON.list,run:async()=>{toast("Sözler aranıyor…",true);const ok=await fetchLyrics(t,true);toast(ok?"Sözler bulundu":"Söz bulunamadı");lyrFor=null;renderPlayer()}}]:[]),
   {label:"Düzenle (ad, sanatçı, sözler)",icon:ICON.edit,run:()=>editTrack(id)},
@@ -1683,13 +1742,13 @@ function editAlbum(k){
   },"Değişiklikler sadece Tide'da geçerli.");
 }
 async function removeIds(ids){
- const set=new Set(ids);
+ const set=new Set(ids);{const ig=new Set(ls.get("ignored",[]));ids.forEach(id=>{const t=byId[id];if(t&&t.path)ig.add(t.path)});ls.set("ignored",[...ig])}
  if(cur&&set.has(cur)){wantPlay=false;userPause=true;au.pause();au.removeAttribute("src");cur=null;queue=[];qi=-1;if(np)openNP(false)}
  const curId=queue[qi];queue=queue.filter(x=>!set.has(x));qi=queue.indexOf(curId);
  for(const id of ids){await del("tracks",id);await del("files",id);favs.delete(id)}
  pls.forEach(p=>p.ids=p.ids.filter(i=>!set.has(i)));savePls();saveFavs();
  tracks=tracks.filter(t=>!set.has(t.id));
- for(const k of Object.keys(covers))if(!k.startsWith("pl:")&&!tracks.some(t=>t.ak==(k.startsWith("mv:")?k.slice(3):k))){if(covers[k].url)URL.revokeObjectURL(covers[k].url);delete covers[k];await del("covers",k)}
+ for(const k of Object.keys(covers))if(!k.startsWith("pl:")&&!k.startsWith("bg:")&&!tracks.some(t=>t.ak==(k.startsWith("mv:")?k.slice(3):k))){if(covers[k].url)URL.revokeObjectURL(covers[k].url);delete covers[k];await del("covers",k)}
  build();go(tab=="coll"&&coll()?"coll":"home");toast(ids.length>1?`${ids.length} şarkı silindi`:"Silindi");
 }
 
@@ -1893,7 +1952,41 @@ const SWATCH=["#1d5bd8","#e0233b","#ff5fa8","#8b5cf6","#0ea5a4","#2f8f5b","#f59e
 const FONTS={jakarta:['"Plus Jakarta Sans",system-ui,sans-serif',"Tide (varsayılan)"],system:['-apple-system,system-ui,sans-serif',"iPhone (SF Pro)"],rounded:['ui-rounded,"SF Pro Rounded",-apple-system,sans-serif',"Yuvarlak"],serif:['ui-serif,"New York",Georgia,serif',"Serif"],mono:['ui-monospace,"SF Mono",Menlo,monospace',"Mono"]};
 function applyCfg(){const h=document.documentElement;h.style.setProperty("--font",(FONTS[cfg.font]||FONTS.jakarta)[0]);
  ["r-sharp","r-round"].forEach(c=>h.classList.remove(c));if(cfg.radius!="normal")h.classList.add("r-"+cfg.radius);
- ["bg-flat","bg-deep"].forEach(c=>h.classList.remove(c));if(cfg.bg!="grad")h.classList.add("bg-"+cfg.bg);h.classList.toggle("noblur",!cfg.blur);h.classList.toggle("liquid",cfg.look=="liquid");h.classList.toggle("noanim",!cfg.anim);h.classList.toggle("c3",cfg.cols==3);h.style.setProperty("--lyr",cfg.lyr+"px");saveCfg();bgK=null;render()}
+ ["bg-flat","bg-deep"].forEach(c=>h.classList.remove(c));if(cfg.bg!="grad")h.classList.add("bg-"+cfg.bg);h.classList.toggle("noblur",!cfg.blur);applyLook();h.classList.toggle("liquid",cfg.look=="liquid");h.classList.toggle("noanim",!cfg.anim);h.classList.toggle("c3",cfg.cols==3);h.style.setProperty("--lyr",cfg.lyr+"px");saveCfg();bgK=null;render()}
+function applyLook(){
+ const h=document.documentElement;
+ document.body.style.zoom=cfg.scale&&cfg.scale!=100?cfg.scale/100:"";
+ h.classList.toggle("compact",cfg.density=="compact");
+ ["side-icons","side-hidden"].forEach(c=>h.classList.remove(c));if(cfg.side!="full")h.classList.add("side-"+cfg.side);
+ h.classList.toggle("npc",cfg.npLayout=="center");
+ h.style.setProperty("--bgb",cfg.bgBlur+"px");h.style.setProperty("--bgd",cfg.bgDim/100);
+ let st=$("ucss");if(!st){st=document.createElement("style");st.id="ucss";document.body.appendChild(st)}if(st.textContent!=cfg.css)st.textContent=cfg.css||"";
+ ["pbLyr","pbQ","pbEq","pbMini"].forEach(k=>{const b=$(k);if(b)b.style.display=cfg[k]===false||(k=="pbMini"&&!DESK)?"none":""});
+ bgLayer();
+ if(DESK)try{TA.core.invoke("set_close_to_tray",{on:!!cfg.tray})}catch(e){}
+}
+let bgShown="";
+function bgLayer(){
+ let src="",video=false;
+ if(cfg.bgMode=="custom"){const c=covers["bg:custom"];if(c){src=c.url;video=!!c.video}}
+ else if(cfg.bgMode=="cover"){const t=byId[cur],k=t?t.ak:(view&&view.t=="album"?view.k:null);src=k&&covers[k]?covers[k].url:""}
+ document.documentElement.classList.toggle("hasbg",!!src);
+ if(src==bgShown)return;bgShown=src;
+ $("ubg").innerHTML=!src?"":video?`<video src="${src}" muted autoplay loop playsinline></video>`:`<img src="${src}" alt="">`;
+ const v=$("ubg").querySelector("video");if(v){v.muted=true;v.play().catch(()=>{})}
+}
+$("bgFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>60*1048576)return toast("Dosya çok büyük (en fazla 60 MB)");
+ let b=null;try{b=await fresh(f)}catch(err){}if(!b)return toast("Dosya okunamadı");const video=/^video\//.test(f.type);
+ const k="bg:custom";if(covers[k]?.url)URL.revokeObjectURL(covers[k].url);covers[k]={k,blob:b,video,url:URL.createObjectURL(b)};await put("covers",{k,blob:b,video});
+ cfg.bgMode="custom";bgShown="";applyCfg();toast("Arka plan ayarlandı")};
+const THEMEKEYS=["mode","color","amoled","blur","anim","font","radius","bg","look","scale","density","bgMode","bgBlur","bgDim","side","npLayout","pbLyr","pbQ","pbEq","pbMini","css","lyr","cols"];
+function exportTheme(){
+ const data={app:"tide-theme",v:1,date:new Date().toISOString(),cfg:Object.fromEntries(THEMEKEYS.map(k=>[k,cfg[k]]))};
+ const name="tide-tema.json",blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),file=new File([blob],name,{type:"application/json"});
+ if(DESK)return download(blob,name);shareFile(file).then(r=>{if(r!="ok")download(blob,name)});
+}
+$("themeFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(err){return toast("Bu dosya okunamadı")}
+ if(!d||d.app!="tide-theme"||!d.cfg)return toast("Bu bir Tide teması değil");THEMEKEYS.forEach(k=>{if(k in d.cfg)cfg[k]=d.cfg[k]});if(cfg.bgMode=="custom"&&!covers["bg:custom"])cfg.bgMode="none";applyCfg();closeDlg();toast("Tema yüklendi")};
 function settings(){
  const sw=(k,l,hint)=>`<label class="sw">${l}<input type="checkbox" data-cb="${k}" ${cfg[k]?"checked":""}></label>${hint?`<p class="hint" style="margin-top:0">${hint}</p>`:""}`;
  const ch=(k,opts)=>`<div class="chipset">${opts.map(([v,l])=>`<button data-ch="${k}" data-v="${v}" class="${String(cfg[k])==String(v)?"on":""}">${l}</button>`).join("")}</div>`;
@@ -1905,6 +1998,12 @@ function settings(){
   <label>Köşeler</label>${ch("radius",[["sharp","Keskin"],["normal","Normal"],["round","Yuvarlak"]])}
   <label>Arka plan</label>${ch("bg",[["grad","Gradyan"],["flat","Düz renk"],["deep","Koyu"]])}
   ${sw("amoled","Saf siyah arka plan","OLED ekranda pil dostu; renk sadece butonlarda kalır.")}
+  <label>Arayüz boyutu</label>${ch("scale",[[80,"%80"],[90,"%90"],[100,"%100"],[110,"%110"],[120,"%120"],[130,"%130"]])}
+  <label>Yoğunluk</label>${ch("density",[["normal","Ferah"],["compact","Sık"]])}
+  <label>Arka plan resmi</label>${ch("bgMode",[["none","Yok"],["cover","Çalan kapak"],["custom","Kendi resmim / videom"]])}
+  ${cfg.bgMode=="custom"||covers["bg:custom"]?`<div class="row2"><button class="glass" data-bgpick>${covers["bg:custom"]?"Resmi / videoyu değiştir":"Resim ya da video seç"}</button>${covers["bg:custom"]?`<button class="glass" data-bgdel>Kaldır</button>`:""}</div>`:""}
+  ${cfg.bgMode!="none"?`<div class="band"><span>Bulanıklık</span><input class="seek" type="range" min="0" max="60" step="2" value="${cfg.bgBlur}" data-rg="bgBlur" style="--p:${cfg.bgBlur/60*100}%"><em>${cfg.bgBlur}</em></div>
+  <div class="band"><span>Karartma</span><input class="seek" type="range" min="0" max="85" step="5" value="${cfg.bgDim}" data-rg="bgDim" style="--p:${cfg.bgDim/85*100}%"><em>%${cfg.bgDim}</em></div>`:""}
   <h4>Görünüm</h4>${sw("blur","Cam efekti")}${sw("anim","Hareketli arka plan","Çalma ekranındaki akan kapak.")}
   ${sw("sbAuto","Yan çevirince StandBy","Müzik çalarken telefonu yan çevirince büyük saat ekranı açılır.")}
   <div class="row2"><button class="glass" data-feed>Ana sayfa bölümleri</button></div>
@@ -1915,22 +2014,50 @@ function settings(){
   <h4>İnternet</h4>${sw("autolyr","Sözleri otomatik bul","Sözü olmayan şarkılar için LRCLIB'de arar.")}${sw("autocover","Eksik kapakları bul","Kapağı olmayan albümler için iTunes ve MusicBrainz'de arar.")}
   <p class="hint" style="margin-top:0">Arama için sadece şarkı adı, sanatçı ve albüm adı gönderilir. Müzik dosyaların telefonundan çıkmaz.</p>
   <h4>Ses analizi</h4>${sw("analyze","Dalga formu ve görselleştirici","Şarkı ilk çalındığında telefonda bir kez analiz edilir (birkaç saniye, internet gerekmez). Çalan sese dokunmadığı için kilit ekranında çalmayı etkilemez.")}
+  ${DESK?`<h4>Masaüstü</h4>
+  <label>Müzik klasörleri</label><p class="hint" style="margin-top:0">Klasöre attığın her şarkı otomatik eklenir, sildiğin çıkar. Dosyalar kopyalanmaz, yerinden çalınır.</p>
+  ${(cfg.folders||[]).map((f,i)=>`<div class="fold"><span>${esc(f)}</span><button data-fdel="${i}" aria-label="Klasörü kaldır">✕</button></div>`).join("")}
+  <div class="row2"><button class="glass" data-fadd>Klasör ekle</button>${(cfg.folders||[]).length?`<button class="glass" data-fscan>Şimdi tara</button>`:""}</div>
+  <label>Kenar çubuğu</label>${ch("side",[["full","Tam"],["icons","Sadece ikonlar"],["hidden","Gizli"]])}
+  <label>Çalma ekranı</label>${ch("npLayout",[["side","Yan yana"],["center","Ortada"]])}
+  <label>Alt çubuktaki butonlar</label>${sw("pbLyr","Sözler")}${sw("pbQ","Sıradaki")}${sw("pbEq","Ekolayzır")}${sw("pbMini","Mini oynatıcı")}
+  ${sw("tray","Kapatınca tepside çalmaya devam et","Pencereyi kapatınca müzik durmaz, Tide saatin yanındaki tepside kalır. Çıkmak için tepsi ikonuna sağ tıkla → Çıkış.")}
+  ${sw("discord","Discord'da dinliyor göster","Discord profilinde çalan şarkı, sanatçı ve kalan süre görünür.")}
+  ${cfg.discord?`<label>Discord Application ID</label><input class="cssed" style="min-height:0;height:40px" id="dcId" placeholder="örn. 1234567890123456789" value="${esc(cfg.discordId||"")}">
+  <p class="hint" style="margin-top:4px">discord.com/developers/applications → New Application → adını "Tide" koy → Application ID'yi kopyala ve buraya yapıştır. Profilinde "Listening to Tide" yazar.</p>`:""}
+  <div class="row2"><button class="glass" data-upd>Güncellemeleri kontrol et</button></div>`:""}
+  <h4>Özel CSS ve tema</h4><p class="hint" style="margin-top:0">Kendi CSS'ini yaz (Vencord temaları gibi). Örnek: <code>.np{--ink:#ffe}</code></p>
+  <textarea class="cssed" id="cssIn" spellcheck="false" placeholder="/* CSS buraya */">${esc(cfg.css||"")}</textarea>
+  <div class="row2"><button class="glass" data-cssok>CSS'i uygula</button><button class="glass" data-cssclr>Temizle</button></div>
+  <div class="row2"><button class="glass" data-thexp>Temayı dışa aktar</button><button class="glass" data-thimp>Tema yükle</button></div>
   <h4>Veriler</h4><p class="hint" style="margin-top:0">Playlist, favori, istatistik, düzenleme ve ayarları yedekler. Müzik dosyaları yedeğe dahil değil.</p>
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 26 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 27 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
-  box.addEventListener("input",e=>{if(e.target.id=="colIn"){cfg.color=e.target.value;applyCfg()}});
-  box.addEventListener("change",e=>{if(e.target.id=="colIn"){cfg.color=e.target.value;applyCfg();return redo()}const k=e.target.dataset.cb;if(!k)return;cfg[k]=e.target.checked;applyCfg()});
+  box.addEventListener("input",e=>{if(e.target.id=="colIn"){cfg.color=e.target.value;applyCfg()}
+   const rg=e.target.dataset.rg;if(rg){cfg[rg]=+e.target.value;const mx=+e.target.max;e.target.style.setProperty("--p",cfg[rg]/mx*100+"%");e.target.nextElementSibling.textContent=(rg=="bgDim"?"%":"")+cfg[rg];applyLook();saveCfg()}
+   if(e.target.id=="dcId"){cfg.discordId=e.target.value.trim();saveCfg();presence(true)}});
+  box.addEventListener("change",e=>{if(e.target.id=="colIn"){cfg.color=e.target.value;applyCfg();return redo()}const k=e.target.dataset.cb;if(!k)return;cfg[k]=e.target.checked;applyCfg();if(k=="discord"){presence(true);redo()}});
   box.addEventListener("click",e=>{
    const c=e.target.closest("[data-ch]");if(c){const k=c.dataset.ch,v=c.dataset.v;cfg[k]=typeof CFG0[k]=="number"?+v:v;applyCfg();return redo()}
    const col=e.target.closest("[data-col]");if(col){cfg.color=col.dataset.col;applyCfg();return redo()}
    if(e.target.closest("[data-feed]"))return feedEdit();
    if(e.target.closest("[data-dbg]"))return showDbg();
    if(e.target.closest("[data-bgc]"))return bgCheck();
+   if(e.target.closest("[data-bgpick]"))return $("bgFile").click();
+   if(e.target.closest("[data-bgdel]")){(async()=>{const k="bg:custom";if(covers[k]?.url)URL.revokeObjectURL(covers[k].url);delete covers[k];await del("covers",k);if(cfg.bgMode=="custom")cfg.bgMode="none";bgShown="?";applyCfg();redo()})();return}
+   if(e.target.closest("[data-cssok]")){cfg.css=box.querySelector("#cssIn").value;applyCfg();return toast("CSS uygulandı")}
+   if(e.target.closest("[data-cssclr]")){cfg.css="";applyCfg();return redo()}
+   if(e.target.closest("[data-thexp]"))return exportTheme();
+   if(e.target.closest("[data-thimp]"))return $("themeFile").click();
+   if(e.target.closest("[data-fadd]"))return addFolder().then(redo);
+   if(e.target.closest("[data-fscan]")){syncFolders(true);return}
+   const fd=e.target.closest("[data-fdel]");if(fd){if(!fd.classList.contains("arm")){fd.classList.add("arm");fd.textContent="?";return toast("Bu klasörün şarkıları kütüphaneden çıkacak. Emin misen tekrar dokun")}removeFolder(+fd.dataset.fdel).then(redo);return}
+   if(e.target.closest("[data-upd]"))return checkUpdate(true);
    if(e.target.closest("[data-exp]"))return exportData();
    if(e.target.closest("[data-imp]"))return $("jsonFile").click();
    const r=e.target.closest("[data-reset]");if(r){if(!r.classList.contains("arm")){r.classList.add("arm");r.textContent="Emin misin? Tekrar dokun";return}cfg={...CFG0};applyCfg();redo()}
@@ -1966,6 +2093,113 @@ $("jsonFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)impo
 /* ---------- events ---------- */
 const pick=()=>$("file").click();
 $("file").onchange=e=>{const f=e.target.files;if(f&&f.length)addFiles(f);e.target.value=""};
+/* ---------- Windows app bridge: music folders, tray, media keys, Discord, updates, mini player ---------- */
+const TA=window.__TAURI__&&window.__TAURI__.core&&window.__TAURI__.event?window.__TAURI__:null;
+const baseNm=p=>p.split(/[\\/]/).pop();
+let foldBusy=false,foldAgain=false;
+async function folderCover(t){
+ if(covers[t.ak])return true;
+ try{const buf=await TA.core.invoke("read_cover",{path:t.path});const b=buf&&(buf.byteLength||buf.length)?new Blob([buf instanceof ArrayBuffer?buf:new Uint8Array(buf)]):null;if(b&&await setCover(t.ak,b))return true}catch(e){dbg("kapak okunamadı: "+e)}
+ return false;
+}
+function trackFromTag(tg,st,i){
+ let base=baseNm(st.path).replace(/\.[^.]+$/,""),fa="",ft=base;const mm=base.match(/^(?:\d+[\s.\-_]+)?(.+?)\s+-\s+(.+)$/);if(mm){fa=mm[1];ft=mm[2]}
+ const artist=cleanArtist(tg.artist||fa)||"Unknown Artist",album=tg.album||"",albumArtist=cleanArtist(tg.album_artist||""),title=tg.title||ft;
+ return{path:st.path,name:baseNm(st.path),size:st.size,mtime:st.mtime,title,artist,album:album||title,albumArtist,no:tg.track||0,disc:tg.disc||1,year:(tg.year||"").slice(0,4),genre:(tg.genre||"").replace(/^\(\d+\)/,""),
+  dur:tg.duration||0,ak:keyFor(album,albumArtist,artist,title),lyr:tg.lyrics||""};
+}
+async function syncFolders(manualRun){
+ if(!TA||!cfg.folders||!cfg.folders.length)return;
+ if(foldBusy){foldAgain=true;return}foldBusy=true;
+ try{
+  const all=new Map(),online=[];
+  for(const f of cfg.folders){try{const st=await TA.core.invoke("scan_folder",{path:f});online.push(f);st.forEach(x=>all.set(x.path,x))}catch(e){dbg("klasör bulunamadı: "+f)}}
+  const ig=new Set(ls.get("ignored",[])),have=new Map(tracks.filter(t=>t.path).map(t=>[t.path,t]));
+  const todo=[...all.values()].filter(st=>!ig.has(st.path)&&(!have.has(st.path)||have.get(st.path).size!=st.size||have.get(st.path).mtime!=st.mtime));
+  const under=(p,f)=>p.toLowerCase().startsWith(f.toLowerCase().replace(/[\\/]+$/,"")+(f.includes("/")?"/":"\\"));
+  const gone=[...have.values()].filter(t=>!all.has(t.path)&&online.some(f=>under(t.path,f)));
+  let added=0,updated=0;
+  for(let i=0;i<todo.length;i+=40){
+   const part=todo.slice(i,i+40);if(todo.length>20)toast(`Klasör taranıyor ${Math.min(i+40,todo.length)}/${todo.length}`,true);
+   const tags=await TA.core.invoke("read_tags",{paths:part.map(x=>x.path)});
+   for(let j=0;j<part.length;j++){const st=part[j],tg=tags[j]||{};if(!tg.ok&&!tg.duration)continue;const nt=trackFromTag(tg,st,j),ex=have.get(st.path);
+    if(!nt.lyr){try{const r=await fetch(TA.core.convertFileSrc(st.path.replace(/\.[^.]+$/,".lrc")));if(r.ok)nt.lyr=await r.text()}catch(e){}}
+    if(ex){const keep={id:ex.id,plays:ex.plays,last:ex.last,added:ex.added,wave:ex.wave,viz:ex.viz,rms:ex.rms,peak:ex.peak,lyrSrc:ex.lyrSrc};if(!nt.lyr&&ex.lyr)nt.lyr=ex.lyr;Object.keys(ex).forEach(k=>delete ex[k]);Object.assign(ex,nt,keep);await put("tracks",ex);updated++;if(tg.has_cover)await folderCover(ex)}
+    else{const t={id:uid(),...nt,added:Date.now()+i+j,plays:0,last:0};tracks.push(t);byId[t.id]=t;await put("tracks",t);added++;if(tg.has_cover)await folderCover(t)}
+   }
+   if(i%200==0){build();render()}
+  }
+  if(gone.length){const set=new Set(gone.map(t=>t.id));for(const t of gone)await del("tracks",t.id);tracks=tracks.filter(t=>!set.has(t.id));
+   if(cur&&set.has(cur)&&au.paused){cur=null;au.removeAttribute("src")}queue=queue.filter(x=>!set.has(x)||x==cur);qi=queue.indexOf(cur);saveQ()}
+  build();render();
+  const msg=[added&&`${added} şarkı eklendi`,updated&&`${updated} güncellendi`,gone.length&&`${gone.length} kaldırıldı`].filter(Boolean).join(" · ");
+  if(msg)toast("Müzik klasörü: "+msg);else if(manualRun)toast("Klasör güncel");
+  if(added&&cfg.autocover)(async()=>{for(const a of albums.filter(a=>!covers[a.k]).slice(0,30)){if(await fetchCover(a.k))afterCover(a.k);await new Promise(r=>setTimeout(r,1100))}})();
+ }catch(e){dbg("klasör eşitleme hatası: "+e)}
+ finally{foldBusy=false;if(foldAgain){foldAgain=false;setTimeout(syncFolders,500)}}
+}
+function watchFolders(){if(TA)TA.core.invoke("watch_folders",{paths:cfg.folders||[]}).catch(e=>dbg("izleme: "+e))}
+async function addFolder(){
+ if(!TA)return;let f=null;try{f=await TA.dialog.open({directory:true,multiple:false,title:"Müzik klasörünü seç"})}catch(e){}
+ if(!f||typeof f!="string")return;if((cfg.folders||[]).includes(f))return toast("Bu klasör zaten ekli");
+ cfg.folders=[...(cfg.folders||[]),f];saveCfg();watchFolders();await syncFolders(true);
+}
+async function removeFolder(i){
+ const f=cfg.folders[i];cfg.folders=cfg.folders.filter((_,j)=>j!=i);saveCfg();watchFolders();
+ const low=f.toLowerCase();const ids=tracks.filter(t=>t.path&&t.path.toLowerCase().startsWith(low)&&!cfg.folders.some(o=>t.path.toLowerCase().startsWith(o.toLowerCase()))).map(t=>t.id);
+ if(ids.length){const keepIg=ls.get("ignored",[]);await removeIds(ids);ls.set("ignored",keepIg)}
+}
+// Windows media overlay + Discord
+const coverB64={};
+async function thumbB64(k){if(coverB64[k]!==undefined)return coverB64[k];const c=covers[k];if(!c||!(c.thumb||c.blob)){return coverB64[k]=null}
+ try{const d=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(c.thumb||c.blob)});return coverB64[k]=String(d).split(",")[1]||null}catch(e){return coverB64[k]=null}}
+let medT=0,medKey="";
+function nativeMedia(){if(!TA)return;clearTimeout(medT);medT=setTimeout(async()=>{const t=byId[cur];if(!t)return;
+  const cover=await thumbB64(t.ak),info={title:t.title||"",artist:t.artist||"",album:t.album||"",duration:au.duration||t.dur||0,position:au.currentTime||0,playing:!au.paused,cover,path:cover?null:(t.path||null)};
+  try{await TA.core.invoke("set_media",{info})}catch(e){}presence()},250)}
+const dArt=ls.get("dart",{});
+async function discordImage(t){const c=covers[t.ak];if(c&&c.remote)return c.remote;if(dArt[t.ak]!==undefined)return dArt[t.ak]||ICONURL;
+ try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:((albOf(t.ak)?.artist||t.artist)+" "+t.album).trim(),media:"music",entity:"album",limit:"1"})}`);
+  const u=d&&d.results&&d.results[0]&&d.results[0].artworkUrl100;dArt[t.ak]=u?u.replace("100x100bb","512x512bb"):"";ls.set("dart",dArt)}catch(e){dArt[t.ak]=""}
+ return dArt[t.ak]||ICONURL}
+const ICONURL="https://tiger1234562.github.io/muzik/icon-512.png";
+let presKey="";
+async function presence(force){
+ if(!TA)return;const t=byId[cur];
+ if(!cfg.discord||!/^\d{15,22}$/.test(cfg.discordId||"")||!t){if(presKey!=="off"){presKey="off";TA.core.invoke("set_presence",{presence:null}).catch(()=>{})}return}
+ const now=Date.now(),start=Math.round((now-(au.currentTime||0)*1000)/1000),dur=au.duration||t.dur||0,playing=!au.paused;
+ const key=[t.id,playing,Math.round(start/5)].join("|");if(key==presKey&&!force)return;presKey=key;
+ const image=await discordImage(t);
+ TA.core.invoke("set_presence",{presence:{client_id:cfg.discordId,title:t.title||"",artist:t.artist||"",album:t.album||"",image,start,end:dur?start+Math.round(dur):0,playing}}).catch(()=>{});
+}
+if(TA){
+ ["play","pause","loadedmetadata","seeked"].forEach(ev=>au.addEventListener(ev,nativeMedia));
+ try{TA.event.listen("media-key",e=>{const c=e.payload;if(c=="toggle")toggle();else if(c=="play"){if(au.paused)toggle()}else if(c=="pause"){if(!au.paused)toggle()}else if(c=="next")next();else if(c=="prev")prev(true)});
+ TA.event.listen("tray",e=>{const c=e.payload;if(c=="toggle")toggle();else if(c=="next")next();else if(c=="prev")prev(true);else if(c=="mini")miniMode(true)});
+ TA.event.listen("folder-changed",()=>syncFolders());}catch(e){dbg("tauri olayları: "+e)}
+}
+// update notice
+async function checkUpdate(manualRun){
+ if(!TA)return;try{
+  const cur=await TA.app.getVersion(),r=await fetch("https://api.github.com/repos/Tiger1234562/muzik/releases/tags/windows");if(!r.ok)throw 0;const d=await r.json();
+  const m=(d.name||"").match(/\((\d+\.\d+\.\d+)\)/),latest=m&&m[1];const newer=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++){if(x[i]!=y[i])return x[i]>y[i]}return false};
+  if(latest&&newer(latest,cur)){updInfo={v:latest,url:(d.assets||[]).find(a=>/\.exe$/i.test(a.name))?.browser_download_url||d.html_url};deskSide();if(manualRun)toast("Yeni sürüm var: "+latest)}
+  else if(manualRun)toast("Tide güncel ("+cur+")");
+ }catch(e){if(manualRun)toast("Güncelleme kontrol edilemedi")}
+}
+let updInfo=null;
+// mini player window
+let miniPrev=null;
+async function miniMode(on){
+ if(!TA)return;const W=TA.window.getCurrentWindow(),D=TA.dpi;
+ try{
+  if(on){if(document.documentElement.classList.contains("minimode"))return;const sf=await W.scaleFactor(),sz=await W.innerSize();miniPrev={w:sz.width/sf,h:sz.height/sf};
+   openNP(false);document.documentElement.classList.add("minimode");deskBar();
+   await W.setMinSize(new D.LogicalSize(300,100));await W.setDecorations(false);await W.setSize(new D.LogicalSize(380,112));await W.setAlwaysOnTop(true);await W.setResizable(false);
+  }else{document.documentElement.classList.remove("minimode");
+   await W.setAlwaysOnTop(false);await W.setResizable(true);await W.setDecorations(true);await W.setMinSize(new D.LogicalSize(380,600));await W.setSize(new D.LogicalSize(miniPrev?.w||1200,miniPrev?.h||780));wideCheck();deskBar()}
+ }catch(e){dbg("mini: "+e);toast("Mini oynatıcı açılamadı")}
+}
 /* ---------- volume (works where the system lets a web page change it: Windows, not iPhone) ---------- */
 let vol=ls.get("vol",1),muted=ls.get("muted",false);
 const VOLI={m:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -1996,13 +2230,17 @@ function deskSide(){
   <button data-sg="search" class="${tab=="search"?"on":""}">${SIDEI.search}Ara</button>
   <h5>Playlistler</h5><div class="pls">${pls.map(p=>`<button data-spl="${esc(p.id)}" class="${vw==JSON.stringify({t:"pl",id:p.id})?"on":""}">${SIDEI.pl}<span>${esc(p.name)}</span></button>`).join("")}
   <button data-snew>${SIDEI.add}<span>Yeni playlist</span></button></div>
-  <div class="sp"></div><button data-sadd>${SIDEI.add}Müzik ekle</button><button data-sset>${SIDEI.set}Ayarlar</button>`;
+  <div class="sp"></div>${updInfo?`<button class="updbar" data-supd>Yeni sürüm ${esc(updInfo.v)} · İndir</button>`:""}<button data-sadd>${SIDEI.add}Müzik ekle</button><button data-sset>${SIDEI.set}Ayarlar</button>`;
 }
 $("side").addEventListener("click",e=>{const g=e.target.closest("[data-sg]");if(g){openNP(false);return go(g.dataset.sg)}
  const p=e.target.closest("[data-spl]");if(p){openNP(false);return openColl({t:"pl",id:p.dataset.spl})}
+ if(e.target.closest("[data-supd]")){try{TA.opener.openUrl(updInfo.url)}catch(err){}return}
  if(e.target.closest("[data-snew]"))return newPlaylist();if(e.target.closest("[data-sadd]"))return pick();if(e.target.closest("[data-sset]"))return settings()});
 let pbSeeking=false;
 function deskBar(){
+ const mini=document.documentElement.classList.contains("minimode");
+ if(mini){const t=byId[cur],al=t&&albOf(t.ak);if(t){const mk=t.ak+(covers[t.ak]?.url||"");if($("mmArt").dataset.k!=mk){$("mmArt").dataset.k=mk;$("mmArt").innerHTML=art(al)}$("mmT").textContent=t.title;$("mmA").textContent=t.artist}
+  $("mmPlay").innerHTML=au.paused?ICON.play:ICON.pause;if(!$("mmPrev").innerHTML){$("mmPrev").innerHTML=$("npPrev").innerHTML;$("mmNext").innerHTML=$("npNext").innerHTML}deskTime();return}
  if(!document.documentElement.classList.contains("wide"))return;
  const t=byId[cur],al=t&&albOf(t.ak);
  if(t){const mk=t.ak+(covers[t.ak]?.url||"");if($("pbArt").dataset.k!=mk){$("pbArt").dataset.k=mk;$("pbArt").innerHTML=art(al)}$("pbT").textContent=t.title;$("pbA").textContent=t.artist}
@@ -2012,9 +2250,10 @@ function deskBar(){
  $("pbLyr").classList.toggle("on",np&&npMode=="lyr");$("pbQ").classList.toggle("on",np&&npMode=="q");$("pbEq").classList.toggle("on",!!eq.on);
  deskTime();
 }
-function deskTime(){if(pbSeeking||!document.documentElement.classList.contains("wide"))return;const d=au.duration||byId[cur]?.dur||0,c=au.getAttribute("src")?au.currentTime:resumeAt,p=d?c/d:0;
+function deskTime(){if(document.documentElement.classList.contains("minimode")){const d=au.duration||0;$("mmBar").style.width=(d?au.currentTime/d*100:0)+"%";return}if(pbSeeking||!document.documentElement.classList.contains("wide"))return;const d=au.duration||byId[cur]?.dur||0,c=au.getAttribute("src")?au.currentTime:resumeAt,p=d?c/d:0;
  $("pbSeek").value=Math.round(p*1000);$("pbSeek").style.setProperty("--p",p*100+"%");$("pbCur").textContent=fmt(c);$("pbDur").textContent=fmt(d)}
-$("pbL").onclick=()=>{if(cur)openNP(!np)};$("pbPlay").onclick=()=>toggle();$("pbPrev").onclick=()=>prev();$("pbNext").onclick=()=>next();
+$("pbL").onclick=()=>{if(cur)openNP(!np)};$("pbMini").onclick=()=>miniMode(true);$("mmEx").onclick=()=>miniMode(false);
+$("mmPlay").onclick=()=>toggle();$("mmPrev").onclick=()=>prev(true);$("mmNext").onclick=()=>next();$("pbPlay").onclick=()=>toggle();$("pbPrev").onclick=()=>prev();$("pbNext").onclick=()=>next();
 $("pbShuf").onclick=()=>$("npShuf").click();$("pbRep").onclick=()=>$("npRep").click();$("pbEq").onclick=()=>eqPanel();
 const pbMode=m=>{if(!cur)return;if(np&&npMode==m){npMode="art";openNP(false)}else{npMode=m;if(!np)openNP(true)}renderPlayer()};
 $("pbLyr").onclick=()=>pbMode("lyr");$("pbQ").onclick=()=>pbMode("q");
@@ -2040,7 +2279,7 @@ document.addEventListener("keydown",e=>{
  else if(e.key=="ArrowUp"){e.preventDefault();setVol(vol+.05);toast("Ses %"+Math.round(vol*100))}
  else if(e.key=="ArrowDown"){e.preventDefault();setVol(vol-.05);toast("Ses %"+Math.round(vol*100))}
  else if(e.key.toLowerCase()=="m"){muted=!muted;applyVol(true);toast(muted?"Ses kapalı":"Ses açık")}
- else if(e.key=="Escape"){if($("dlg").classList.contains("open"))closeDlg();else if(np)openNP(false)}
+ else if(e.key=="Escape"){if(document.documentElement.classList.contains("minimode"))miniMode(false);else if($("dlg").classList.contains("open"))closeDlg();else if(np)openNP(false)}
 });
 $("hAdd").onclick=pick;
 let swallow=null;const swallowOn=el=>{swallow=el;setTimeout(()=>{if(swallow==el)swallow=null},700)};
@@ -2135,11 +2374,11 @@ function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(
  for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<h;j++){const a=i+j,b=a+h,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
 let anBusy=null;
 async function analyze(t){
- if(!cfg.analyze||!t||!t.blob||(t.wave&&t.rms!=null)||anBusy||document.hidden)return false;
+ if(!cfg.analyze||!t||(!t.blob&&!t.path)||(t.wave&&t.rms!=null)||anBusy||document.hidden)return false;
  anBusy=t.id;if(npMode=="viz")kickViz();
  try{
   const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)return false;
-  const buf=await t.blob.arrayBuffer();let ab;
+  const buf=t.path?await (await fetch(TA.core.convertFileSrc(t.path))).arrayBuffer():await t.blob.arrayBuffer();let ab;
   try{ab=await new OAC(1,1,22050).decodeAudioData(buf.slice(0))}catch(e){ab=await new OAC(1,1,44100).decodeAudioData(buf)}
   const sr=ab.sampleRate,ch=ab.numberOfChannels,N=ab.length,mono=new Float32Array(N);
   for(let c=0;c<ch;c++){const d=ab.getChannelData(c);for(let i=0;i<N;i++)mono[i]+=d[i]/ch}
@@ -2325,6 +2564,7 @@ if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElemen
  dbg("iOS "+(iosVer()||"?")+(standalone()?" · ana ekran":" · tarayıcı")+" · açılış · ses oturumu: "+((navigator.audioSession&&navigator.audioSession.type)||"yok")+(cur?" · bekleyen: "+(byId[cur].title||"").slice(0,24):""));
  applyCfg();
  tab="";go(cfg.start=="home"?"home":"feed",true);
+ if(TA){setTimeout(()=>{syncFolders();watchFolders()},1200);setTimeout(()=>checkUpdate(false),6000)}
  setTimeout(()=>migrateFiles().then(checkFiles).then(migrateCovers).then(cropOldCovers).then(checkCovers).then(()=>{bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}),2500);
 })();
 }
