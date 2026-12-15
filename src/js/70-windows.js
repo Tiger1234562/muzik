@@ -71,6 +71,9 @@ async function discordImage(t){const c=covers[t.ak];if(c&&c.remote)return c.remo
  return dArt[t.ak]||ICONURL}
 const ICONURL="https://tiger1234562.github.io/muzik/icon-512.png";
 let presKey="";
+// what Discord said last time (shown under the setting)
+async function dcState(){if(!/^\d{15,22}$/.test(cfg.discordId||""))return "Application ID gir (15–22 rakam)";if(!byId[cur])return "bir şarkı çal";
+ try{return await TA.core.invoke("discord_status")||"bağlanıyor…"}catch(e){return "bu özellik için Tide'ı güncelle"}}
 async function presence(force){
  if(!TA)return;const t=byId[cur];
  if(!cfg.discord||!/^\d{15,22}$/.test(cfg.discordId||"")||!t){if(presKey!=="off"){presKey="off";TA.core.invoke("set_presence",{presence:null}).catch(()=>{})}return}

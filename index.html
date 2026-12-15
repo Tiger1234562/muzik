@@ -2268,7 +2268,7 @@ function settings(){
   ${sw("tray","Kapatınca tepside çalmaya devam et","Pencereyi kapatınca müzik durmaz, Tide saatin yanındaki tepside kalır. Çıkmak için tepsi ikonuna sağ tıkla → Çıkış.")}
   ${sw("discord","Discord'da dinliyor göster","Discord profilinde çalan şarkı, sanatçı ve kalan süre görünür.")}
   ${cfg.discord?`<label>Discord Application ID</label><input class="cssed" style="min-height:0;height:40px" id="dcId" placeholder="örn. 1234567890123456789" value="${esc(cfg.discordId||"")}">
-  <p class="hint" style="margin-top:4px">discord.com/developers/applications → New Application → adını "Tide" koy → Application ID'yi kopyala ve buraya yapıştır. Profilinde "Listening to Tide" yazar.</p>`:""}
+  <p class="hint" style="margin-top:4px">discord.com/developers/applications → New Application → adını "Tide" koy → Application ID'yi kopyala ve buraya yapıştır. Profilinde "Listening to Tide" yazar. Discord'da Ayarlar → Etkinlik Gizliliği → "Algılanan etkinlikleri paylaş" açık olmalı.</p><p class="hint" id="dcSt" style="margin-top:2px;font-weight:700"></p>`:""}
   <div class="row2"><button class="glass" data-upd>Güncellemeleri kontrol et</button></div>`:""}
   <h4>Özel CSS ve tema</h4><p class="hint" style="margin-top:0">Kendi CSS'ini yaz (Vencord temaları gibi). Örnek: <code>.np{--ink:#ffe}</code></p>
   <textarea class="cssed" id="cssIn" spellcheck="false" placeholder="/* CSS buraya */">${esc(cfg.css||"")}</textarea>
@@ -2278,13 +2278,14 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 33 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 34 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
-  const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
+  let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};
+  if(TA){dc=async()=>{if(!box.isConnected)return clearInterval(dcT);const el=box.querySelector("#dcSt");if(el)el.textContent="Durum: "+await dcState()};const dcT=setInterval(dc,1500);dc()}
   box.addEventListener("input",e=>{if(e.target.id=="colIn"){cfg.color=e.target.value;applyCfg()}
    const rg=e.target.dataset.rg;if(rg){cfg[rg]=+e.target.value;const mx=+e.target.max;e.target.style.setProperty("--p",cfg[rg]/mx*100+"%");e.target.nextElementSibling.textContent=(rg=="bgDim"?"%":"")+cfg[rg];applyLook();saveCfg()}
-   if(e.target.id=="dcId"){cfg.discordId=e.target.value.trim();saveCfg();presence(true)}});
+   if(e.target.id=="dcId"){cfg.discordId=e.target.value.replace(/\D/g,"");saveCfg();presence(true)}});
   box.addEventListener("change",e=>{if(e.target.id=="colIn"){cfg.color=e.target.value;applyCfg();return redo()}const k=e.target.dataset.cb;if(!k)return;cfg[k]=e.target.checked;applyCfg();if(k=="discord"){presence(true);redo()}});
   box.addEventListener("click",e=>{
    const c=e.target.closest("[data-ch]");if(c){const k=c.dataset.ch,v=c.dataset.v;const was=cfg[k];cfg[k]=typeof CFG0[k]=="number"?+v:v;applyCfg();if(k=="engine"&&was!=cfg[k])toast("Yeni ses motoru uygulamayı yeniden açınca devreye girer");return redo()}
@@ -2411,6 +2412,9 @@ async function discordImage(t){const c=covers[t.ak];if(c&&c.remote)return c.remo
  return dArt[t.ak]||ICONURL}
 const ICONURL="https://tiger1234562.github.io/muzik/icon-512.png";
 let presKey="";
+// what Discord said last time (shown under the setting)
+async function dcState(){if(!/^\d{15,22}$/.test(cfg.discordId||""))return "Application ID gir (15–22 rakam)";if(!byId[cur])return "bir şarkı çal";
+ try{return await TA.core.invoke("discord_status")||"bağlanıyor…"}catch(e){return "bu özellik için Tide'ı güncelle"}}
 async function presence(force){
  if(!TA)return;const t=byId[cur];
  if(!cfg.discord||!/^\d{15,22}$/.test(cfg.discordId||"")||!t){if(presKey!=="off"){presKey="off";TA.core.invoke("set_presence",{presence:null}).catch(()=>{})}return}

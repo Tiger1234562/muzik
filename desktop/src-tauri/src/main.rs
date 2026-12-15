@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -312,53 +312,120 @@ struct Presence {
     playing: bool,
 }
 
-struct Discord(Mutex<Option<mpsc::Sender<Option<Presence>>>>);
+struct Discord(Mutex<Option<mpsc::Sender<Option<Presence>>>>, Arc<Mutex<String>>);
 
-fn discord_thread(rx: mpsc::Receiver<Option<Presence>>) {
-    use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
-    let mut client: Option<(String, DiscordIpcClient)> = None;
-    while let Ok(msg) = rx.recv() {
-        // only the latest update matters
-        let mut msg = msg;
-        while let Ok(m) = rx.try_recv() {
-            msg = m;
+// Discord rejects strings shorter than 2 or longer than 128 characters (and then shows nothing at all)
+fn dstr(s: &str, fallback: &str) -> String {
+    let t = s.trim();
+    let t = if t.is_empty() { fallback } else { t }; // a 1-letter title is padded, an empty one replaced
+    let mut o: String = t.chars().take(128).collect();
+    while o.chars().count() < 2 {
+        o.push(' ');
+    }
+    o
+}
+
+// Discord answers every command; an answer with "evt":"ERROR" says why the status was not shown
+fn discord_reply(c: &mut discord_rich_presence::DiscordIpcClient) -> Result<(), String> {
+    use discord_rich_presence::DiscordIpc;
+    match c.recv() {
+        Ok((_, v)) => {
+            if v.get("evt").and_then(|e| e.as_str()) == Some("ERROR") {
+                let m = v.pointer("/data/message").and_then(|m| m.as_str()).unwrap_or("bilinmeyen hata");
+                Err(format!("Discord reddetti: {m}"))
+            } else {
+                Ok(())
+            }
         }
-        let Some(p) = msg else {
+        Err(_) => Err("Discord bağlantıyı kapattı (Application ID yanlış olabilir)".into()),
+    }
+}
+
+fn discord_thread(rx: mpsc::Receiver<Option<Presence>>, status: Arc<Mutex<String>>) {
+    use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
+    let set = |m: &str| {
+        if let Ok(mut g) = status.lock() {
+            *g = m.to_string();
+        }
+    };
+    let mut client: Option<(String, DiscordIpcClient)> = None;
+    let mut last: Option<Presence> = None;
+    loop {
+        // a new update, or every 15 s a retry when Discord was not reachable (e.g. started after Tide)
+        match rx.recv_timeout(Duration::from_secs(15)) {
+            Ok(mut msg) => {
+                while let Ok(m) = rx.try_recv() {
+                    msg = m; // only the latest update matters
+                }
+                last = msg;
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                if client.is_some() || !last.as_ref().map(|p| p.playing).unwrap_or(false) {
+                    continue;
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+        let Some(p) = last.as_ref() else {
             if let Some((_, c)) = client.as_mut() {
                 let _ = c.clear_activity();
+                let _ = discord_reply(c);
             }
+            set("kapalı");
             continue;
         };
         if client.as_ref().map(|(id, _)| id != &p.client_id).unwrap_or(true) {
             if let Some((_, mut c)) = client.take() {
                 let _ = c.close();
             }
-            if let Ok(mut c) = DiscordIpcClient::new(&p.client_id) {
-                if c.connect().is_ok() {
-                    client = Some((p.client_id.clone(), c));
+            match DiscordIpcClient::new(&p.client_id) {
+                Ok(mut c) => {
+                    if c.connect().is_ok() {
+                        client = Some((p.client_id.clone(), c));
+                    } else {
+                        set("Discord bulunamadı: Discord masaüstü uygulaması açık mı?");
+                    }
                 }
+                Err(_) => set("Application ID geçersiz"),
             }
         }
         let Some((_, c)) = client.as_mut() else { continue };
-        if !p.playing {
+        let res = if !p.playing {
             if c.clear_activity().is_err() {
-                client = None;
+                Err("bağlantı koptu".to_string())
+            } else {
+                discord_reply(c)
             }
-            continue;
-        }
-        let details = if p.title.chars().count() < 2 { format!("{}  ", p.title) } else { p.title.clone() };
-        let state = format!("{}", if p.artist.is_empty() { "Tide" } else { &p.artist });
-        let assets = activity::Assets::new().large_image(&p.image).large_text(&p.album);
-        let mut act = activity::Activity::new()
-            .activity_type(activity::ActivityType::Listening)
-            .details(&details)
-            .state(&state)
-            .assets(assets);
-        if p.start > 0 && p.end > p.start {
-            act = act.timestamps(activity::Timestamps::new().start(p.start).end(p.end));
-        }
-        if c.set_activity(act).is_err() {
-            client = None; // Discord closed: reconnect on the next update
+        } else {
+            let details = dstr(&p.title, "Bilinmeyen şarkı");
+            let state = dstr(&p.artist, "Tide");
+            let large = dstr(&p.album, &details);
+            let mut assets = activity::Assets::new().large_text(&large);
+            if p.image.starts_with("https://") && p.image.len() <= 256 {
+                assets = assets.large_image(&p.image);
+            }
+            let mut act = activity::Activity::new()
+                .activity_type(activity::ActivityType::Listening)
+                .details(&details)
+                .state(&state)
+                .assets(assets);
+            if p.start > 0 && p.end > p.start {
+                act = act.timestamps(activity::Timestamps::new().start(p.start).end(p.end));
+            }
+            if c.set_activity(act).is_err() {
+                Err("bağlantı koptu".to_string())
+            } else {
+                discord_reply(c)
+            }
+        };
+        match res {
+            Ok(()) => set(if p.playing { "bağlı · profilinde görünüyor" } else { "bağlı · duraklatıldı" }),
+            Err(e) => {
+                set(&e);
+                if let Some((_, mut c)) = client.take() {
+                    let _ = c.close(); // reconnect on the next update or retry
+                }
+            }
         }
     }
 }
@@ -371,12 +438,18 @@ fn set_presence(state: State<Discord>, presence: Option<Presence>) {
     };
     if g.is_none() {
         let (tx, rx) = mpsc::channel();
-        std::thread::spawn(move || discord_thread(rx));
+        let st = state.1.clone();
+        std::thread::spawn(move || discord_thread(rx, st));
         *g = Some(tx);
     }
     if let Some(tx) = g.as_ref() {
         let _ = tx.send(presence);
     }
+}
+
+#[tauri::command]
+fn discord_status(state: State<Discord>) -> String {
+    state.1.lock().map(|g| g.clone()).unwrap_or_default()
 }
 
 // ---------------------------------------------------------------- native audio engine
@@ -619,7 +692,7 @@ fn main() {
         .manage(Watcher(Mutex::new(None)))
         .manage(CloseToTray(AtomicBool::new(true)))
         .manage(Media(Mutex::new(None)))
-        .manage(Discord(Mutex::new(None)))
+        .manage(Discord(Mutex::new(None), Arc::new(Mutex::new(String::new()))))
         .invoke_handler(tauri::generate_handler![
             scan_folder,
             read_tags,
@@ -629,6 +702,7 @@ fn main() {
             quit_app,
             set_media,
             set_presence,
+            discord_status,
             player_load,
             player_load_bytes,
             player_preload,
@@ -696,4 +770,91 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("Tide başlatılamadı");
+}
+
+#[cfg(all(test, unix))]
+mod discord_tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::os::unix::net::UnixListener;
+
+    fn read_msg(s: &mut std::os::unix::net::UnixStream) -> Option<serde_json::Value> {
+        let mut h = [0u8; 8];
+        s.read_exact(&mut h).ok()?;
+        let n = u32::from_le_bytes([h[4], h[5], h[6], h[7]]) as usize;
+        let mut b = vec![0u8; n];
+        s.read_exact(&mut b).ok()?;
+        serde_json::from_slice(&b).ok()
+    }
+    fn write_msg(s: &mut std::os::unix::net::UnixStream, v: serde_json::Value) {
+        let b = v.to_string();
+        let mut h = 1u32.to_le_bytes().to_vec();
+        h.extend((b.len() as u32).to_le_bytes());
+        let _ = s.write_all(&h);
+        let _ = s.write_all(b.as_bytes());
+    }
+    fn wait(st: &Arc<Mutex<String>>, want: &str) -> String {
+        for _ in 0..100 {
+            let s = st.lock().unwrap().clone();
+            if s.contains(want) {
+                return s;
+            }
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        st.lock().unwrap().clone()
+    }
+
+    #[test]
+    fn presence_status_and_limits() {
+        let dir = std::env::temp_dir().join(format!("tide-dc-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::env::set_var("XDG_RUNTIME_DIR", &dir);
+        let st = Arc::new(Mutex::new(String::new()));
+        let (tx, rx) = mpsc::channel();
+        let s2 = st.clone();
+        std::thread::spawn(move || discord_thread(rx, s2));
+        let p = |album: &str| Presence { client_id: "123456789012345678".into(), title: "A".into(), artist: "".into(), album: album.into(), image: "https://x.y/c.png".into(), start: 100, end: 300, playing: true };
+        // Discord not running
+        tx.send(Some(p(""))).unwrap();
+        assert!(wait(&st, "bulunamadı").contains("bulunamadı"));
+        // fake Discord: accepts the handshake, records activities, rejects when told to
+        let sock = dir.join("discord-ipc-0");
+        let _ = std::fs::remove_file(&sock);
+        let l = UnixListener::bind(&sock).unwrap();
+        let seen = Arc::new(Mutex::new(Vec::<serde_json::Value>::new()));
+        let seen2 = seen.clone();
+        std::thread::spawn(move || {
+            for c in l.incoming() {
+                let mut c = c.unwrap();
+                let seen = seen2.clone();
+                std::thread::spawn(move || {
+                    read_msg(&mut c);
+                    write_msg(&mut c, serde_json::json!({"cmd":"DISPATCH","evt":"READY"}));
+                    while let Some(m) = read_msg(&mut c) {
+                        let bad = m.pointer("/args/activity/details").and_then(|d| d.as_str()) == Some("reject me");
+                        seen.lock().unwrap().push(m);
+                        write_msg(&mut c, if bad { serde_json::json!({"evt":"ERROR","data":{"message":"child \"details\" fails"}}) } else { serde_json::json!({"evt":null}) });
+                    }
+                });
+            }
+        });
+        tx.send(Some(p(""))).unwrap();
+        assert!(wait(&st, "görünüyor").contains("görünüyor"), "{}", st.lock().unwrap());
+        let a = seen.lock().unwrap().last().unwrap()["args"]["activity"].clone();
+        assert_eq!(a["details"], "A ");
+        assert_eq!(a["state"], "Tide");
+        assert!(a["assets"]["large_text"].as_str().unwrap().chars().count() >= 2);
+        assert_eq!(a["type"], 2);
+        let mut bad = p("Album");
+        bad.title = "reject me".into();
+        tx.send(Some(bad)).unwrap();
+        assert!(wait(&st, "reddetti").contains("reddetti"));
+        // reconnects after the error
+        tx.send(Some(p("Album"))).unwrap();
+        assert!(wait(&st, "görünüyor").contains("görünüyor"));
+        let mut paused = p("Album");
+        paused.playing = false;
+        tx.send(Some(paused)).unwrap();
+        assert!(wait(&st, "duraklatıldı").contains("duraklatıldı"));
+    }
 }
