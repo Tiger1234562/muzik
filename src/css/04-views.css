@@ -250,6 +250,7 @@ html.dropping body::after{content:"Şarkıları buraya bırak";position:fixed;in
 .dlgc .row2 button{flex:1;height:46px;border-radius:99px;font-weight:800}
 .app.home #homeView,.app.search #searchView{display:block}
 .vh{display:flex;align-items:center;gap:10px;margin:8px 4px 4px}
+#fTitle{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vt{font-size:38px;font-weight:800;line-height:1.05;margin:0;letter-spacing:-.02em;flex:1;overflow-wrap:anywhere}
 .vs{color:var(--soft);font-size:14px;font-weight:600;margin:4px 4px 16px}
 .seg{display:flex;padding:4px;border-radius:99px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none;max-width:100%}

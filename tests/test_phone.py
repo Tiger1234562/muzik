@@ -190,3 +190,23 @@ def test_monkey(phone, seed):
         phone.page.wait_for_timeout(rnd.choice([50, 120, 300]))
         assert not phone.errors, (i, phone.errors)
         assert phone.js("return T.qOk()"), (i, phone.state())
+
+
+def test_custom_home_title(phone):
+    phone.add("a.mp3")
+    phone.page.tap("#tFeed")
+    phone.page.tap("#fTitle")
+    phone.page.fill("#f_g", "Selam Tiger")
+    phone.page.tap("#frm .ok")
+    phone.page.wait_for_timeout(300)
+    assert phone.page.text_content("#fTitle") == "Selam Tiger"
+    phone.page.reload()
+    phone.page.wait_for_function("window.__T&&window.__T.tracks.length==1")
+    phone.page.tap("#tFeed")
+    assert phone.page.text_content("#fTitle") == "Selam Tiger", "kept after reload"
+    phone.page.tap("#fTitle")
+    phone.page.fill("#f_g", "")
+    phone.page.tap("#frm .ok")
+    phone.page.wait_for_timeout(300)
+    assert phone.page.text_content("#fTitle") in ("İyi geceler", "Günaydın", "İyi günler", "İyi akşamlar")
+    phone.check_ok()

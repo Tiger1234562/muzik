@@ -367,6 +367,7 @@ html.dropping body::after{content:"Şarkıları buraya bırak";position:fixed;in
 .dlgc .row2 button{flex:1;height:46px;border-radius:99px;font-weight:800}
 .app.home #homeView,.app.search #searchView{display:block}
 .vh{display:flex;align-items:center;gap:10px;margin:8px 4px 4px}
+#fTitle{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vt{font-size:38px;font-weight:800;line-height:1.05;margin:0;letter-spacing:-.02em;flex:1;overflow-wrap:anywhere}
 .vs{color:var(--soft);font-size:14px;font-weight:600;margin:4px 4px 16px}
 .seg{display:flex;padding:4px;border-radius:99px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none;max-width:100%}
@@ -1367,18 +1368,22 @@ function renderHome(){
 }
 const FEEDSEC=[["wrapped","Tide Wrapped"],["pins","Sabitlenenler"],["quick","Hızlı seçimler"],["mixes","Senin için mixler"],["recent","Son dinlenenler"],["newalb","Son eklenen albümler"],["pls","Playlistlerin"],["genres","Türler"]];
 function feedOrder(){const saved=(cfg.feed||[]).filter(([k])=>FEEDSEC.some(f=>f[0]==k));for(const[k]of FEEDSEC)if(!saved.some(x=>x[0]==k))saved.push([k,k!="genres"]);return saved}
+// own text instead of "Günaydın": tap the title (or "Başlık" in the home editor)
+function greetEdit(){form("Ana sayfa başlığı",[{k:"g",label:"Başlık",v:cfg.greet||"",ph:"Örn. Selam Tiger"}],v=>{cfg.greet=v.g.slice(0,40);saveCfg();renderFeed();toast(cfg.greet?"Başlık değişti":"Saate göre selamlama geri geldi")},"Boş bırakırsan saate göre selamlar (Günaydın, İyi akşamlar…).")}
+$("fTitle").addEventListener("click",greetEdit);
 function feedEdit(){
- const html=()=>`<h3>Ana sayfayı düzenle</h3><p class="hint" style="margin-top:0">Bölümleri aç/kapa, okla sırala.</p>${feedOrder().map(([k,on],i,a)=>`<div class="feedrow"><span>${esc(FEEDSEC.find(f=>f[0]==k)[1])}</span><button data-fu="${i}" ${i?"":"disabled style=\"opacity:.3\""} aria-label="Yukarı">↑</button><button data-fd="${i}" ${i<a.length-1?"":"disabled style=\"opacity:.3\""} aria-label="Aşağı">↓</button><label class="sw" style="margin:0"><input type="checkbox" data-fo="${i}" ${on?"checked":""}></label></div>`).join("")}<div class="dlgb"><button class="glass" data-freset>Varsayılan</button><button class="ok" data-close>Tamam</button></div>`;
+ const html=()=>`<h3>Ana sayfayı düzenle</h3><p class="hint" style="margin-top:0">Bölümleri aç/kapa, okla sırala.</p>${feedOrder().map(([k,on],i,a)=>`<div class="feedrow"><span>${esc(FEEDSEC.find(f=>f[0]==k)[1])}</span><button data-fu="${i}" ${i?"":"disabled style=\"opacity:.3\""} aria-label="Yukarı">↑</button><button data-fd="${i}" ${i<a.length-1?"":"disabled style=\"opacity:.3\""} aria-label="Aşağı">↓</button><label class="sw" style="margin:0"><input type="checkbox" data-fo="${i}" ${on?"checked":""}></label></div>`).join("")}<div class="dlgb"><button class="glass" data-freset>Varsayılan</button><button class="glass" data-fgreet>Başlık</button><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const apply=f=>{const o=feedOrder();f(o);cfg.feed=o;saveCfg();if(tab=="feed")renderFeed();box.innerHTML=html()};
   box.addEventListener("change",e=>{const i=e.target.dataset.fo;if(i!=null)apply(o=>{o[+i][1]=e.target.checked})});
   box.addEventListener("click",e=>{const u=e.target.closest("[data-fu]"),d=e.target.closest("[data-fd]");
    if(u)apply(o=>{const i=+u.dataset.fu;[o[i-1],o[i]]=[o[i],o[i-1]]});if(d)apply(o=>{const i=+d.dataset.fd;[o[i+1],o[i]]=[o[i],o[i+1]]});
+   if(e.target.closest("[data-fgreet]")){closeDlg();setTimeout(greetEdit,250);return}
    if(e.target.closest("[data-freset]"))apply(o=>{o.splice(0,o.length,...FEEDSEC.map(([k])=>[k,k!="genres"]))})});
  });
 }
 function renderFeed(){
- const h=new Date().getHours();$("fTitle").textContent=h<5?"İyi geceler":h<12?"Günaydın":h<18?"İyi günler":"İyi akşamlar";
+ const h=new Date().getHours(),g=(cfg.greet||"").trim();$("fTitle").textContent=g||(h<5?"İyi geceler":h<12?"Günaydın":h<18?"İyi günler":"İyi akşamlar");
  if(!tracks.length){$("fSub").textContent="Hadi başlayalım";$("fBody").innerHTML=`<div class="empty glass">${ICON.note}<h3>Henüz müzik yok</h3><p>MP3, M4A veya FLAC dosyalarını ekle. Ana sayfa dinledikçe sana göre dolacak.</p><button class="bigadd" data-add>${ICON.add}Müzik ekle</button></div>`;return}
  $("fSub").textContent=`${tracks.length} şarkı · ${albums.length} albüm`;
  const recentIds=[...new Set(hist.slice().reverse().map(x=>x[0]))].filter(i=>byId[i]),day=new Date().toDateString();
@@ -2273,7 +2278,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 32 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 33 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y};
