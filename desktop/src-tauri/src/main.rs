@@ -399,8 +399,12 @@ fn discord_thread(rx: mpsc::Receiver<Option<Presence>>, status: Arc<Mutex<String
         } else {
             let details = dstr(&p.title, "Bilinmeyen şarkı");
             let state = dstr(&p.artist, "Tide");
-            let large = dstr(&p.album, &details);
-            let mut assets = activity::Assets::new().large_text(&large);
+            // no album (or the same as the title): leave the line out instead of repeating the title
+            let large = dstr(&p.album, "");
+            let mut assets = activity::Assets::new();
+            if !p.album.trim().is_empty() {
+                assets = assets.large_text(&large);
+            }
             if p.image.starts_with("https://") && p.image.len() <= 256 {
                 assets = assets.large_image(&p.image);
             }
@@ -843,7 +847,7 @@ mod discord_tests {
         let a = seen.lock().unwrap().last().unwrap()["args"]["activity"].clone();
         assert_eq!(a["details"], "A ");
         assert_eq!(a["state"], "Tide");
-        assert!(a["assets"]["large_text"].as_str().unwrap().chars().count() >= 2);
+        assert!(a["assets"].get("large_text").is_none(), "no album → no repeated line");
         assert_eq!(a["type"], 2);
         let mut bad = p("Album");
         bad.title = "reject me".into();
@@ -852,6 +856,7 @@ mod discord_tests {
         // reconnects after the error
         tx.send(Some(p("Album"))).unwrap();
         assert!(wait(&st, "görünüyor").contains("görünüyor"));
+        assert_eq!(seen.lock().unwrap().last().unwrap()["args"]["activity"]["assets"]["large_text"], "Album");
         let mut paused = p("Album");
         paused.playing = false;
         tx.send(Some(paused)).unwrap();

@@ -2278,7 +2278,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 34 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 35 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};
@@ -2405,11 +2405,23 @@ let medT=0,medKey="";
 function nativeMedia(){if(!TA)return;clearTimeout(medT);medT=setTimeout(async()=>{const t=byId[cur];if(!t)return;
   const cover=await thumbB64(t.ak),info={title:t.title||"",artist:t.artist||"",album:t.album||"",duration:au.duration||t.dur||0,position:au.currentTime||0,playing:!au.paused,cover,path:cover?null:(t.path||null)};
   try{await TA.core.invoke("set_media",{info})}catch(e){}presence()},250)}
-const dArt=ls.get("dart",{});
+// Discord shows "Artist - Title" files better split up, and no album line that repeats the title
+function presText(t){let title=(t.title||"").trim(),artist=(t.artist||"").trim();const low=x=>x.toLowerCase();
+ const m=title.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+ if(m&&(!artist||artist==UNK||low(m[1]).includes(low(artist))||low(artist).includes(low(m[1])))){artist=m[1].trim();title=m[2].trim()}
+ let album=(t.album||"").trim();if(!album||[low(t.title||""),low(title)].includes(low(album))||/^unknown album$|^bilinmeyen/i.test(album))album="";
+ return{title,artist:artist==UNK?"":artist,album}}
+// Discord needs a web address for the cover: look the song up on iTunes (song first, then album). Cached per album.
+const dArt=ls.get("dart2",{});
 async function discordImage(t){const c=covers[t.ak];if(c&&c.remote)return c.remote;if(dArt[t.ak]!==undefined)return dArt[t.ak]||ICONURL;
- try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:((albOf(t.ak)?.artist||t.artist)+" "+t.album).trim(),media:"music",entity:"album",limit:"1"})}`);
-  const u=d&&d.results&&d.results[0]&&d.results[0].artworkUrl100;dArt[t.ak]=u?u.replace("100x100bb","512x512bb"):"";ls.set("dart",dArt)}catch(e){dArt[t.ak]=""}
- return dArt[t.ak]||ICONURL}
+ const p=presText(t),big=u=>u.replace(/\/\d+x\d+bb\./,"/512x512bb."),low=x=>(x||"").toLowerCase().replace(/[^a-z0-9ğüşöçıİ]+/gi,"");
+ let url="";
+ try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(p.artist+" "+p.title).trim(),media:"music",entity:"song",limit:"5"})}`);
+  const rs=(d&&d.results)||[],hit=rs.find(r=>p.artist&&(low(r.artistName).includes(low(p.artist).slice(0,6))||low(p.artist).includes(low(r.artistName).slice(0,6))))||(p.artist?null:rs[0]);
+  if(hit&&hit.artworkUrl100)url=big(hit.artworkUrl100)}catch(e){}
+ if(!url&&p.album)try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(p.artist+" "+p.album).trim(),media:"music",entity:"album",limit:"1"})}`);
+  const u=d&&d.results&&d.results[0]&&d.results[0].artworkUrl100;if(u)url=big(u)}catch(e){}
+ dArt[t.ak]=url;ls.set("dart2",dArt);return url||ICONURL}
 const ICONURL="https://tiger1234562.github.io/muzik/icon-512.png";
 let presKey="";
 // what Discord said last time (shown under the setting)
@@ -2421,7 +2433,7 @@ async function presence(force){
  const now=Date.now(),start=Math.round((now-(au.currentTime||0)*1000)/1000),dur=au.duration||t.dur||0,playing=!au.paused;
  const key=[t.id,playing,Math.round(start/5)].join("|");if(key==presKey&&!force)return;presKey=key;
  const image=await discordImage(t);
- TA.core.invoke("set_presence",{presence:{client_id:cfg.discordId,title:t.title||"",artist:t.artist||"",album:t.album||"",image,start,end:dur?start+Math.round(dur):0,playing}}).catch(()=>{});
+ const pt=presText(t);TA.core.invoke("set_presence",{presence:{client_id:cfg.discordId,title:pt.title,artist:pt.artist,album:pt.album,image,start,end:dur?start+Math.round(dur):0,playing}}).catch(()=>{});
 }
 if(TA){
  ["play","pause","loadedmetadata","seeked"].forEach(ev=>au.addEventListener(ev,nativeMedia));
