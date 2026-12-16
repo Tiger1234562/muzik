@@ -72,7 +72,7 @@ function presText(t){let title=(t.title||"").trim(),artist=(t.artist||"").trim()
  return{title,artist:artist==UNK?"":artist,album}}
 // Discord needs a web address for the cover: look the song up on iTunes (song first, then album). Cached per album.
 const dArt=ls.get("dart2",{});
-async function discordImage(t){const c=covers[t.ak];if(c&&c.remote)return c.remote;if(dArt[t.ak]!==undefined)return dArt[t.ak]||ICONURL;
+async function discordImage(t){const c=covers[t.ak];if(c&&c.remote)return c.remote;if(dArt[t.ak]!==undefined)return dArt[t.ak]||(t.ak.startsWith("x:")?ICONURL:await fallbackImage());
  const p=presText(t),big=u=>u.replace(/\/\d+x\d+bb\./,"/512x512bb."),low=x=>(x||"").toLowerCase().replace(/[^a-z0-9ğüşöçıİ]+/gi,"");
  let url="";
  try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(p.artist+" "+p.title).trim(),media:"music",entity:"song",limit:"5"})}`);
@@ -80,7 +80,16 @@ async function discordImage(t){const c=covers[t.ak];if(c&&c.remote)return c.remo
   if(hit&&hit.artworkUrl100)url=big(hit.artworkUrl100)}catch(e){}
  if(!url&&p.album)try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(p.artist+" "+p.album).trim(),media:"music",entity:"album",limit:"1"})}`);
   const u=d&&d.results&&d.results[0]&&d.results[0].artworkUrl100;if(u)url=big(u)}catch(e){}
- dArt[t.ak]=url;ls.set("dart2",dArt);return url||ICONURL}
+ dArt[t.ak]=url;ls.set("dart2",dArt);return url||(t.ak.startsWith("x:")?ICONURL:await fallbackImage())}
+// chosen in settings: an album of the library whose cover stands in when a song has none on iTunes
+async function fallbackImage(){
+ if(cfg.dcFallback===undefined){const a=albums.find(a=>/persona\s*3\s*reload/i.test(a.title));cfg.dcFallback=a?a.k:"";saveCfg()}
+ const a=cfg.dcFallback&&albOf(cfg.dcFallback);if(!a)return ICONURL;const c=covers[a.k];if(c&&c.remote)return c.remote;
+ const key="fb:"+a.k;if(dArt[key]!==undefined)return dArt[key]||ICONURL;let url="";
+ try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(a.artist==UNK?"":a.artist)+" "+a.title,media:"music",entity:"album",limit:"1"})}`);
+  const u=d&&d.results&&d.results[0]&&d.results[0].artworkUrl100;if(u)url=u.replace(/\/\d+x\d+bb\./,"/512x512bb.")}catch(e){}
+ if(!url){const t=byId[a.ids[0]];if(t){const u=await discordImage({...t,ak:"x:"+t.ak});if(u!==ICONURL)url=u}}
+ dArt[key]=url;ls.set("dart2",dArt);return url||ICONURL}
 const ICONURL="https://tiger1234562.github.io/muzik/icon-512.png";
 let presKey="";
 // what Discord said last time (shown under the setting)

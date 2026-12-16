@@ -11,7 +11,7 @@ function tick(){if(!E.playing||!E.cur)return;E.t+=0.25;
  if(E.t>=E.d){const old=E.cur;if(E.next){E.cur=E.next;E.next=null;E.t=0;E.d=3;emit({k:'ended',id:old,prev:E.cur,t:0,d:0})}else{E.playing=false;emit({k:'ended',id:old,t:0,d:0})}return}
  emit({k:'pos',id:E.cur,t:E.t,d:E.d})}
 setInterval(tick,250);
-window.__TAURI__={core:{invoke:async(c,a,o)=>{const rec=[c,a instanceof Uint8Array?'<bytes>':JSON.stringify(a||{}).slice(0,140),o&&o.headers?JSON.stringify(o.headers):''];window.__calls.push(rec);
+window.__TAURI__={core:{invoke:async(c,a,o)=>{const rec=[c,a instanceof Uint8Array?'<bytes>':JSON.stringify(a||{}).slice(0,140),o&&o.headers?JSON.stringify(o.headers):''];window.__calls.push(rec);(window.__last=window.__last||{})[c]=a;
   if(c=='scan_folder')return window.__files.slice();
   if(c=='read_tags')return a.paths.map(p=>({...(TAGS[p.split('/').pop()]||{}),path:p,ok:true,disc:1,year:'2024',genre:'',lyrics:'',album_artist:''}));
   if(c=='read_cover')return new ArrayBuffer(0);

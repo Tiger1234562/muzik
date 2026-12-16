@@ -666,6 +666,10 @@ html.liquid.noblur .dock .glass{background:color-mix(in srgb,var(--d) 85%,#fff)}
  .app.hasmini{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
  .wsl{padding-top:70px}.wbig{font-size:60px!important}.wcv{width:38vh}
 }
+.dcfb{margin:6px 0 4px}.dcfb summary{cursor:pointer;font-size:14px;padding:8px 0;color:var(--ink2,inherit)}
+.dcfbl{display:flex;flex-direction:column;gap:4px;max-height:240px;overflow:auto;padding:2px}
+.dcfbl button{text-align:left;min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px}.dcfbl button small{opacity:.6}
+.dcfbl button.on{outline:2px solid var(--acc,#1d5bd8);font-weight:700}
 </style>
 <div class="sheetbg" id="sheetBg"></div>
 <div class="sheet glass" id="sheet" role="menu"></div>
@@ -2268,7 +2272,9 @@ function settings(){
   ${sw("tray","Kapatınca tepside çalmaya devam et","Pencereyi kapatınca müzik durmaz, Tide saatin yanındaki tepside kalır. Çıkmak için tepsi ikonuna sağ tıkla → Çıkış.")}
   ${sw("discord","Discord'da dinliyor göster","Discord profilinde çalan şarkı, sanatçı ve kalan süre görünür.")}
   ${cfg.discord?`<label>Discord Application ID</label><input class="cssed" style="min-height:0;height:40px" id="dcId" placeholder="örn. 1234567890123456789" value="${esc(cfg.discordId||"")}">
-  <p class="hint" style="margin-top:4px">discord.com/developers/applications → New Application → adını "Tide" koy → Application ID'yi kopyala ve buraya yapıştır. Profilinde "Listening to Tide" yazar. Discord'da Ayarlar → Etkinlik Gizliliği → "Algılanan etkinlikleri paylaş" açık olmalı.</p><p class="hint" id="dcSt" style="margin-top:2px;font-weight:700"></p>`:""}
+  <p class="hint" style="margin-top:4px">discord.com/developers/applications → New Application → istediğin adı ver (örn. player) → Application ID'yi kopyala ve buraya yapıştır. Profilinde "… dinliyor" kısmında bu ad yazar; adı sonradan Developer Portal'dan değiştirebilirsin. Discord'da Ayarlar → Etkinlik Gizliliği → "Algılanan etkinlikleri paylaş" açık olmalı.</p><p class="hint" id="dcSt" style="margin-top:2px;font-weight:700"></p>
+  <details class="dcfb"><summary>Kapak bulunamazsa: <b>${esc(cfg.dcFallback&&albOf(cfg.dcFallback)?albOf(cfg.dcFallback).title:"Tide logosu")}</b></summary>
+  <div class="dcfbl"><button class="glass${cfg.dcFallback?"":" on"}" data-dcfb="">Tide logosu</button>${[...albums].sort((a,b)=>a.title.localeCompare(b.title,"tr")).map(a=>`<button class="glass${cfg.dcFallback==a.k?" on":""}" data-dcfb="${esc(a.k)}">${esc(a.title)}<small> · ${esc(a.artist)}</small></button>`).join("")}</div></details>`:""}
   <div class="row2"><button class="glass" data-upd>Güncellemeleri kontrol et</button></div>`:""}
   <h4>Özel CSS ve tema</h4><p class="hint" style="margin-top:0">Kendi CSS'ini yaz (Vencord temaları gibi). Örnek: <code>.np{--ink:#ffe}</code></p>
   <textarea class="cssed" id="cssIn" spellcheck="false" placeholder="/* CSS buraya */">${esc(cfg.css||"")}</textarea>
@@ -2278,7 +2284,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 35 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 36 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};
@@ -2303,6 +2309,7 @@ function settings(){
    if(e.target.closest("[data-fscan]")){syncFolders(true);return}
    const fd=e.target.closest("[data-fdel]");if(fd){if(!fd.classList.contains("arm")){fd.classList.add("arm");fd.textContent="?";return toast("Bu klasörün şarkıları kütüphaneden çıkacak. Emin misen tekrar dokun")}removeFolder(+fd.dataset.fdel).then(redo);return}
    if(e.target.closest("[data-upd]"))return checkUpdate(true);
+   {const b=e.target.closest("[data-dcfb]");if(b){cfg.dcFallback=b.dataset.dcfb;saveCfg();redo();return presence(true)}}
    if(e.target.closest("[data-exp]"))return exportData();
    if(e.target.closest("[data-imp]"))return $("jsonFile").click();
    const r=e.target.closest("[data-reset]");if(r){if(!r.classList.contains("arm")){r.classList.add("arm");r.textContent="Emin misin? Tekrar dokun";return}cfg={...CFG0};applyCfg();redo()}
@@ -2413,7 +2420,7 @@ function presText(t){let title=(t.title||"").trim(),artist=(t.artist||"").trim()
  return{title,artist:artist==UNK?"":artist,album}}
 // Discord needs a web address for the cover: look the song up on iTunes (song first, then album). Cached per album.
 const dArt=ls.get("dart2",{});
-async function discordImage(t){const c=covers[t.ak];if(c&&c.remote)return c.remote;if(dArt[t.ak]!==undefined)return dArt[t.ak]||ICONURL;
+async function discordImage(t){const c=covers[t.ak];if(c&&c.remote)return c.remote;if(dArt[t.ak]!==undefined)return dArt[t.ak]||(t.ak.startsWith("x:")?ICONURL:await fallbackImage());
  const p=presText(t),big=u=>u.replace(/\/\d+x\d+bb\./,"/512x512bb."),low=x=>(x||"").toLowerCase().replace(/[^a-z0-9ğüşöçıİ]+/gi,"");
  let url="";
  try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(p.artist+" "+p.title).trim(),media:"music",entity:"song",limit:"5"})}`);
@@ -2421,7 +2428,16 @@ async function discordImage(t){const c=covers[t.ak];if(c&&c.remote)return c.remo
   if(hit&&hit.artworkUrl100)url=big(hit.artworkUrl100)}catch(e){}
  if(!url&&p.album)try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(p.artist+" "+p.album).trim(),media:"music",entity:"album",limit:"1"})}`);
   const u=d&&d.results&&d.results[0]&&d.results[0].artworkUrl100;if(u)url=big(u)}catch(e){}
- dArt[t.ak]=url;ls.set("dart2",dArt);return url||ICONURL}
+ dArt[t.ak]=url;ls.set("dart2",dArt);return url||(t.ak.startsWith("x:")?ICONURL:await fallbackImage())}
+// chosen in settings: an album of the library whose cover stands in when a song has none on iTunes
+async function fallbackImage(){
+ if(cfg.dcFallback===undefined){const a=albums.find(a=>/persona\s*3\s*reload/i.test(a.title));cfg.dcFallback=a?a.k:"";saveCfg()}
+ const a=cfg.dcFallback&&albOf(cfg.dcFallback);if(!a)return ICONURL;const c=covers[a.k];if(c&&c.remote)return c.remote;
+ const key="fb:"+a.k;if(dArt[key]!==undefined)return dArt[key]||ICONURL;let url="";
+ try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(a.artist==UNK?"":a.artist)+" "+a.title,media:"music",entity:"album",limit:"1"})}`);
+  const u=d&&d.results&&d.results[0]&&d.results[0].artworkUrl100;if(u)url=u.replace(/\/\d+x\d+bb\./,"/512x512bb.")}catch(e){}
+ if(!url){const t=byId[a.ids[0]];if(t){const u=await discordImage({...t,ak:"x:"+t.ak});if(u!==ICONURL)url=u}}
+ dArt[key]=url;ls.set("dart2",dArt);return url||ICONURL}
 const ICONURL="https://tiger1234562.github.io/muzik/icon-512.png";
 let presKey="";
 // what Discord said last time (shown under the setting)

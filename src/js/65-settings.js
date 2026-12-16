@@ -121,7 +121,9 @@ function settings(){
   ${sw("tray","Kapatınca tepside çalmaya devam et","Pencereyi kapatınca müzik durmaz, Tide saatin yanındaki tepside kalır. Çıkmak için tepsi ikonuna sağ tıkla → Çıkış.")}
   ${sw("discord","Discord'da dinliyor göster","Discord profilinde çalan şarkı, sanatçı ve kalan süre görünür.")}
   ${cfg.discord?`<label>Discord Application ID</label><input class="cssed" style="min-height:0;height:40px" id="dcId" placeholder="örn. 1234567890123456789" value="${esc(cfg.discordId||"")}">
-  <p class="hint" style="margin-top:4px">discord.com/developers/applications → New Application → adını "Tide" koy → Application ID'yi kopyala ve buraya yapıştır. Profilinde "Listening to Tide" yazar. Discord'da Ayarlar → Etkinlik Gizliliği → "Algılanan etkinlikleri paylaş" açık olmalı.</p><p class="hint" id="dcSt" style="margin-top:2px;font-weight:700"></p>`:""}
+  <p class="hint" style="margin-top:4px">discord.com/developers/applications → New Application → istediğin adı ver (örn. player) → Application ID'yi kopyala ve buraya yapıştır. Profilinde "… dinliyor" kısmında bu ad yazar; adı sonradan Developer Portal'dan değiştirebilirsin. Discord'da Ayarlar → Etkinlik Gizliliği → "Algılanan etkinlikleri paylaş" açık olmalı.</p><p class="hint" id="dcSt" style="margin-top:2px;font-weight:700"></p>
+  <details class="dcfb"><summary>Kapak bulunamazsa: <b>${esc(cfg.dcFallback&&albOf(cfg.dcFallback)?albOf(cfg.dcFallback).title:"Tide logosu")}</b></summary>
+  <div class="dcfbl"><button class="glass${cfg.dcFallback?"":" on"}" data-dcfb="">Tide logosu</button>${[...albums].sort((a,b)=>a.title.localeCompare(b.title,"tr")).map(a=>`<button class="glass${cfg.dcFallback==a.k?" on":""}" data-dcfb="${esc(a.k)}">${esc(a.title)}<small> · ${esc(a.artist)}</small></button>`).join("")}</div></details>`:""}
   <div class="row2"><button class="glass" data-upd>Güncellemeleri kontrol et</button></div>`:""}
   <h4>Özel CSS ve tema</h4><p class="hint" style="margin-top:0">Kendi CSS'ini yaz (Vencord temaları gibi). Örnek: <code>.np{--ink:#ffe}</code></p>
   <textarea class="cssed" id="cssIn" spellcheck="false" placeholder="/* CSS buraya */">${esc(cfg.css||"")}</textarea>
@@ -131,7 +133,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 35 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Tide · sürüm 36 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};
@@ -156,6 +158,7 @@ function settings(){
    if(e.target.closest("[data-fscan]")){syncFolders(true);return}
    const fd=e.target.closest("[data-fdel]");if(fd){if(!fd.classList.contains("arm")){fd.classList.add("arm");fd.textContent="?";return toast("Bu klasörün şarkıları kütüphaneden çıkacak. Emin misen tekrar dokun")}removeFolder(+fd.dataset.fdel).then(redo);return}
    if(e.target.closest("[data-upd]"))return checkUpdate(true);
+   {const b=e.target.closest("[data-dcfb]");if(b){cfg.dcFallback=b.dataset.dcfb;saveCfg();redo();return presence(true)}}
    if(e.target.closest("[data-exp]"))return exportData();
    if(e.target.closest("[data-imp]"))return $("jsonFile").click();
    const r=e.target.closest("[data-reset]");if(r){if(!r.classList.contains("arm")){r.classList.add("arm");r.textContent="Emin misin? Tekrar dokun";return}cfg={...CFG0};applyCfg();redo()}

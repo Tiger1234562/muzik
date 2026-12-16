@@ -60,3 +60,7 @@
  .app.hasmini{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
  .wsl{padding-top:70px}.wbig{font-size:60px!important}.wcv{width:38vh}
 }
+.dcfb{margin:6px 0 4px}.dcfb summary{cursor:pointer;font-size:14px;padding:8px 0;color:var(--ink2,inherit)}
+.dcfbl{display:flex;flex-direction:column;gap:4px;max-height:240px;overflow:auto;padding:2px}
+.dcfbl button{text-align:left;min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px}.dcfbl button small{opacity:.6}
+.dcfbl button.on{outline:2px solid var(--acc,#1d5bd8);font-weight:700}
