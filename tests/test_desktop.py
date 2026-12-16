@@ -35,3 +35,16 @@ def test_deleting_next_song_updates_engine(desktop):
     pre = d.js("const c=window.__calls.filter(c=>c[0]=='player_preload').pop();return JSON.parse(c[1]).id")
     assert pre == d.js("return T.tracks.find(x=>x.title=='Song C').id"), "engine must not keep a deleted song lined up"
     d.check_ok()
+
+
+def test_folder_songs_survive_restart(desktop):
+    """Songs from the music folder have no stored copy: a restart must not mark them as lost."""
+    d = desktop
+    d.page.wait_for_timeout(1500)
+    d.page.reload()
+    d.page.wait_for_function("window.__T&&window.__T.tracks.length>=5", timeout=15000)
+    d.page.wait_for_timeout(2500)
+    assert d.js("return T.tracks.filter(t=>t.path&&t.lost).map(t=>t.title)") == []
+    d.js("T.playList([T.tracks.find(x=>x.title=='Song B').id],null,false)")
+    d.wait_for("T.cur&&T.byId[T.cur].title=='Song B'&&!T.au.paused", 6000, "folder song plays after restart")
+    d.check_ok()

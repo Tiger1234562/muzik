@@ -7,7 +7,8 @@
   const cs=await getAll("covers")||[];for(const c of cs){const s=c.s&&c.s.c?scheme(...rgb2hsl(...unhex(c.s.c))):c.s;covers[c.k]={...c,s,url:c.remote||URL.createObjectURL(c.blob),turl:c.thumb?URL.createObjectURL(c.thumb):null}}
   tracks=(await getAll("tracks")||[]).sort((a,b)=>a.added-b.added);
   const fl=await getAll("files")||[],fm={};fl.forEach(f=>fm[f.id]=f.blob);
-  for(const t of tracks){if(fm[t.id])t.blob=fm[t.id];else if(t.blob)legacy.add(t.id);else t.lost=true}
+  // songs from a music folder (Windows) have no stored copy: they play from their path, and folder sync removes them if the file is gone
+  for(const t of tracks){if(t.path){delete t.lost;continue}if(fm[t.id])t.blob=fm[t.id];else if(t.blob)legacy.add(t.id);else t.lost=true}
  }
  fixTopic();build();
  const last=ls.get("last",null);
