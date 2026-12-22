@@ -161,7 +161,7 @@
 <input type="file" id="repFile" accept="audio/*,.mp3,.m4a,.flac,.wav,.aac,.alac,.ogg,.opus" hidden>
 <input type="file" id="mvFile" accept="video/*,image/gif" hidden>
 <label class="hap" id="hapL" aria-hidden="true"><input type="checkbox" switch id="hapI" tabindex="-1"></label>
-<input type="file" id="jsonFile" accept=".json,application/json" hidden>
+<input type="file" id="jsonFile" accept=".json,.zip,application/json,application/zip" multiple hidden>
 
 </div>
 <script src="jsmediatags.min.js"></script>
@@ -182,6 +182,7 @@
 @@include js/55-edit-files.js
 @@include js/60-share-cards.js
 @@include js/65-settings.js
+@@include js/66-full-backup.js
 @@include js/70-windows.js
 @@include js/75-input.js
 @@include js/80-analysis-viz.js

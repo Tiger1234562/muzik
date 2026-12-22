@@ -20,6 +20,8 @@
 .dlgc .imgf{display:flex;align-items:center;gap:12px}
 .dlgc .imgf i{width:64px;height:64px;border-radius:14px;overflow:hidden;flex:none;background:var(--glass)}
 .dlgc .imgf i svg{width:100%;height:100%}
+.lnk2{display:block;margin:12px auto 0;padding:10px;color:var(--soft);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.fbr2{display:flex;align-items:center;gap:10px;padding:10px 12px}.fbr2 span{flex:1}.fbr2 strong,.fbr2 small{display:block}.fbr2 small,.fbr2 em{color:var(--soft);font-size:13px;font-style:normal}.fbr2 button{height:38px;padding:0 18px;border-radius:99px;font-weight:800;background:var(--acc);color:var(--acc-ink)}.dlgc .row2 .ok{background:var(--acc);color:var(--acc-ink)}
 .dlgc .hint{color:var(--soft);font-size:13px;font-weight:600;margin:8px 0 0}
 .dlgb{display:flex;gap:10px;margin-top:20px}
 .dlgb button{flex:1;height:50px;border-radius:99px;font-weight:800}

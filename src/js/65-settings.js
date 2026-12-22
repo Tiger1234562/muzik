@@ -129,11 +129,12 @@ function settings(){
   <textarea class="cssed" id="cssIn" spellcheck="false" placeholder="/* CSS buraya */">${esc(cfg.css||"")}</textarea>
   <div class="row2"><button class="glass" data-cssok>CSS'i uygula</button><button class="glass" data-cssclr>Temizle</button></div>
   <div class="row2"><button class="glass" data-thexp>Temayı dışa aktar</button><button class="glass" data-thimp>Tema yükle</button></div>
-  <h4>Veriler</h4><p class="hint" style="margin-top:0">Playlist, favori, istatistik, düzenleme ve ayarları yedekler. Müzik dosyaları yedeğe dahil değil.</p>
-  <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
+  <h4>Veriler</h4><p class="hint" style="margin-top:0"><b>Tam yedek</b> şarkıların kendisini de içerir: telefon değişirse ya da ikon silinirse her şey geri gelir. ${fullInfo()}</p>
+  <div class="row2"><button class="ok" data-fbk>Tam yedek al</button><button class="glass" data-imp>Geri yükle</button></div>
+  <div class="row2"><button class="glass" data-exp>Şarkısız küçük yedek</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Oynatıcı · sürüm 39 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Oynatıcı · sürüm 40 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};
@@ -159,6 +160,7 @@ function settings(){
    const fd=e.target.closest("[data-fdel]");if(fd){if(!fd.classList.contains("arm")){fd.classList.add("arm");fd.textContent="?";return toast("Bu klasörün şarkıları kütüphaneden çıkacak. Emin misen tekrar dokun")}removeFolder(+fd.dataset.fdel).then(redo);return}
    if(e.target.closest("[data-upd]"))return checkUpdate(true);
    {const b=e.target.closest("[data-dcfb]");if(b){cfg.dcFallback=b.dataset.dcfb;saveCfg();redo();return presence(true)}}
+   if(e.target.closest("[data-fbk]"))return fullBackup();
    if(e.target.closest("[data-exp]"))return exportData();
    if(e.target.closest("[data-imp]"))return $("jsonFile").click();
    const r=e.target.closest("[data-reset]");if(r){if(!r.classList.contains("arm")){r.classList.add("arm");r.textContent="Emin misin? Tekrar dokun";return}cfg={...CFG0};applyCfg();redo()}
@@ -166,13 +168,16 @@ function settings(){
  });
 }
 const tkey=t=>t.name+"|"+t.size;
-function exportData(){
+function backupData(){
  const k=id=>byId[id]?tkey(byId[id]):null;
- const data={app:"tide",v:1,date:new Date().toISOString(),cfg,eq,sorts,
+ return{app:"tide",v:1,date:new Date().toISOString(),cfg,eq,sorts,
   favs:[...favs].map(k).filter(Boolean),favAlb:[...favAlb],pins,
   pls:pls.map(p=>({...p,ids:p.ids.map(k).filter(Boolean)})),
   hist:hist.map(([id,ts])=>[k(id),ts]).filter(x=>x[0]),listenSec:listenSec+sessListen,daily,
   meta:Object.fromEntries(tracks.map(t=>[tkey(t),{title:t.title,artist:t.artist,album:t.album,albumArtist:t.albumArtist,no:t.no,year:t.year,genre:t.genre,lyr:t.lyr,plays:t.plays,last:t.last,ak:t.ak}]))};
+}
+function exportData(){
+ const data=backupData();
  const name=`oynatici-yedek-${new Date().toLocaleDateString("sv")}.json`,blob=new Blob([JSON.stringify(data)],{type:"application/json"}),file=new File([blob],name,{type:"application/json"});
  shareFile(file).then(r=>{if(r!="ok")download(blob,name);toast("Yedek hazır, Dosyalar'a kaydet")});
 }
@@ -189,7 +194,6 @@ async function importData(file){
  if(d.pins){pins=d.pins;ls.set("pins",pins)}if(d.cfg)cfg={...CFG0,...d.cfg};if(d.eq){eq=d.eq;ls.set("eq",eq)}if(d.sorts){sorts=d.sorts;ls.set("sorts",sorts)}
  mixCache=null;build();applyCfg();closeDlg();toast(`Yedek yüklendi · ${n} şarkı eşleşti`);
 }
-$("jsonFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)importData(f)};
 
 /* ---------- events ---------- */
 const pick=()=>$("file").click();

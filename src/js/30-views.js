@@ -69,7 +69,7 @@ function watchAlb(root){for(const k of Object.keys(agChunks))if(!document.queryS
 function renderHome(){
  const n=tracks.length,segX=$("hBody").querySelector(".seg")?.scrollLeft||0;
  $("hSub").textContent=n?`${albums.length} albüm · ${n} şarkı${db?"":" · bu tarayıcı kaydetmiyor"}`:"Telefonundaki müziklerle çalışır";
- if(!n){$("hBody").innerHTML=`<div class="empty glass">${ICON.note}<h3>Henüz müzik yok</h3><p>MP3, M4A veya FLAC dosyalarını seç. Şarkıyla aynı adlı .lrc dosyalarını da seçersen sözler gelir.</p><button class="bigadd" data-add>${ICON.add}Müzik ekle</button></div>`;return}
+ if(!n){$("hBody").innerHTML=`<div class="empty glass">${ICON.note}<h3>Henüz müzik yok</h3><p>MP3, M4A veya FLAC dosyalarını seç. Şarkıyla aynı adlı .lrc dosyalarını da seçersen sözler gelir.</p><button class="bigadd" data-add>${ICON.add}Müzik ekle</button><button class="lnk2" data-restore>Yedekten geri yükle</button></div>`;return}
  let h=`<div class="seg glass">${SEGS.map(([k,l])=>`<button data-lib="${k}" class="${lib==k?"on":""}">${l}</button>`).join("")}</div>`;
  const tool=SORTS[lib]&&!(lib=="artists"&&libArtist)?`<button class="pillbtn glass" data-sort>${ICON.sort}${SORTS[lib].find(x=>x[0]==sorts[lib])[1]}</button>`:"";
  if(lib=="albums"){const as=sortAlbums(albums);h+=`<div class="tools">${tool}<button class="pillbtn glass" data-albview aria-label="Görünüm">${cfg.albView=="list"?P('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',18)+"Izgara":P('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',18)+"Liste"}</button><button class="pillbtn glass" data-randalb>${ICON.shuf}Rastgele</button></div>`+
@@ -122,7 +122,7 @@ function feedEdit(){
 }
 function renderFeed(){
  const h=new Date().getHours(),g=(cfg.greet||"").trim();$("fTitle").textContent=g||(h<5?"İyi geceler":h<12?"Günaydın":h<18?"İyi günler":"İyi akşamlar");
- if(!tracks.length){$("fSub").textContent="Hadi başlayalım";$("fBody").innerHTML=`<div class="empty glass">${LOGO}<h3>Henüz müzik yok</h3><p>MP3, M4A veya FLAC dosyalarını ekle. Ana sayfa dinledikçe sana göre dolacak.</p><button class="bigadd" data-add>${ICON.add}Müzik ekle</button></div>`;return}
+ if(!tracks.length){$("fSub").textContent="Hadi başlayalım";$("fBody").innerHTML=`<div class="empty glass">${LOGO}<h3>Henüz müzik yok</h3><p>MP3, M4A veya FLAC dosyalarını ekle. Ana sayfa dinledikçe sana göre dolacak.</p><button class="bigadd" data-add>${ICON.add}Müzik ekle</button><button class="lnk2" data-restore>Yedekten geri yükle</button></div>`;return}
  $("fSub").innerHTML=`<span class="fbr">${LOGO}<b>Oynatıcı</b> · </span>${tracks.length} şarkı · ${albums.length} albüm`;
  const recentIds=[...new Set(hist.slice().reverse().map(x=>x[0]))].filter(i=>byId[i]),day=new Date().toDateString();
  const B={
