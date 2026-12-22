@@ -22,6 +22,10 @@ song e.mp3 10 587 blue.png "Song E" "Solo Y" "Album Two" 2
 song short.mp3 1.2 700 - "Tiny Jingle" "Band X" "Shorts" 1
 song topic.mp3 8 250 - "Topic Song" "Cool Artist - Topic" "Uploads" 1
 song xss.mp3 8 280 - '<img src=x onerror="window.__xss=1">' '<b onmouseover=alert(1)>Evil</b>' 'X"><svg onload=window.__xss=2>' 1
+# no tags at all: title and artist have to come from the file name
+for n in "01 - Quiet Song" "50 Men - Loud Song" "03. Duo Z - Third Song"; do
+  ff -f lavfi -i "sine=frequency=300:duration=6" -ac 2 -b:a 96k -map_metadata -1 "$n.mp3"
+done
 printf '[00:00.50]first line\n[00:03.00]second line\n[00:06.00]third line\n' > a.lrc
 rm -f red.png blue.png
 ls

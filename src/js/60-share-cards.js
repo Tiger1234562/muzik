@@ -19,7 +19,7 @@ function cardBase(s){
  const g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,s.c);g.addColorStop(1,s.d);x.fillStyle=g;x.fillRect(0,0,1080,1920);
  return{cv,x,ink:s.dark?"#141414":"#ffffff",soft:s.dark?"rgba(20,20,20,.7)":"rgba(255,255,255,.78)"};
 }
-function cardFooter(x,ink){x.fillStyle=ink;x.globalAlpha=.85;x.font='800 40px "Plus Jakarta Sans",sans-serif';x.textAlign="center";x.fillText("Tide",540,1830);x.globalAlpha=1}
+function cardFooter(x,ink){x.fillStyle=ink;x.globalAlpha=.85;x.font='800 40px "Plus Jakarta Sans",sans-serif';x.textAlign="center";x.fillText("Oynatıcı",540,1830);x.globalAlpha=1}
 async function shareCard(id){try{await shareCard0(id)}catch(e){toast("Kart oluşturulamadı")}}
 function lyrTexts(t){const L=parseLRC(t.lyr);return(L?L.map(l=>l.s):String(t.lyr||"").split(/\r?\n/).map(x=>x.replace(/\[[^\]]*\]/g,"").trim())).map(x=>(x||"").trim())}
 function lyrPicker(id,pre){
@@ -52,7 +52,7 @@ async function lyricCard(id,pick){
  x.textAlign="left";x.fillStyle=ink;x.font=`800 44px ${F}`;x.fillText(fitText(x,t.title,620),PX+150,Y+120);
  x.fillStyle=soft;x.font=`700 36px ${F}`;x.fillText(fitText(x,t.artist||"",620),PX+150,Y+170);
  x.fillStyle=ink;x.font=`800 ${fs}px ${F}`;let yy=Y+70+120+56+fs*.95;for(const l of wl){if(l===null){yy+=gap;continue}x.fillText(l,PX,yy);yy+=lh}
- cardFooter(x,ink);$("toast").classList.remove("show");await canvasOut(cv,"tide-soz-"+norm(t.title).replace(/ /g,"-").slice(0,40)+".png");
+ cardFooter(x,ink);$("toast").classList.remove("show");await canvasOut(cv,"oynatici-soz-"+norm(t.title).replace(/ /g,"-").slice(0,40)+".png");
 }
 async function shareCard0(id){
  const t=byId[id];if(!t)return;toast("Kart hazırlanıyor…",true);
@@ -67,7 +67,7 @@ async function shareCard0(id){
  x.fillStyle=soft;x.font='700 44px "Plus Jakarta Sans",sans-serif';x.fillText(t.artist,540,y+10);y+=40;
  const L=parseLRC(t.lyr);let line="";if(L&&cur==id){const ct=au.currentTime;for(const l of L){if(l.t<=ct+.25&&l.s)line=l.s}}
  if(line){x.fillStyle=ink;x.font='800 56px "Plus Jakarta Sans",sans-serif';y+=110;for(const l of wrapText(x,"“"+line+"”",880).slice(0,4)){x.fillText(l,540,y);y+=70}}
- cardFooter(x,ink);$("toast").classList.remove("show");await canvasOut(cv,"tide-"+norm(t.title).replace(/ /g,"-").slice(0,40)+".png");
+ cardFooter(x,ink);$("toast").classList.remove("show");await canvasOut(cv,"oynatici-"+norm(t.title).replace(/ /g,"-").slice(0,40)+".png");
 }
 
 /* ---------- wrapped ---------- */
@@ -99,7 +99,7 @@ function renderWrapped(){
   const peak=W.hours.indexOf(Math.max(...W.hours)),persona=peak<5?"Gece kuşu":peak<11?"Sabahçı":peak<17?"Gündüz dinleyicisi":peak<22?"Akşam keyifçisi":"Gece kuşu";
   const dayN=["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"][W.days.indexOf(Math.max(...W.days))];
   const mx=Math.max(...W.hours)||1;
-  h+=slide(sc(ts.ak),`<p class="wk">Tide Wrapped</p><h2 class="wbig">${esc(P)}</h2><p>Kaydır ve dinleme özetini gör →</p>`);
+  h+=slide(sc(ts.ak),`<p class="wk">Oynatıcı Wrapped</p><h2 class="wbig">${esc(P)}</h2><p>Kaydır ve dinleme özetini gör →</p>`);
   h+=slide(fallback("min"+P),`<p class="wk">Dinleme süren</p><p class="wbig">${W.mins.toLocaleString("tr")}</p><h3>dakika</h3><p>${W.plays} çalma · ${W.songs.length} farklı şarkı · ${W.artists.length} sanatçı</p>`);
   h+=slide(sc(ts.ak),`<p class="wk">En çok dinlediğin şarkı</p><div class="wcv">${art(albOf(ts.ak),true)}</div><h3>${esc(ts.title)}</h3><p>${esc(ts.artist)} · ${W.songs[0][1]} kez</p><button class="pillbtn glass" data-wplay="${ts.id}">${ICON.play.replace('width="26" height="26"','width="16" height="16"')}Çal</button>`);
   const t5=W.songs.slice(0,5);
@@ -116,11 +116,11 @@ function renderWrapped(){
 async function shareWrapped(){
  const W=wrapStats(wrPeriod);if(W.plays<3)return;try{await document.fonts.ready}catch(e){}
  const ts=byId[W.songs[0][0]],al=albOf(ts.ak),s=al?al.s:fallback("w"),{cv,x,ink,soft}=cardBase(s),img=await coverImg(ts.ak);
- x.textAlign="left";x.fillStyle=soft;x.font='800 44px "Plus Jakarta Sans",sans-serif';x.fillText("TIDE WRAPPED",100,200);
+ x.textAlign="left";x.fillStyle=soft;x.font='800 44px "Plus Jakarta Sans",sans-serif';x.fillText("OYNATICI WRAPPED",100,200);
  x.fillStyle=ink;x.font='800 120px "Plus Jakarta Sans",sans-serif';x.fillText(PNAME[wrPeriod],100,330);
  if(img){x.save();roundRect(x,100,420,880,880,44);x.clip();const r=Math.max(880/img.width,880/img.height);x.drawImage(img,100+(880-img.width*r)/2,420+(880-img.height*r)/2,img.width*r,img.height*r);x.restore()}
  const rows=[["Dakika",W.mins.toLocaleString("tr")],["Şarkı",ts.title],["Sanatçı",W.artists[0][0]]];let y=img?1400:520;
  for(const[k,v]of rows){x.fillStyle=soft;x.font='700 40px "Plus Jakarta Sans",sans-serif';x.fillText(k,100,y);x.fillStyle=ink;x.font='800 64px "Plus Jakarta Sans",sans-serif';x.fillText(wrapText(x,v,880)[0],100,y+72);y+=150}
- cardFooter(x,ink);await canvasOut(cv,`tide-wrapped-${PNAME[wrPeriod]}.png`);
+ cardFooter(x,ink);await canvasOut(cv,`oynatici-wrapped-${PNAME[wrPeriod]}.png`);
 }
 

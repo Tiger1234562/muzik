@@ -76,7 +76,7 @@ function collMenu(){
  const c=coll();
  if(tab!="coll"||!c){
   return sheet([{label:"Müzik ekle",icon:ICON.add,run:pick},{label:"Yeni playlist",icon:ICON.list,run:()=>newPlaylist()},{label:"Ayarlar",icon:ICON.edit,run:settings},
-   {label:"Tide Wrapped",icon:ICON.star,run:openWrapped},
+   {label:"Oynatıcı Wrapped",icon:ICON.star,run:openWrapped},
    {label:"Tüm şarkıları analiz et",icon:ICON.disc,run:async()=>{if(!cfg.analyze)return toast("Önce Ayarlar'dan ses analizini aç");const L=tracks.filter(t=>!t.lost&&(!t.wave||t.rms==null));let n=0;
     if(TA&&ENGINE){let i=0;const work=async()=>{while(i<L.length){const t=L[i++];toast(`Analiz ${++n}/${L.length}`,true);try{await analyze(t)}catch(e){}}};await Promise.all([work(),work(),work(),work()]);return toast(L.length?"Analiz tamamlandı":"Bütün şarkılar zaten analiz edilmiş")}
     for(const t of L){if(document.hidden){toast("Uygulama arka plana geçti, analiz durdu");break}toast(`Analiz ${++n}/${L.length} · ekranı açık tut`,true);await analyze(t)}if(!document.hidden)toast(L.length?"Analiz tamamlandı":"Bütün şarkılar zaten analiz edilmiş")}},

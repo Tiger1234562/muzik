@@ -26,6 +26,7 @@ const ICON={
  sort:P('<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>',18),
  note:'<svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" style="margin:0 auto"><path d="M9 17.5V6.2a1 1 0 01.8-1l9-2A1 1 0 0120 4.2V15.5a3 3 0 11-2-2.8V8.3l-7 1.6v7.6a3 3 0 11-2-2.8z"/></svg>'
 };
+const LOGO=`<svg class="logo" viewBox="96 64 372 404" aria-hidden="true"><path d="M184.4 84.0L115.6 428.0L185.9 386.6L239.2 120.0ZM210.8 371.9L276.6 333.2L309.9 166.4L258.6 132.8ZM301.5 318.5L360.4 283.8L375.3 209.4L329.4 179.2ZM385.4 269.1L428.0 244.0L394.8 222.2Z" fill="#ff4a6e" transform="translate(20 22)"/><path d="M184.4 84.0L115.6 428.0L185.9 386.6L239.2 120.0ZM210.8 371.9L276.6 333.2L309.9 166.4L258.6 132.8ZM301.5 318.5L360.4 283.8L375.3 209.4L329.4 179.2ZM385.4 269.1L428.0 244.0L394.8 222.2Z" fill="#d8ff3e"/></svg>`;
 
 /* ---------- storage ---------- */
 let db=null;

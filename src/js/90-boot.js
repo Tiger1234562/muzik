@@ -13,7 +13,7 @@
  fixTopic();build();
  const last=ls.get("last",null);
  if(last&&byId[last]){const al=albOf(byId[last].ak);if(!ls.get("view",null))view={t:"album",k:al.k};
-  const sq=ls.get("q",null);queue=sq&&sq.ids&&sq.ids.includes(last)?sq.ids.filter(i=>byId[i]):al.ids.slice();qi=queue.indexOf(last);
+  const sq=ls.get("q",null);queue=sq&&sq.ids&&sq.ids.includes(last)?sq.ids.filter(i=>byId[i]):al.ids.slice();qi=sq&&sq.ids&&sq.ids[sq.qi]===last?sq.ids.slice(0,sq.qi+1).filter(i=>byId[i]).length-1:queue.indexOf(last);
   cur=last;mediaMeta();const pos=ls.get("pos",null);resumeAt=pos&&pos.id==last&&pos.t>2?pos.t:0}
  dbg("iOS "+(iosVer()||"?")+(standalone()?" · ana ekran":" · tarayıcı")+" · açılış · ses oturumu: "+((navigator.audioSession&&navigator.audioSession.type)||"yok")+(cur?" · bekleyen: "+(byId[cur].title||"").slice(0,24):""));
  applyCfg();

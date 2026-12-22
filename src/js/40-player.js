@@ -18,9 +18,9 @@ function smartOrder(a,first){
   if(k&&k==prev){for(let j=i+1;j<Math.min(o.length,i+60);j++){const kj=artK(o[j]);if(kj!=prev){[o[i],o[j]]=[o[j],o[i]];break}}}
   prev=artK(o[i])}
  return o}
-let queueBase=[];
+let queueBase=ls.get("qb",[]); // the list in its own order, for switching shuffle off (also after a restart)
 function playList(ids,startId,shuf){
- ids=ids.filter(i=>byId[i]);if(!ids.length)return;queueBase=ids.slice();
+ ids=ids.filter(i=>byId[i]);if(!ids.length)return;queueBase=ids.slice();ls.set("qb",queueBase);
  if(shuf!=null){shuffle=shuf;ls.set("shuffle",shuffle)}
  queue=shuffle?shuffled(ids,startId||null):ids.slice();
  qi=startId?Math.max(0,queue.indexOf(startId)):0;
@@ -48,7 +48,7 @@ let lostRun=0;
 function load(id,autoplay,startAt){
  const t=byId[id];if(!t)return;
  if(t.lost||(!t.blob&&!t.path)){cur=id;refreshPlaying();toast("Bu şarkının dosyası kayıp, aynı dosyayı tekrar eklersen geri gelir");dbg("kayıp dosya: "+(t.title||"").slice(0,30));
-  if(autoplay&&queue.length>1&&++lostRun<queue.length)setTimeout(()=>{if(cur==id)next(true)},900);else lostRun=0;return}
+  if(autoplay&&queue.length>1&&++lostRun<queue.length)setTimeout(()=>{if(cur==id)next(repeat!=2)},900);else lostRun=0;return}
  lostRun=0;
  dbg("yükle: "+(t.title||"").slice(0,30)+(autoplay?"":" (beklet)"));cur=id;counted=false;lastT=0;lastCT=0;advId=null;manual();loadAt=Date.now();resumeTries=0;if(autoplay)userPause=false;const old=url,m=mem.get(id);
  if(ENGINE)srcKind="motor";
@@ -87,7 +87,7 @@ async function mediaMeta(){
 function next(auto){
  const p=planNext(auto);if(!p)return;
  if(p.stop=="sleep"){sleepEnd=false;wantPlay=false;userPause=true;au.pause();manual();au.currentTime=0;advId=null;toast("Uyku zamanlayıcı: müzik durdu");refreshPlaying();return}
- if(p.same){manual();au.currentTime=0;playSafe();return}
+ if(p.same){counted=false;manual();au.currentTime=0;playSafe();return}
  if(p.stop=="end"){wantPlay=false;userPause=true;au.pause();manual();au.currentTime=0;advId=null;dbg("sıra bitti");refreshPlaying();return}
  if(auto&&radioFirst&&queue[p.i]===radioFirst){radioFirst=null;toast("Sıra bitti, benzer şarkılarla devam ediliyor")}
  qi=p.i;load(queue[qi],true);

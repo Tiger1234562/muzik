@@ -7,7 +7,7 @@ async function folderCover(t){
  return false;
 }
 function trackFromTag(tg,st,i){
- let base=baseNm(st.path).replace(/\.[^.]+$/,""),fa="",ft=base;const mm=base.match(/^(?:\d+[\s.\-_]+)?(.+?)\s+-\s+(.+)$/);if(mm){fa=mm[1];ft=mm[2]}
+ const{fa,ft}=nameParts(baseNm(st.path).replace(/\.[^.]+$/,""));
  const artist=cleanArtist(tg.artist||fa)||"Unknown Artist",album=tg.album||"",albumArtist=cleanArtist(tg.album_artist||""),title=tg.title||ft;
  return{path:st.path,name:baseNm(st.path),size:st.size,mtime:st.mtime,title,artist,album:album||title,albumArtist,no:tg.track||0,disc:tg.disc||1,year:(tg.year||"").slice(0,4),genre:(tg.genre||"").replace(/^\(\d+\)/,""),
   dur:tg.duration||0,ak:keyFor(album,albumArtist,artist,title),lyr:tg.lyrics||""};
@@ -94,7 +94,7 @@ const ICONURL="https://tiger1234562.github.io/muzik/icon-512.png";
 let presKey="";
 // what Discord said last time (shown under the setting)
 async function dcState(){if(!/^\d{15,22}$/.test(cfg.discordId||""))return "Application ID gir (15–22 rakam)";if(!byId[cur])return "bir şarkı çal";
- try{return await TA.core.invoke("discord_status")||"bağlanıyor…"}catch(e){return "bu özellik için Tide'ı güncelle"}}
+ try{return await TA.core.invoke("discord_status")||"bağlanıyor…"}catch(e){return "bu özellik için Oynatıcı'yı güncelle"}}
 async function presence(force){
  if(!TA)return;const t=byId[cur];
  if(!cfg.discord||!/^\d{15,22}$/.test(cfg.discordId||"")||!t){if(presKey!=="off"){presKey="off";TA.core.invoke("set_presence",{presence:null}).catch(()=>{})}return}
@@ -115,14 +115,14 @@ async function checkUpdate(manualRun){
   const cur=await TA.app.getVersion(),r=await fetch("https://api.github.com/repos/Tiger1234562/muzik/releases/tags/windows");if(!r.ok)throw 0;const d=await r.json();
   const m=(d.name||"").match(/\((\d+\.\d+\.\d+)\)/),latest=m&&m[1];const newer=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++){if(x[i]!=y[i])return x[i]>y[i]}return false};
   if(latest&&newer(latest,cur)){updInfo={v:latest,url:(d.assets||[]).find(a=>/\.exe$/i.test(a.name))?.browser_download_url||d.html_url};deskSide();if(manualRun)toast("Yeni sürüm var: "+latest)}
-  else if(manualRun)toast("Tide güncel ("+cur+")");
+  else if(manualRun)toast("Oynatıcı güncel ("+cur+")");
  }catch(e){if(manualRun)toast("Güncelleme kontrol edilemedi")}
 }
 let updInfo=null,updBusy=false;
 async function selfUpdate(){
  if(!updInfo||updBusy)return;updBusy=true;toast("Güncelleme indiriliyor…",true);
  let un=null;try{un=await TA.event.listen("upd",e=>toast(`Güncelleme indiriliyor %${e.payload}`,true))}catch(e){}
- try{await TA.core.invoke("install_update",{url:updInfo.url});toast("Kuruluyor, Tide birazdan yeniden açılacak",true)}
+ try{await TA.core.invoke("install_update",{url:updInfo.url});toast("Kuruluyor, Oynatıcı birazdan yeniden açılacak",true)}
  catch(e){dbg("güncelleme: "+e);toast("Otomatik güncelleme olmadı, indirme sayfası açılıyor");try{TA.opener.openUrl(updInfo.url)}catch(err){}}
  finally{updBusy=false;un&&un()}
 }
@@ -172,7 +172,7 @@ function wideCheck(){const w=DESK&&innerWidth>=820;const h=document.documentElem
 function deskSide(){
  if(!document.documentElement.classList.contains("wide"))return;
  const vw=tab=="coll"&&view?JSON.stringify(view):"";
- $("side").innerHTML=`<div class="brand">Tide</div>
+ $("side").innerHTML=`<div class="brand">${LOGO}<span>Oynatıcı</span></div>
   <button data-sg="feed" class="${tab=="feed"?"on":""}">${SIDEI.feed}Ana sayfa</button>
   <button data-sg="home" class="${tab=="home"?"on":""}">${SIDEI.home}Library</button>
   <button data-sg="search" class="${tab=="search"?"on":""}">${SIDEI.search}Ara</button>

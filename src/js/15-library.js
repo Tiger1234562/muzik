@@ -42,10 +42,12 @@ function coll(){
 }
 
 /* ---------- lyrics ---------- */
+// "Artist - Title" from a file name. A leading track number ("01 - ", "3. ", "07 ") is dropped, but "50 Cent - ..." stays an artist.
+function nameParts(base){const b=base.replace(/^(?:\d{1,2}\s*[.)_\-]+\s*|0\d\s+)(?=\S)/,""),m=b.match(/^(.+?)\s+-\s+(.+)$/);return m?{fa:m[1],ft:m[2]}:{fa:"",ft:b}}
 function parseLRC(txt){
  if(!txt||!/\[\d+:\d+/.test(txt))return null;
- const out=[];
- for(const line of txt.split(/\r?\n/)){const tags=[...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!tags.length)continue;const s=line.replace(/\[[^\]]*\]/g,"").trim();for(const m of tags)out.push({t:+m[1]*60+parseFloat(m[2].replace(":",".")),s})}
+ const out=[],off=(+(txt.match(/\[offset:\s*([+-]?\d+)\s*\]/i)||[])[1]||0)/1000; // [offset:+500] = show half a second earlier
+ for(const line of txt.split(/\r?\n/)){const tags=[...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!tags.length)continue;const s=line.replace(/\[[^\]]*\]/g,"").replace(/<\d+:\d+(?:[.:]\d+)?>/g,"").replace(/\s+/g," ").trim();for(const m of tags)out.push({t:Math.max(0,+m[1]*60+parseFloat(m[2].replace(":","."))-off),s})}
  return out.length?out.sort((a,b)=>a.t-b.t):null;
 }
 const baseName=n=>n.replace(/\.[^.]+$/,"").toLowerCase();
@@ -118,7 +120,7 @@ function qualityPanel(){
  const T=[["Kayıpsız (FLAC/ALAC/WAV)","CD kalitesi ya da üstü"],["Yüksek","≈256–320 kbps, kulakla ayırt etmesi zor"],["Orta","≈160–250 kbps, iyi kulaklıkta fark edilir"],["Düşük","160 kbps altı, tizler ve davullar bulanık"]];
  const G=[[],[],[],[]];tracks.forEach(t=>G[tierOf(t)].push(t));
  const low=G[3].sort((a,b)=>kbps(a)-kbps(b));
- dialog(`<h3>Ses kalitesi</h3><p class="hint" style="margin-top:0">Tide dosyaları olduğu gibi, işlemeden çalar (ekolayzır kapalıyken). Duyduğun kalite dosyanın kalitesi kadardır.</p>
+ dialog(`<h3>Ses kalitesi</h3><p class="hint" style="margin-top:0">Oynatıcı dosyaları olduğu gibi, işlemeden çalar (ekolayzır kapalıyken). Duyduğun kalite dosyanın kalitesi kadardır.</p>
   <div class="cals" style="margin-top:6px">${T.map((x,i)=>`<div><b>${G[i].length}</b><span>${x[0]}<br>${x[1]}</span></div>`).join("")}</div>
   ${low.length?`<h4>En düşük kaliteli şarkılar</h4><div class="res glass" style="max-height:34vh;overflow:auto">${low.slice(0,60).map(t=>`<div class="row" style="cursor:default"><div class="rt"><strong>${esc(t.title)}</strong><small>${esc(t.artist)} · ${esc(quality(t).label)}</small></div></div>`).join("")}</div>
   <p class="hint">Daha iyi ses için bu şarkıları daha yüksek kaliteli bir kaynaktan indirip tekrar ekle. YouTube'dan indiriyorsan MP3'e dönüştürmek yerine M4A (AAC) seç: her dönüştürme kaliteyi biraz daha düşürür.</p>`:`<p class="hint">Düşük kaliteli şarkı yok.</p>`}
@@ -165,8 +167,7 @@ async function addFiles0(list){
   toast(`Ekleniyor ${n+skip+bad+1}/${files.length}`,true);
   const dur=await readDur(f);if(dur<0){bad++;continue}
   const tg=await readTags(f);
-  let base=f.name.replace(/\.[^.]+$/,""),fa="",ft=base;
-  const mm=base.match(/^(?:\d+[\s.\-_]+)?(.+?)\s+-\s+(.+)$/);if(mm){fa=mm[1];ft=mm[2]}
+  const{fa,ft}=nameParts(f.name.replace(/\.[^.]+$/,""));
   const artist=cleanArtist(txt(tg.artist)||fa)||"Unknown Artist",album=txt(tg.album),albumArtist=cleanArtist(txt(tg.TPE2)||txt(tg.aART)||""),title=txt(tg.title)||ft;
   const ak=keyFor(album,albumArtist,artist,title);
   let blob=null;const fty=MIME[(f.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase()]||f.type||"audio/mpeg";try{blob=new Blob([await f.arrayBuffer()],{type:fty})}catch(e){}

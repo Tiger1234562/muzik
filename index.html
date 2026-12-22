@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tide</title>
-<meta name="theme-color" content="#1d5bd8">
+<title>Oynatıcı</title>
+<meta name="theme-color" content="#1b0f33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tide">
+<meta name="apple-mobile-web-app-title" content="Oynatıcı">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -282,7 +282,8 @@ html.wide #feedView,html.wide #homeView,html.wide #searchView{padding:28px 36px 
 html.wide .grid,html.wide.c3 .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 html.wide .hs{grid-auto-columns:190px}html.wide .qp{grid-auto-columns:360px}
 html.wide #side{display:flex;flex-direction:column;gap:2px;position:fixed;left:0;top:0;bottom:92px;width:232px;padding:22px 12px 12px;z-index:20;overflow-y:auto;background:color-mix(in srgb,var(--d) 78%,#000);border-right:1px solid var(--line)}
-#side .brand{font-size:26px;font-weight:800;letter-spacing:-.02em;padding:0 12px 16px}
+html.wide .fbr{display:none}.logo{display:block;flex:none}.empty .logo{width:64px;height:70px;margin:0 auto 6px}#fSub .logo{display:inline-block;width:18px;height:20px;vertical-align:-4px;margin-right:6px}#fSub b{color:var(--ink)}
+#side .brand{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800;letter-spacing:-.02em;padding:0 12px 16px}#side .brand .logo{width:28px;height:31px}
 #side button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;font-weight:700;font-size:15px;color:var(--soft);min-height:40px}
 #side button:hover{background:rgba(255,255,255,.08);color:var(--ink)}
 #side button.on{background:rgba(255,255,255,.14);color:var(--ink)}
@@ -344,7 +345,7 @@ html.wide .np.m-lyr .npinfo,html.wide .np.m-q .npinfo{grid-row:3;margin-top:14px
 html.wide .np.m-lyr .stage,html.wide .np.m-q .stage{align-items:stretch}html.wide .np.m-lyr #npLyr,html.wide .np.m-q #npQ{height:100%;width:100%}
 html.wide.side-icons #side{width:72px;padding-left:8px;padding-right:8px}
 html.wide.side-icons #side button{font-size:0;justify-content:center;padding:10px 0}
-html.wide.side-icons #side .brand{font-size:18px;text-align:center;padding:0 0 14px}
+html.wide.side-icons #side .brand{justify-content:center;padding:0 0 14px}html.wide.side-icons #side .brand span{display:none}
 html.wide.side-icons #side h5{font-size:0;margin:12px 0 4px;border-top:1px solid var(--line)}
 html.wide.side-icons #side .pls button span{display:none}
 html.wide.side-icons .app{margin-left:72px}html.wide.side-icons .np{left:72px}
@@ -478,13 +479,13 @@ html.liquid.noblur .dock .glass{background:color-mix(in srgb,var(--d) 85%,#fff)}
 <input type="file" id="bgFile" accept="image/*,video/*" hidden><input type="file" id="themeFile" accept=".json,application/json" hidden>
 <div id="mm" data-tauri-drag-region>
   <div class="mmart" id="mmArt" data-tauri-drag-region></div>
-  <div class="mmtx" data-tauri-drag-region><strong id="mmT" data-tauri-drag-region>Tide</strong><small id="mmA" data-tauri-drag-region></small>
+  <div class="mmtx" data-tauri-drag-region><strong id="mmT" data-tauri-drag-region>Oynatıcı</strong><small id="mmA" data-tauri-drag-region></small>
     <div class="mmb"><button id="mmPrev" aria-label="Önceki"></button><button class="pp" id="mmPlay" aria-label="Çal"></button><button id="mmNext" aria-label="Sonraki"></button><button class="ex" id="mmEx" aria-label="Büyüt" title="Büyük pencereye dön"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div></div>
   <div class="mmp"><i id="mmBar"></i></div>
 </div>
 <aside id="side" aria-label="Menü"></aside>
 <div id="pbar" aria-label="Çalan şarkı">
-  <div class="pl" id="pbL"><div class="th" id="pbArt"></div><div style="min-width:0"><strong id="pbT">Tide</strong><small id="pbA">Bir şarkı seç</small></div></div>
+  <div class="pl" id="pbL"><div class="th" id="pbArt"></div><div style="min-width:0"><strong id="pbT">Oynatıcı</strong><small id="pbA">Bir şarkı seç</small></div></div>
   <div class="pc">
     <div class="pcb"><button id="pbShuf" aria-label="Karıştır"></button><button id="pbPrev" aria-label="Önceki"></button><button class="pp" id="pbPlay" aria-label="Çal"></button><button id="pbNext" aria-label="Sonraki"></button><button id="pbRep" aria-label="Tekrar"></button></div>
     <div class="ps"><span id="pbCur">0:00</span><input type="range" id="pbSeek" min="0" max="1000" value="0" aria-label="Konum"><span id="pbDur">0:00</span></div>
@@ -714,6 +715,7 @@ const ICON={
  sort:P('<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>',18),
  note:'<svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" style="margin:0 auto"><path d="M9 17.5V6.2a1 1 0 01.8-1l9-2A1 1 0 0120 4.2V15.5a3 3 0 11-2-2.8V8.3l-7 1.6v7.6a3 3 0 11-2-2.8z"/></svg>'
 };
+const LOGO=`<svg class="logo" viewBox="96 64 372 404" aria-hidden="true"><path d="M184.4 84.0L115.6 428.0L185.9 386.6L239.2 120.0ZM210.8 371.9L276.6 333.2L309.9 166.4L258.6 132.8ZM301.5 318.5L360.4 283.8L375.3 209.4L329.4 179.2ZM385.4 269.1L428.0 244.0L394.8 222.2Z" fill="#ff4a6e" transform="translate(20 22)"/><path d="M184.4 84.0L115.6 428.0L185.9 386.6L239.2 120.0ZM210.8 371.9L276.6 333.2L309.9 166.4L258.6 132.8ZM301.5 318.5L360.4 283.8L375.3 209.4L329.4 179.2ZM385.4 269.1L428.0 244.0L394.8 222.2Z" fill="#d8ff3e"/></svg>`;
 
 /* ---------- storage ---------- */
 let db=null;
@@ -904,10 +906,12 @@ function coll(){
 }
 
 /* ---------- lyrics ---------- */
+// "Artist - Title" from a file name. A leading track number ("01 - ", "3. ", "07 ") is dropped, but "50 Cent - ..." stays an artist.
+function nameParts(base){const b=base.replace(/^(?:\d{1,2}\s*[.)_\-]+\s*|0\d\s+)(?=\S)/,""),m=b.match(/^(.+?)\s+-\s+(.+)$/);return m?{fa:m[1],ft:m[2]}:{fa:"",ft:b}}
 function parseLRC(txt){
  if(!txt||!/\[\d+:\d+/.test(txt))return null;
- const out=[];
- for(const line of txt.split(/\r?\n/)){const tags=[...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!tags.length)continue;const s=line.replace(/\[[^\]]*\]/g,"").trim();for(const m of tags)out.push({t:+m[1]*60+parseFloat(m[2].replace(":",".")),s})}
+ const out=[],off=(+(txt.match(/\[offset:\s*([+-]?\d+)\s*\]/i)||[])[1]||0)/1000; // [offset:+500] = show half a second earlier
+ for(const line of txt.split(/\r?\n/)){const tags=[...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!tags.length)continue;const s=line.replace(/\[[^\]]*\]/g,"").replace(/<\d+:\d+(?:[.:]\d+)?>/g,"").replace(/\s+/g," ").trim();for(const m of tags)out.push({t:Math.max(0,+m[1]*60+parseFloat(m[2].replace(":","."))-off),s})}
  return out.length?out.sort((a,b)=>a.t-b.t):null;
 }
 const baseName=n=>n.replace(/\.[^.]+$/,"").toLowerCase();
@@ -980,7 +984,7 @@ function qualityPanel(){
  const T=[["Kayıpsız (FLAC/ALAC/WAV)","CD kalitesi ya da üstü"],["Yüksek","≈256–320 kbps, kulakla ayırt etmesi zor"],["Orta","≈160–250 kbps, iyi kulaklıkta fark edilir"],["Düşük","160 kbps altı, tizler ve davullar bulanık"]];
  const G=[[],[],[],[]];tracks.forEach(t=>G[tierOf(t)].push(t));
  const low=G[3].sort((a,b)=>kbps(a)-kbps(b));
- dialog(`<h3>Ses kalitesi</h3><p class="hint" style="margin-top:0">Tide dosyaları olduğu gibi, işlemeden çalar (ekolayzır kapalıyken). Duyduğun kalite dosyanın kalitesi kadardır.</p>
+ dialog(`<h3>Ses kalitesi</h3><p class="hint" style="margin-top:0">Oynatıcı dosyaları olduğu gibi, işlemeden çalar (ekolayzır kapalıyken). Duyduğun kalite dosyanın kalitesi kadardır.</p>
   <div class="cals" style="margin-top:6px">${T.map((x,i)=>`<div><b>${G[i].length}</b><span>${x[0]}<br>${x[1]}</span></div>`).join("")}</div>
   ${low.length?`<h4>En düşük kaliteli şarkılar</h4><div class="res glass" style="max-height:34vh;overflow:auto">${low.slice(0,60).map(t=>`<div class="row" style="cursor:default"><div class="rt"><strong>${esc(t.title)}</strong><small>${esc(t.artist)} · ${esc(quality(t).label)}</small></div></div>`).join("")}</div>
   <p class="hint">Daha iyi ses için bu şarkıları daha yüksek kaliteli bir kaynaktan indirip tekrar ekle. YouTube'dan indiriyorsan MP3'e dönüştürmek yerine M4A (AAC) seç: her dönüştürme kaliteyi biraz daha düşürür.</p>`:`<p class="hint">Düşük kaliteli şarkı yok.</p>`}
@@ -1027,8 +1031,7 @@ async function addFiles0(list){
   toast(`Ekleniyor ${n+skip+bad+1}/${files.length}`,true);
   const dur=await readDur(f);if(dur<0){bad++;continue}
   const tg=await readTags(f);
-  let base=f.name.replace(/\.[^.]+$/,""),fa="",ft=base;
-  const mm=base.match(/^(?:\d+[\s.\-_]+)?(.+?)\s+-\s+(.+)$/);if(mm){fa=mm[1];ft=mm[2]}
+  const{fa,ft}=nameParts(f.name.replace(/\.[^.]+$/,""));
   const artist=cleanArtist(txt(tg.artist)||fa)||"Unknown Artist",album=txt(tg.album),albumArtist=cleanArtist(txt(tg.TPE2)||txt(tg.aART)||""),title=txt(tg.title)||ft;
   const ak=keyFor(album,albumArtist,artist,title);
   let blob=null;const fty=MIME[(f.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase()]||f.type||"audio/mpeg";try{blob=new Blob([await f.arrayBuffer()],{type:fty})}catch(e){}
@@ -1069,12 +1072,12 @@ function theme(s){
 }
 
 /* ---------- online: lyrics & covers ---------- */
-const norm=x=>String(x||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)|\[.*?\]/g,"").replace(/feat\..*$/,"").replace(/[^a-z0-9\u0400-\u04ff\u3040-\u30ff\u4e00-\u9fff]+/g," ").trim();
+const norm=x=>String(x||"").toLowerCase().replace(/ı/g,"i").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)|\[.*?\]/g,"").replace(/feat\..*$/,"").replace(/[^\p{L}\p{N}\p{M}]+/gu," ").trim();
 const near=(a,b)=>{a=norm(a);b=norm(b);return!!a&&!!b&&(a==b||a.includes(b)||b.includes(a))};
 const online=()=>navigator.onLine!==false;
 const tfetch=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined});
 const lyrBusy=new Set(),netFail=new Set();window.addEventListener("online",()=>netFail.clear());
-const LYRV=Date.UTC(2026,11,14,17);
+const LYRV=Date.UTC(2026,11,22,12);
 async function fetchLyrics(t,force){
  if(!t||t.lyr||!online()||lyrBusy.has(t.id))return!!(t&&t.lyr);
  if(!force&&(netFail.has(t.id)||t.lyrMiss&&t.lyrMiss>LYRV&&Date.now()-t.lyrMiss<7*864e5))return false;
@@ -1363,14 +1366,14 @@ function renderHome(){
  else if(lib=="stats"){
   const plays=tracks.reduce((s,t)=>s+(t.plays||0),0),top=tracks.filter(t=>t.plays).sort((a,b)=>b.plays-a.plays).slice(0,10),rec=tracks.filter(t=>t.last).sort((a,b)=>b.last-a.last).slice(0,10);
   const ac={};tracks.forEach(t=>{if(t.plays)ac[t.artist]=(ac[t.artist]||0)+t.plays});const ta=Object.entries(ac).sort((a,b)=>b[1]-a[1])[0];
-  const lt=listenSec+sessListen;h+=`<button class="wrban" data-wrapped><span style="font-size:30px">✦</span><span><b>Tide Wrapped</b><small>Bu ay, bu yıl ve tüm zamanlar</small></span></button>`;
+  const lt=listenSec+sessListen;h+=`<button class="wrban" data-wrapped><span style="font-size:30px">✦</span><span><b>Oynatıcı Wrapped</b><small>Bu ay, bu yıl ve tüm zamanlar</small></span></button>`;
   h+=`<div class="stats"><div class="stat glass"><b>${plays}</b><span>toplam çalma</span></div><div class="stat glass"><b>${lt>=3600?(lt/3600).toFixed(1)+" sa":Math.round(lt/60)+" dk"}</b><span>dinleme süresi</span></div><div class="stat glass" style="grid-column:1/-1"><b style="font-size:22px">${ta?esc(ta[0]):"Henüz yok"}</b><span>en çok dinlediğin sanatçı${ta?` · ${ta[1]} çalma`:""}</span></div></div>`+
    calHTML()+(top.length?`<div class="h3">En çok çalınanlar</div>`+listBox(top,"list",{thumb:1,plays:1}):"")+(rec.length?`<div class="h3">Son çalınanlar</div>`+listBox(rec,"list",{thumb:1,sub:1}):"")+
    (!plays&&!hist.length?`<p class="vs" style="margin-top:16px">Bir şarkı 30 saniye çalınca sayılır.</p>`:`<div class="row2" style="display:flex;margin-top:14px"><button class="pillbtn glass" data-hist>Tüm dinleme geçmişi</button></div>`);
  }
  $("hBody").innerHTML=h;watchChunks($("hBody"));watchAlb($("hBody"));
 }
-const FEEDSEC=[["wrapped","Tide Wrapped"],["pins","Sabitlenenler"],["quick","Hızlı seçimler"],["mixes","Senin için mixler"],["recent","Son dinlenenler"],["newalb","Son eklenen albümler"],["pls","Playlistlerin"],["genres","Türler"]];
+const FEEDSEC=[["wrapped","Oynatıcı Wrapped"],["pins","Sabitlenenler"],["quick","Hızlı seçimler"],["mixes","Senin için mixler"],["recent","Son dinlenenler"],["newalb","Son eklenen albümler"],["pls","Playlistlerin"],["genres","Türler"]];
 function feedOrder(){const saved=(cfg.feed||[]).filter(([k])=>FEEDSEC.some(f=>f[0]==k));for(const[k]of FEEDSEC)if(!saved.some(x=>x[0]==k))saved.push([k,k!="genres"]);return saved}
 // own text instead of "Günaydın": tap the title (or "Başlık" in the home editor)
 function greetEdit(){form("Ana sayfa başlığı",[{k:"g",label:"Başlık",v:cfg.greet||"",ph:"Örn. Selam Tiger"}],v=>{cfg.greet=v.g.slice(0,40);saveCfg();renderFeed();toast(cfg.greet?"Başlık değişti":"Saate göre selamlama geri geldi")},"Boş bırakırsan saate göre selamlar (Günaydın, İyi akşamlar…).")}
@@ -1388,11 +1391,11 @@ function feedEdit(){
 }
 function renderFeed(){
  const h=new Date().getHours(),g=(cfg.greet||"").trim();$("fTitle").textContent=g||(h<5?"İyi geceler":h<12?"Günaydın":h<18?"İyi günler":"İyi akşamlar");
- if(!tracks.length){$("fSub").textContent="Hadi başlayalım";$("fBody").innerHTML=`<div class="empty glass">${ICON.note}<h3>Henüz müzik yok</h3><p>MP3, M4A veya FLAC dosyalarını ekle. Ana sayfa dinledikçe sana göre dolacak.</p><button class="bigadd" data-add>${ICON.add}Müzik ekle</button></div>`;return}
- $("fSub").textContent=`${tracks.length} şarkı · ${albums.length} albüm`;
+ if(!tracks.length){$("fSub").textContent="Hadi başlayalım";$("fBody").innerHTML=`<div class="empty glass">${LOGO}<h3>Henüz müzik yok</h3><p>MP3, M4A veya FLAC dosyalarını ekle. Ana sayfa dinledikçe sana göre dolacak.</p><button class="bigadd" data-add>${ICON.add}Müzik ekle</button></div>`;return}
+ $("fSub").innerHTML=`<span class="fbr">${LOGO}<b>Oynatıcı</b> · </span>${tracks.length} şarkı · ${albums.length} albüm`;
  const recentIds=[...new Set(hist.slice().reverse().map(x=>x[0]))].filter(i=>byId[i]),day=new Date().toDateString();
  const B={
-  wrapped:()=>hist.length>=3?`<button class="wrban" data-wrapped><span style="font-size:30px">✦</span><span><b>Tide Wrapped ${new Date().getFullYear()}</b><small>Dinleme özetin hazır, bak →</small></span></button>`:"",
+  wrapped:()=>hist.length>=3?`<button class="wrban" data-wrapped><span style="font-size:30px">✦</span><span><b>Oynatıcı Wrapped ${new Date().getFullYear()}</b><small>Dinleme özetin hazır, bak →</small></span></button>`:"",
   pins:()=>{const pc=pins.map(viewCard).filter(Boolean);return pc.length?`<div class="h3">Sabitlenenler</div><div class="hs">${pc.join("")}</div>`:""},
   quick:()=>{let qp=[...recentIds.slice(0,6),...seeded(tracks.filter(t=>!recentIds.slice(0,6).includes(t.id)),day+"q").map(t=>t.id)].slice(0,12);qp=seeded(qp,day+"p");
    return`<div class="h3">Hızlı seçimler</div><div class="qp" data-ctx="list" data-q="${qp.join(",")}">${qp.map((id,i)=>rowHTML(byId[id],i,{thumb:1})).join("")}</div>`},
@@ -1609,9 +1612,9 @@ function smartOrder(a,first){
   if(k&&k==prev){for(let j=i+1;j<Math.min(o.length,i+60);j++){const kj=artK(o[j]);if(kj!=prev){[o[i],o[j]]=[o[j],o[i]];break}}}
   prev=artK(o[i])}
  return o}
-let queueBase=[];
+let queueBase=ls.get("qb",[]); // the list in its own order, for switching shuffle off (also after a restart)
 function playList(ids,startId,shuf){
- ids=ids.filter(i=>byId[i]);if(!ids.length)return;queueBase=ids.slice();
+ ids=ids.filter(i=>byId[i]);if(!ids.length)return;queueBase=ids.slice();ls.set("qb",queueBase);
  if(shuf!=null){shuffle=shuf;ls.set("shuffle",shuffle)}
  queue=shuffle?shuffled(ids,startId||null):ids.slice();
  qi=startId?Math.max(0,queue.indexOf(startId)):0;
@@ -1639,7 +1642,7 @@ let lostRun=0;
 function load(id,autoplay,startAt){
  const t=byId[id];if(!t)return;
  if(t.lost||(!t.blob&&!t.path)){cur=id;refreshPlaying();toast("Bu şarkının dosyası kayıp, aynı dosyayı tekrar eklersen geri gelir");dbg("kayıp dosya: "+(t.title||"").slice(0,30));
-  if(autoplay&&queue.length>1&&++lostRun<queue.length)setTimeout(()=>{if(cur==id)next(true)},900);else lostRun=0;return}
+  if(autoplay&&queue.length>1&&++lostRun<queue.length)setTimeout(()=>{if(cur==id)next(repeat!=2)},900);else lostRun=0;return}
  lostRun=0;
  dbg("yükle: "+(t.title||"").slice(0,30)+(autoplay?"":" (beklet)"));cur=id;counted=false;lastT=0;lastCT=0;advId=null;manual();loadAt=Date.now();resumeTries=0;if(autoplay)userPause=false;const old=url,m=mem.get(id);
  if(ENGINE)srcKind="motor";
@@ -1678,7 +1681,7 @@ async function mediaMeta(){
 function next(auto){
  const p=planNext(auto);if(!p)return;
  if(p.stop=="sleep"){sleepEnd=false;wantPlay=false;userPause=true;au.pause();manual();au.currentTime=0;advId=null;toast("Uyku zamanlayıcı: müzik durdu");refreshPlaying();return}
- if(p.same){manual();au.currentTime=0;playSafe();return}
+ if(p.same){counted=false;manual();au.currentTime=0;playSafe();return}
  if(p.stop=="end"){wantPlay=false;userPause=true;au.pause();manual();au.currentTime=0;advId=null;dbg("sıra bitti");refreshPlaying();return}
  if(auto&&radioFirst&&queue[p.i]===radioFirst){radioFirst=null;toast("Sıra bitti, benzer şarkılarla devam ediliyor")}
  qi=p.i;load(queue[qi],true);
@@ -1869,7 +1872,7 @@ function collMenu(){
  const c=coll();
  if(tab!="coll"||!c){
   return sheet([{label:"Müzik ekle",icon:ICON.add,run:pick},{label:"Yeni playlist",icon:ICON.list,run:()=>newPlaylist()},{label:"Ayarlar",icon:ICON.edit,run:settings},
-   {label:"Tide Wrapped",icon:ICON.star,run:openWrapped},
+   {label:"Oynatıcı Wrapped",icon:ICON.star,run:openWrapped},
    {label:"Tüm şarkıları analiz et",icon:ICON.disc,run:async()=>{if(!cfg.analyze)return toast("Önce Ayarlar'dan ses analizini aç");const L=tracks.filter(t=>!t.lost&&(!t.wave||t.rms==null));let n=0;
     if(TA&&ENGINE){let i=0;const work=async()=>{while(i<L.length){const t=L[i++];toast(`Analiz ${++n}/${L.length}`,true);try{await analyze(t)}catch(e){}}};await Promise.all([work(),work(),work(),work()]);return toast(L.length?"Analiz tamamlandı":"Bütün şarkılar zaten analiz edilmiş")}
     for(const t of L){if(document.hidden){toast("Uygulama arka plana geçti, analiz durdu");break}toast(`Analiz ${++n}/${L.length} · ekranı açık tut`,true);await analyze(t)}if(!document.hidden)toast(L.length?"Analiz tamamlandı":"Bütün şarkılar zaten analiz edilmiş")}},
@@ -1926,7 +1929,7 @@ function editTrack(id){
    await put("tracks",t);await moveCover(old,t.ak);writeFileTags(t,false);
    if(view&&view.t=="album"&&view.k==old&&!tracks.some(x=>x.ak==old))view={t:"album",k:t.ak};
    lyrFor=null;build();render();if(cur==id)mediaMeta();toast("Kaydedildi");
-  },TA&&t.path&&cfg.writeTags?"Değişiklikler müzik dosyasına da yazılır.":"Değişiklikler sadece Tide'da geçerli, dosyanın kendisi değişmez.");
+  },TA&&t.path&&cfg.writeTags?"Değişiklikler müzik dosyasına da yazılır.":"Değişiklikler sadece Oynatıcı'da geçerli, dosyanın kendisi değişmez.");
 }
 function editAlbum(k){
  const a=albOf(k);if(!a)return;const t0=byId[a.ids[0]];
@@ -1938,7 +1941,7 @@ function editAlbum(k){
    if(nk!=k){await moveCover(k,nk);if(covers[k]&&!tracks.some(t=>t.ak==k)){delete covers[k];await del("covers",k)}}
    view={t:"album",k:nk};ls.set("view",view);bgK=null;build();render();mediaMeta();toast("Kaydedildi");
    (async()=>{for(const id of a.ids)await writeFileTags(byId[id],!!v.img)})();
-  },"Değişiklikler sadece Tide'da geçerli.");
+  },"Değişiklikler sadece Oynatıcı'da geçerli.");
 }
 async function removeIds(ids){
  const set=new Set(ids);{const ig=new Set(ls.get("ignored",[]));ids.forEach(id=>{const t=byId[id];if(t&&t.path)ig.add(t.path)});ls.set("ignored",[...ig])}
@@ -2044,7 +2047,7 @@ function cardBase(s){
  const g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,s.c);g.addColorStop(1,s.d);x.fillStyle=g;x.fillRect(0,0,1080,1920);
  return{cv,x,ink:s.dark?"#141414":"#ffffff",soft:s.dark?"rgba(20,20,20,.7)":"rgba(255,255,255,.78)"};
 }
-function cardFooter(x,ink){x.fillStyle=ink;x.globalAlpha=.85;x.font='800 40px "Plus Jakarta Sans",sans-serif';x.textAlign="center";x.fillText("Tide",540,1830);x.globalAlpha=1}
+function cardFooter(x,ink){x.fillStyle=ink;x.globalAlpha=.85;x.font='800 40px "Plus Jakarta Sans",sans-serif';x.textAlign="center";x.fillText("Oynatıcı",540,1830);x.globalAlpha=1}
 async function shareCard(id){try{await shareCard0(id)}catch(e){toast("Kart oluşturulamadı")}}
 function lyrTexts(t){const L=parseLRC(t.lyr);return(L?L.map(l=>l.s):String(t.lyr||"").split(/\r?\n/).map(x=>x.replace(/\[[^\]]*\]/g,"").trim())).map(x=>(x||"").trim())}
 function lyrPicker(id,pre){
@@ -2077,7 +2080,7 @@ async function lyricCard(id,pick){
  x.textAlign="left";x.fillStyle=ink;x.font=`800 44px ${F}`;x.fillText(fitText(x,t.title,620),PX+150,Y+120);
  x.fillStyle=soft;x.font=`700 36px ${F}`;x.fillText(fitText(x,t.artist||"",620),PX+150,Y+170);
  x.fillStyle=ink;x.font=`800 ${fs}px ${F}`;let yy=Y+70+120+56+fs*.95;for(const l of wl){if(l===null){yy+=gap;continue}x.fillText(l,PX,yy);yy+=lh}
- cardFooter(x,ink);$("toast").classList.remove("show");await canvasOut(cv,"tide-soz-"+norm(t.title).replace(/ /g,"-").slice(0,40)+".png");
+ cardFooter(x,ink);$("toast").classList.remove("show");await canvasOut(cv,"oynatici-soz-"+norm(t.title).replace(/ /g,"-").slice(0,40)+".png");
 }
 async function shareCard0(id){
  const t=byId[id];if(!t)return;toast("Kart hazırlanıyor…",true);
@@ -2092,7 +2095,7 @@ async function shareCard0(id){
  x.fillStyle=soft;x.font='700 44px "Plus Jakarta Sans",sans-serif';x.fillText(t.artist,540,y+10);y+=40;
  const L=parseLRC(t.lyr);let line="";if(L&&cur==id){const ct=au.currentTime;for(const l of L){if(l.t<=ct+.25&&l.s)line=l.s}}
  if(line){x.fillStyle=ink;x.font='800 56px "Plus Jakarta Sans",sans-serif';y+=110;for(const l of wrapText(x,"“"+line+"”",880).slice(0,4)){x.fillText(l,540,y);y+=70}}
- cardFooter(x,ink);$("toast").classList.remove("show");await canvasOut(cv,"tide-"+norm(t.title).replace(/ /g,"-").slice(0,40)+".png");
+ cardFooter(x,ink);$("toast").classList.remove("show");await canvasOut(cv,"oynatici-"+norm(t.title).replace(/ /g,"-").slice(0,40)+".png");
 }
 
 /* ---------- wrapped ---------- */
@@ -2124,7 +2127,7 @@ function renderWrapped(){
   const peak=W.hours.indexOf(Math.max(...W.hours)),persona=peak<5?"Gece kuşu":peak<11?"Sabahçı":peak<17?"Gündüz dinleyicisi":peak<22?"Akşam keyifçisi":"Gece kuşu";
   const dayN=["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"][W.days.indexOf(Math.max(...W.days))];
   const mx=Math.max(...W.hours)||1;
-  h+=slide(sc(ts.ak),`<p class="wk">Tide Wrapped</p><h2 class="wbig">${esc(P)}</h2><p>Kaydır ve dinleme özetini gör →</p>`);
+  h+=slide(sc(ts.ak),`<p class="wk">Oynatıcı Wrapped</p><h2 class="wbig">${esc(P)}</h2><p>Kaydır ve dinleme özetini gör →</p>`);
   h+=slide(fallback("min"+P),`<p class="wk">Dinleme süren</p><p class="wbig">${W.mins.toLocaleString("tr")}</p><h3>dakika</h3><p>${W.plays} çalma · ${W.songs.length} farklı şarkı · ${W.artists.length} sanatçı</p>`);
   h+=slide(sc(ts.ak),`<p class="wk">En çok dinlediğin şarkı</p><div class="wcv">${art(albOf(ts.ak),true)}</div><h3>${esc(ts.title)}</h3><p>${esc(ts.artist)} · ${W.songs[0][1]} kez</p><button class="pillbtn glass" data-wplay="${ts.id}">${ICON.play.replace('width="26" height="26"','width="16" height="16"')}Çal</button>`);
   const t5=W.songs.slice(0,5);
@@ -2141,12 +2144,12 @@ function renderWrapped(){
 async function shareWrapped(){
  const W=wrapStats(wrPeriod);if(W.plays<3)return;try{await document.fonts.ready}catch(e){}
  const ts=byId[W.songs[0][0]],al=albOf(ts.ak),s=al?al.s:fallback("w"),{cv,x,ink,soft}=cardBase(s),img=await coverImg(ts.ak);
- x.textAlign="left";x.fillStyle=soft;x.font='800 44px "Plus Jakarta Sans",sans-serif';x.fillText("TIDE WRAPPED",100,200);
+ x.textAlign="left";x.fillStyle=soft;x.font='800 44px "Plus Jakarta Sans",sans-serif';x.fillText("OYNATICI WRAPPED",100,200);
  x.fillStyle=ink;x.font='800 120px "Plus Jakarta Sans",sans-serif';x.fillText(PNAME[wrPeriod],100,330);
  if(img){x.save();roundRect(x,100,420,880,880,44);x.clip();const r=Math.max(880/img.width,880/img.height);x.drawImage(img,100+(880-img.width*r)/2,420+(880-img.height*r)/2,img.width*r,img.height*r);x.restore()}
  const rows=[["Dakika",W.mins.toLocaleString("tr")],["Şarkı",ts.title],["Sanatçı",W.artists[0][0]]];let y=img?1400:520;
  for(const[k,v]of rows){x.fillStyle=soft;x.font='700 40px "Plus Jakarta Sans",sans-serif';x.fillText(k,100,y);x.fillStyle=ink;x.font='800 64px "Plus Jakarta Sans",sans-serif';x.fillText(wrapText(x,v,880)[0],100,y+72);y+=150}
- cardFooter(x,ink);await canvasOut(cv,`tide-wrapped-${PNAME[wrPeriod]}.png`);
+ cardFooter(x,ink);await canvasOut(cv,`oynatici-wrapped-${PNAME[wrPeriod]}.png`);
 }
 
 const iosVer=()=>{const m=navigator.userAgent.match(/OS (\d+)_(\d+)(?:_(\d+))?/);return m?`${m[1]}.${m[2]}${m[3]?"."+m[3]:""}`:""};
@@ -2157,7 +2160,7 @@ function bgCheck(){
  const day=Date.now()-864e5,sysStops=dbgLog.filter(([t,m])=>t>day&&/durdu \(sistem\)|başlamadı|reddedildi/.test(m)).length;
  const items=[
   [!!v&&!bad26,"iOS sürümü: "+(v||"bilinmiyor"),bad26?"iOS 26.0 ve 26.1'de ana ekran uygulamalarında ses çıkmama hatası var. Ayarlar → Genel → Yazılım Güncelleme'den güncelle.":"Sorun bilinmiyor."],
-  [standalone(),standalone()?"Ana ekrandan açılmış":"Safari'de açılmış","Arka plan çalma için Tide'ı ana ekrandaki ikondan aç."],
+  [standalone(),standalone()?"Ana ekrandan açılmış":"Safari'de açılmış","Arka plan çalma için Oynatıcı'yı ana ekrandaki ikondan aç."],
   [ses=="playback","Ses oturumu: "+(ses||"desteklenmiyor"),ses=="playback"?"Kilitliyken ses kısılmamalı.":"Bu iOS sürümü ses oturumunu desteklemiyor; kilitliyken ses kısılabilir."],
   [!eq.on,eq.on?"Ekolayzır açık":"Ekolayzır kapalı","Ekolayzır açıkken iPhone arka planda sesi kesebilir."],
   [sysStops==0,`Son 24 saatte ${sysStops} beklenmeyen durma`,sysStops?"Ayrıntılar Tanılama günlüğünde.":"Günlükte sorun yok."]];
@@ -2191,7 +2194,7 @@ function plCover(p){
 
 /* ---------- settings ---------- */
 const SWATCH=["#1d5bd8","#e0233b","#ff5fa8","#8b5cf6","#0ea5a4","#2f8f5b","#f59e0b","#475569"];
-const FONTS={jakarta:['"Plus Jakarta Sans",system-ui,sans-serif',"Tide (varsayılan)"],system:['-apple-system,system-ui,sans-serif',"iPhone (SF Pro)"],rounded:['ui-rounded,"SF Pro Rounded",-apple-system,sans-serif',"Yuvarlak"],serif:['ui-serif,"New York",Georgia,serif',"Serif"],mono:['ui-monospace,"SF Mono",Menlo,monospace',"Mono"]};
+const FONTS={jakarta:['"Plus Jakarta Sans",system-ui,sans-serif',"Oynatıcı (varsayılan)"],system:['-apple-system,system-ui,sans-serif',"iPhone (SF Pro)"],rounded:['ui-rounded,"SF Pro Rounded",-apple-system,sans-serif',"Yuvarlak"],serif:['ui-serif,"New York",Georgia,serif',"Serif"],mono:['ui-monospace,"SF Mono",Menlo,monospace',"Mono"]};
 function applyCfg(){const h=document.documentElement;h.style.setProperty("--font",(FONTS[cfg.font]||FONTS.jakarta)[0]);
  ["r-sharp","r-round"].forEach(c=>h.classList.remove(c));if(cfg.radius!="normal")h.classList.add("r-"+cfg.radius);
  ["bg-flat","bg-deep"].forEach(c=>h.classList.remove(c));if(cfg.bg!="grad")h.classList.add("bg-"+cfg.bg);h.classList.toggle("noblur",!cfg.blur);applyLook();h.classList.toggle("liquid",cfg.look=="liquid");h.classList.toggle("noanim",!cfg.anim);h.classList.toggle("c3",cfg.cols==3);h.style.setProperty("--lyr",cfg.lyr+"px");saveCfg();bgK=null;render()}
@@ -2225,11 +2228,11 @@ $("bgFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
 const THEMEKEYS=["mode","color","amoled","blur","anim","font","radius","bg","look","scale","density","bgMode","bgBlur","bgDim","side","npLayout","pbLyr","pbQ","pbEq","pbMini","css","lyr","cols"];
 function exportTheme(){
  const data={app:"tide-theme",v:1,date:new Date().toISOString(),cfg:Object.fromEntries(THEMEKEYS.map(k=>[k,cfg[k]]))};
- const name="tide-tema.json",blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),file=new File([blob],name,{type:"application/json"});
+ const name="oynatici-tema.json",blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),file=new File([blob],name,{type:"application/json"});
  if(DESK)return download(blob,name);shareFile(file).then(r=>{if(r!="ok")download(blob,name)});
 }
 $("themeFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(err){return toast("Bu dosya okunamadı")}
- if(!d||d.app!="tide-theme"||!d.cfg)return toast("Bu bir Tide teması değil");THEMEKEYS.forEach(k=>{if(k in d.cfg)cfg[k]=d.cfg[k]});if(cfg.bgMode=="custom"&&!covers["bg:custom"])cfg.bgMode="none";applyCfg();closeDlg();toast("Tema yüklendi")};
+ if(!d||d.app!="tide-theme"||!d.cfg)return toast("Bu bir Oynatıcı teması değil");THEMEKEYS.forEach(k=>{if(k in d.cfg)cfg[k]=d.cfg[k]});if(cfg.bgMode=="custom"&&!covers["bg:custom"])cfg.bgMode="none";applyCfg();closeDlg();toast("Tema yüklendi")};
 function settings(){
  const sw=(k,l,hint)=>`<label class="sw">${l}<input type="checkbox" data-cb="${k}" ${cfg[k]?"checked":""}></label>${hint?`<p class="hint" style="margin-top:0">${hint}</p>`:""}`;
  const ch=(k,opts)=>`<div class="chipset">${opts.map(([v,l])=>`<button data-ch="${k}" data-v="${v}" class="${String(cfg[k])==String(v)?"on":""}">${l}</button>`).join("")}</div>`;
@@ -2261,20 +2264,20 @@ function settings(){
   <label>Müzik klasörleri</label><p class="hint" style="margin-top:0">Klasöre attığın her şarkı otomatik eklenir, sildiğin çıkar. Dosyalar kopyalanmaz, yerinden çalınır.</p>
   ${(cfg.folders||[]).map((f,i)=>`<div class="fold"><span>${esc(f)}</span><button data-fdel="${i}" aria-label="Klasörü kaldır">✕</button></div>`).join("")}
   <div class="row2"><button class="glass" data-fadd>Klasör ekle</button>${(cfg.folders||[]).length?`<button class="glass" data-fscan>Şimdi tara</button>`:""}</div>
-  <label>Ses motoru</label>${ch("engine",[["rust","Tide (Rust)"],["web","Tarayıcı"]])}
-  <p class="hint" style="margin-top:0">Tide motoru boşluksuz çalar, geçiş efektleri yapar ve daha az kaynak kullanır. Değişiklik uygulamayı yeniden açınca geçerli olur.</p>
+  <label>Ses motoru</label>${ch("engine",[["rust","Oynatıcı (Rust)"],["web","Tarayıcı"]])}
+  <p class="hint" style="margin-top:0">Oynatıcı motoru boşluksuz çalar, geçiş efektleri yapar ve daha az kaynak kullanır. Değişiklik uygulamayı yeniden açınca geçerli olur.</p>
   ${ENGINE?`<label>Şarkı geçişi</label>${ch("xfade",[["0","Boşluksuz"],["3","3 sn"],["6","6 sn"],["10","10 sn"],["auto","AutoMix"]])}
   <p class="hint" style="margin-top:0">AutoMix şarkının sessiz bitişini atlar ve sonrakini DJ gibi yumuşakça bindirir.</p>`:""}
   ${sw("writeTags","Değişiklikleri müzik dosyasına da yaz","Klasördeki şarkılarda düzenlediğin ya da internetten bulunan bilgiler ve kapak MP3'ün içine kaydedilir. Başka programlarda da doğru görünür.")}
   <label>Kenar çubuğu</label>${ch("side",[["full","Tam"],["icons","Sadece ikonlar"],["hidden","Gizli"]])}
   <label>Çalma ekranı</label>${ch("npLayout",[["side","Yan yana"],["center","Ortada"]])}
   <label>Alt çubuktaki butonlar</label>${sw("pbLyr","Sözler")}${sw("pbQ","Sıradaki")}${sw("pbEq","Ekolayzır")}${sw("pbMini","Mini oynatıcı")}
-  ${sw("tray","Kapatınca tepside çalmaya devam et","Pencereyi kapatınca müzik durmaz, Tide saatin yanındaki tepside kalır. Çıkmak için tepsi ikonuna sağ tıkla → Çıkış.")}
+  ${sw("tray","Kapatınca tepside çalmaya devam et","Pencereyi kapatınca müzik durmaz, Oynatıcı saatin yanındaki tepside kalır. Çıkmak için tepsi ikonuna sağ tıkla → Çıkış.")}
   ${sw("discord","Discord'da dinliyor göster","Discord profilinde çalan şarkı, sanatçı ve kalan süre görünür.")}
   ${cfg.discord?`<label>Discord Application ID</label><input class="cssed" style="min-height:0;height:40px" id="dcId" placeholder="örn. 1234567890123456789" value="${esc(cfg.discordId||"")}">
   <p class="hint" style="margin-top:4px">discord.com/developers/applications → New Application → istediğin adı ver (örn. player) → Application ID'yi kopyala ve buraya yapıştır. Profilinde "… dinliyor" kısmında bu ad yazar; adı sonradan Developer Portal'dan değiştirebilirsin. Discord'da Ayarlar → Etkinlik Gizliliği → "Algılanan etkinlikleri paylaş" açık olmalı.</p><p class="hint" id="dcSt" style="margin-top:2px;font-weight:700"></p>
-  <details class="dcfb"><summary>Kapak bulunamazsa: <b>${esc(cfg.dcFallback&&albOf(cfg.dcFallback)?albOf(cfg.dcFallback).title:"Tide logosu")}</b></summary>
-  <div class="dcfbl"><button class="glass${cfg.dcFallback?"":" on"}" data-dcfb="">Tide logosu</button>${[...albums].sort((a,b)=>a.title.localeCompare(b.title,"tr")).map(a=>`<button class="glass${cfg.dcFallback==a.k?" on":""}" data-dcfb="${esc(a.k)}">${esc(a.title)}<small> · ${esc(a.artist)}</small></button>`).join("")}</div></details>`:""}
+  <details class="dcfb"><summary>Kapak bulunamazsa: <b>${esc(cfg.dcFallback&&albOf(cfg.dcFallback)?albOf(cfg.dcFallback).title:"Oynatıcı logosu")}</b></summary>
+  <div class="dcfbl"><button class="glass${cfg.dcFallback?"":" on"}" data-dcfb="">Oynatıcı logosu</button>${[...albums].sort((a,b)=>a.title.localeCompare(b.title,"tr")).map(a=>`<button class="glass${cfg.dcFallback==a.k?" on":""}" data-dcfb="${esc(a.k)}">${esc(a.title)}<small> · ${esc(a.artist)}</small></button>`).join("")}</div></details>`:""}
   <div class="row2"><button class="glass" data-upd>Güncellemeleri kontrol et</button></div>`:""}
   <h4>Özel CSS ve tema</h4><p class="hint" style="margin-top:0">Kendi CSS'ini yaz (Vencord temaları gibi). Örnek: <code>.np{--ink:#ffe}</code></p>
   <textarea class="cssed" id="cssIn" spellcheck="false" placeholder="/* CSS buraya */">${esc(cfg.css||"")}</textarea>
@@ -2284,7 +2287,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 37 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Oynatıcı · sürüm 38 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};
@@ -2324,12 +2327,12 @@ function exportData(){
   pls:pls.map(p=>({...p,ids:p.ids.map(k).filter(Boolean)})),
   hist:hist.map(([id,ts])=>[k(id),ts]).filter(x=>x[0]),listenSec:listenSec+sessListen,daily,
   meta:Object.fromEntries(tracks.map(t=>[tkey(t),{title:t.title,artist:t.artist,album:t.album,albumArtist:t.albumArtist,no:t.no,year:t.year,genre:t.genre,lyr:t.lyr,plays:t.plays,last:t.last,ak:t.ak}]))};
- const name=`tide-yedek-${new Date().toLocaleDateString("sv")}.json`,blob=new Blob([JSON.stringify(data)],{type:"application/json"}),file=new File([blob],name,{type:"application/json"});
+ const name=`oynatici-yedek-${new Date().toLocaleDateString("sv")}.json`,blob=new Blob([JSON.stringify(data)],{type:"application/json"}),file=new File([blob],name,{type:"application/json"});
  shareFile(file).then(r=>{if(r!="ok")download(blob,name);toast("Yedek hazır, Dosyalar'a kaydet")});
 }
 async function importData(file){
  let d;try{d=JSON.parse(await file.text())}catch(e){return toast("Bu dosya okunamadı")}
- if(!d||d.app!="tide")return toast("Bu bir Tide yedeği değil");
+ if(!d||d.app!="tide")return toast("Bu bir Oynatıcı yedeği değil");
  const idOf={};tracks.forEach(t=>idOf[tkey(t)]=t.id);const m=x=>idOf[x];
  let n=0;for(const[key,v]of Object.entries(d.meta||{})){const id=idOf[key];if(!id)continue;Object.assign(byId[id],v);await put("tracks",byId[id]);n++}
  favs=new Set((d.favs||[]).map(m).filter(Boolean));favAlb=new Set(d.favAlb||[]);saveFavs();
@@ -2355,7 +2358,7 @@ async function folderCover(t){
  return false;
 }
 function trackFromTag(tg,st,i){
- let base=baseNm(st.path).replace(/\.[^.]+$/,""),fa="",ft=base;const mm=base.match(/^(?:\d+[\s.\-_]+)?(.+?)\s+-\s+(.+)$/);if(mm){fa=mm[1];ft=mm[2]}
+ const{fa,ft}=nameParts(baseNm(st.path).replace(/\.[^.]+$/,""));
  const artist=cleanArtist(tg.artist||fa)||"Unknown Artist",album=tg.album||"",albumArtist=cleanArtist(tg.album_artist||""),title=tg.title||ft;
  return{path:st.path,name:baseNm(st.path),size:st.size,mtime:st.mtime,title,artist,album:album||title,albumArtist,no:tg.track||0,disc:tg.disc||1,year:(tg.year||"").slice(0,4),genre:(tg.genre||"").replace(/^\(\d+\)/,""),
   dur:tg.duration||0,ak:keyFor(album,albumArtist,artist,title),lyr:tg.lyrics||""};
@@ -2442,7 +2445,7 @@ const ICONURL="https://tiger1234562.github.io/muzik/icon-512.png";
 let presKey="";
 // what Discord said last time (shown under the setting)
 async function dcState(){if(!/^\d{15,22}$/.test(cfg.discordId||""))return "Application ID gir (15–22 rakam)";if(!byId[cur])return "bir şarkı çal";
- try{return await TA.core.invoke("discord_status")||"bağlanıyor…"}catch(e){return "bu özellik için Tide'ı güncelle"}}
+ try{return await TA.core.invoke("discord_status")||"bağlanıyor…"}catch(e){return "bu özellik için Oynatıcı'yı güncelle"}}
 async function presence(force){
  if(!TA)return;const t=byId[cur];
  if(!cfg.discord||!/^\d{15,22}$/.test(cfg.discordId||"")||!t){if(presKey!=="off"){presKey="off";TA.core.invoke("set_presence",{presence:null}).catch(()=>{})}return}
@@ -2463,14 +2466,14 @@ async function checkUpdate(manualRun){
   const cur=await TA.app.getVersion(),r=await fetch("https://api.github.com/repos/Tiger1234562/muzik/releases/tags/windows");if(!r.ok)throw 0;const d=await r.json();
   const m=(d.name||"").match(/\((\d+\.\d+\.\d+)\)/),latest=m&&m[1];const newer=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++){if(x[i]!=y[i])return x[i]>y[i]}return false};
   if(latest&&newer(latest,cur)){updInfo={v:latest,url:(d.assets||[]).find(a=>/\.exe$/i.test(a.name))?.browser_download_url||d.html_url};deskSide();if(manualRun)toast("Yeni sürüm var: "+latest)}
-  else if(manualRun)toast("Tide güncel ("+cur+")");
+  else if(manualRun)toast("Oynatıcı güncel ("+cur+")");
  }catch(e){if(manualRun)toast("Güncelleme kontrol edilemedi")}
 }
 let updInfo=null,updBusy=false;
 async function selfUpdate(){
  if(!updInfo||updBusy)return;updBusy=true;toast("Güncelleme indiriliyor…",true);
  let un=null;try{un=await TA.event.listen("upd",e=>toast(`Güncelleme indiriliyor %${e.payload}`,true))}catch(e){}
- try{await TA.core.invoke("install_update",{url:updInfo.url});toast("Kuruluyor, Tide birazdan yeniden açılacak",true)}
+ try{await TA.core.invoke("install_update",{url:updInfo.url});toast("Kuruluyor, Oynatıcı birazdan yeniden açılacak",true)}
  catch(e){dbg("güncelleme: "+e);toast("Otomatik güncelleme olmadı, indirme sayfası açılıyor");try{TA.opener.openUrl(updInfo.url)}catch(err){}}
  finally{updBusy=false;un&&un()}
 }
@@ -2520,7 +2523,7 @@ function wideCheck(){const w=DESK&&innerWidth>=820;const h=document.documentElem
 function deskSide(){
  if(!document.documentElement.classList.contains("wide"))return;
  const vw=tab=="coll"&&view?JSON.stringify(view):"";
- $("side").innerHTML=`<div class="brand">Tide</div>
+ $("side").innerHTML=`<div class="brand">${LOGO}<span>Oynatıcı</span></div>
   <button data-sg="feed" class="${tab=="feed"?"on":""}">${SIDEI.feed}Ana sayfa</button>
   <button data-sg="home" class="${tab=="home"?"on":""}">${SIDEI.home}Library</button>
   <button data-sg="search" class="${tab=="search"?"on":""}">${SIDEI.search}Ara</button>
@@ -2798,7 +2801,7 @@ function bulkEdit(ids){
     await put("tracks",t);await moveCover(old,t.ak);
    }
    exitSel();mixCache=null;build();render();toast(`${ts.length} şarkı güncellendi`);
-  },"Boş bıraktığın alanlar değişmez. Değişiklikler sadece Tide'da geçerli.");
+  },"Boş bıraktığın alanlar değişmez. Değişiklikler sadece Oynatıcı'da geçerli.");
 }
 
 /* ---------- iPhone touches ---------- */
@@ -2860,7 +2863,7 @@ if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElemen
  fixTopic();build();
  const last=ls.get("last",null);
  if(last&&byId[last]){const al=albOf(byId[last].ak);if(!ls.get("view",null))view={t:"album",k:al.k};
-  const sq=ls.get("q",null);queue=sq&&sq.ids&&sq.ids.includes(last)?sq.ids.filter(i=>byId[i]):al.ids.slice();qi=queue.indexOf(last);
+  const sq=ls.get("q",null);queue=sq&&sq.ids&&sq.ids.includes(last)?sq.ids.filter(i=>byId[i]):al.ids.slice();qi=sq&&sq.ids&&sq.ids[sq.qi]===last?sq.ids.slice(0,sq.qi+1).filter(i=>byId[i]).length-1:queue.indexOf(last);
   cur=last;mediaMeta();const pos=ls.get("pos",null);resumeAt=pos&&pos.id==last&&pos.t>2?pos.t:0}
  dbg("iOS "+(iosVer()||"?")+(standalone()?" · ana ekran":" · tarayıcı")+" · açılış · ses oturumu: "+((navigator.audioSession&&navigator.audioSession.type)||"yok")+(cur?" · bekleyen: "+(byId[cur].title||"").slice(0,24):""));
  applyCfg();

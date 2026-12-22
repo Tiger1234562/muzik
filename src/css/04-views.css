@@ -165,7 +165,8 @@ html.wide #feedView,html.wide #homeView,html.wide #searchView{padding:28px 36px 
 html.wide .grid,html.wide.c3 .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 html.wide .hs{grid-auto-columns:190px}html.wide .qp{grid-auto-columns:360px}
 html.wide #side{display:flex;flex-direction:column;gap:2px;position:fixed;left:0;top:0;bottom:92px;width:232px;padding:22px 12px 12px;z-index:20;overflow-y:auto;background:color-mix(in srgb,var(--d) 78%,#000);border-right:1px solid var(--line)}
-#side .brand{font-size:26px;font-weight:800;letter-spacing:-.02em;padding:0 12px 16px}
+html.wide .fbr{display:none}.logo{display:block;flex:none}.empty .logo{width:64px;height:70px;margin:0 auto 6px}#fSub .logo{display:inline-block;width:18px;height:20px;vertical-align:-4px;margin-right:6px}#fSub b{color:var(--ink)}
+#side .brand{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800;letter-spacing:-.02em;padding:0 12px 16px}#side .brand .logo{width:28px;height:31px}
 #side button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;font-weight:700;font-size:15px;color:var(--soft);min-height:40px}
 #side button:hover{background:rgba(255,255,255,.08);color:var(--ink)}
 #side button.on{background:rgba(255,255,255,.14);color:var(--ink)}
@@ -227,7 +228,7 @@ html.wide .np.m-lyr .npinfo,html.wide .np.m-q .npinfo{grid-row:3;margin-top:14px
 html.wide .np.m-lyr .stage,html.wide .np.m-q .stage{align-items:stretch}html.wide .np.m-lyr #npLyr,html.wide .np.m-q #npQ{height:100%;width:100%}
 html.wide.side-icons #side{width:72px;padding-left:8px;padding-right:8px}
 html.wide.side-icons #side button{font-size:0;justify-content:center;padding:10px 0}
-html.wide.side-icons #side .brand{font-size:18px;text-align:center;padding:0 0 14px}
+html.wide.side-icons #side .brand{justify-content:center;padding:0 0 14px}html.wide.side-icons #side .brand span{display:none}
 html.wide.side-icons #side h5{font-size:0;margin:12px 0 4px;border-top:1px solid var(--line)}
 html.wide.side-icons #side .pls button span{display:none}
 html.wide.side-icons .app{margin-left:72px}html.wide.side-icons .np{left:72px}

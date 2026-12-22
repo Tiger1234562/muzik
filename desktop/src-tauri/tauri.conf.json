@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Tide",
+        "title": "Oynatıcı",
         "width": 1200,
         "height": 780,
         "minWidth": 380,
@@ -40,7 +40,7 @@
       "nsis"
     ],
     "publisher": "Tiger",
-    "shortDescription": "Tide müzik çalar",
+    "shortDescription": "Oynatıcı müzik çalar",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

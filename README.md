@@ -1,4 +1,6 @@
-# Tide
+# Oynatıcı
+
+(eski adı Tide; kayıt anahtarları, yedek formatı ve Windows kurulum kimliği bilerek `tide` kaldı: değişirse kütüphaneler ve otomatik güncelleme bozulur.)
 
 Local-files music player: iPhone home-screen web app (https://tiger1234562.github.io/muzik/) and a Windows app (`desktop/`, Tauri + Rust).
 

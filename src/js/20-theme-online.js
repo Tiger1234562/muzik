@@ -14,12 +14,12 @@ function theme(s){
 }
 
 /* ---------- online: lyrics & covers ---------- */
-const norm=x=>String(x||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)|\[.*?\]/g,"").replace(/feat\..*$/,"").replace(/[^a-z0-9\u0400-\u04ff\u3040-\u30ff\u4e00-\u9fff]+/g," ").trim();
+const norm=x=>String(x||"").toLowerCase().replace(/ı/g,"i").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)|\[.*?\]/g,"").replace(/feat\..*$/,"").replace(/[^\p{L}\p{N}\p{M}]+/gu," ").trim();
 const near=(a,b)=>{a=norm(a);b=norm(b);return!!a&&!!b&&(a==b||a.includes(b)||b.includes(a))};
 const online=()=>navigator.onLine!==false;
 const tfetch=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined});
 const lyrBusy=new Set(),netFail=new Set();window.addEventListener("online",()=>netFail.clear());
-const LYRV=Date.UTC(2026,11,14,17);
+const LYRV=Date.UTC(2026,11,22,12);
 async function fetchLyrics(t,force){
  if(!t||t.lyr||!online()||lyrBusy.has(t.id))return!!(t&&t.lyr);
  if(!force&&(netFail.has(t.id)||t.lyrMiss&&t.lyrMiss>LYRV&&Date.now()-t.lyrMiss<7*864e5))return false;

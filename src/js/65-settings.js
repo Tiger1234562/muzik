@@ -6,7 +6,7 @@ function bgCheck(){
  const day=Date.now()-864e5,sysStops=dbgLog.filter(([t,m])=>t>day&&/durdu \(sistem\)|başlamadı|reddedildi/.test(m)).length;
  const items=[
   [!!v&&!bad26,"iOS sürümü: "+(v||"bilinmiyor"),bad26?"iOS 26.0 ve 26.1'de ana ekran uygulamalarında ses çıkmama hatası var. Ayarlar → Genel → Yazılım Güncelleme'den güncelle.":"Sorun bilinmiyor."],
-  [standalone(),standalone()?"Ana ekrandan açılmış":"Safari'de açılmış","Arka plan çalma için Tide'ı ana ekrandaki ikondan aç."],
+  [standalone(),standalone()?"Ana ekrandan açılmış":"Safari'de açılmış","Arka plan çalma için Oynatıcı'yı ana ekrandaki ikondan aç."],
   [ses=="playback","Ses oturumu: "+(ses||"desteklenmiyor"),ses=="playback"?"Kilitliyken ses kısılmamalı.":"Bu iOS sürümü ses oturumunu desteklemiyor; kilitliyken ses kısılabilir."],
   [!eq.on,eq.on?"Ekolayzır açık":"Ekolayzır kapalı","Ekolayzır açıkken iPhone arka planda sesi kesebilir."],
   [sysStops==0,`Son 24 saatte ${sysStops} beklenmeyen durma`,sysStops?"Ayrıntılar Tanılama günlüğünde.":"Günlükte sorun yok."]];
@@ -40,7 +40,7 @@ function plCover(p){
 
 /* ---------- settings ---------- */
 const SWATCH=["#1d5bd8","#e0233b","#ff5fa8","#8b5cf6","#0ea5a4","#2f8f5b","#f59e0b","#475569"];
-const FONTS={jakarta:['"Plus Jakarta Sans",system-ui,sans-serif',"Tide (varsayılan)"],system:['-apple-system,system-ui,sans-serif',"iPhone (SF Pro)"],rounded:['ui-rounded,"SF Pro Rounded",-apple-system,sans-serif',"Yuvarlak"],serif:['ui-serif,"New York",Georgia,serif',"Serif"],mono:['ui-monospace,"SF Mono",Menlo,monospace',"Mono"]};
+const FONTS={jakarta:['"Plus Jakarta Sans",system-ui,sans-serif',"Oynatıcı (varsayılan)"],system:['-apple-system,system-ui,sans-serif',"iPhone (SF Pro)"],rounded:['ui-rounded,"SF Pro Rounded",-apple-system,sans-serif',"Yuvarlak"],serif:['ui-serif,"New York",Georgia,serif',"Serif"],mono:['ui-monospace,"SF Mono",Menlo,monospace',"Mono"]};
 function applyCfg(){const h=document.documentElement;h.style.setProperty("--font",(FONTS[cfg.font]||FONTS.jakarta)[0]);
  ["r-sharp","r-round"].forEach(c=>h.classList.remove(c));if(cfg.radius!="normal")h.classList.add("r-"+cfg.radius);
  ["bg-flat","bg-deep"].forEach(c=>h.classList.remove(c));if(cfg.bg!="grad")h.classList.add("bg-"+cfg.bg);h.classList.toggle("noblur",!cfg.blur);applyLook();h.classList.toggle("liquid",cfg.look=="liquid");h.classList.toggle("noanim",!cfg.anim);h.classList.toggle("c3",cfg.cols==3);h.style.setProperty("--lyr",cfg.lyr+"px");saveCfg();bgK=null;render()}
@@ -74,11 +74,11 @@ $("bgFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
 const THEMEKEYS=["mode","color","amoled","blur","anim","font","radius","bg","look","scale","density","bgMode","bgBlur","bgDim","side","npLayout","pbLyr","pbQ","pbEq","pbMini","css","lyr","cols"];
 function exportTheme(){
  const data={app:"tide-theme",v:1,date:new Date().toISOString(),cfg:Object.fromEntries(THEMEKEYS.map(k=>[k,cfg[k]]))};
- const name="tide-tema.json",blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),file=new File([blob],name,{type:"application/json"});
+ const name="oynatici-tema.json",blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),file=new File([blob],name,{type:"application/json"});
  if(DESK)return download(blob,name);shareFile(file).then(r=>{if(r!="ok")download(blob,name)});
 }
 $("themeFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(err){return toast("Bu dosya okunamadı")}
- if(!d||d.app!="tide-theme"||!d.cfg)return toast("Bu bir Tide teması değil");THEMEKEYS.forEach(k=>{if(k in d.cfg)cfg[k]=d.cfg[k]});if(cfg.bgMode=="custom"&&!covers["bg:custom"])cfg.bgMode="none";applyCfg();closeDlg();toast("Tema yüklendi")};
+ if(!d||d.app!="tide-theme"||!d.cfg)return toast("Bu bir Oynatıcı teması değil");THEMEKEYS.forEach(k=>{if(k in d.cfg)cfg[k]=d.cfg[k]});if(cfg.bgMode=="custom"&&!covers["bg:custom"])cfg.bgMode="none";applyCfg();closeDlg();toast("Tema yüklendi")};
 function settings(){
  const sw=(k,l,hint)=>`<label class="sw">${l}<input type="checkbox" data-cb="${k}" ${cfg[k]?"checked":""}></label>${hint?`<p class="hint" style="margin-top:0">${hint}</p>`:""}`;
  const ch=(k,opts)=>`<div class="chipset">${opts.map(([v,l])=>`<button data-ch="${k}" data-v="${v}" class="${String(cfg[k])==String(v)?"on":""}">${l}</button>`).join("")}</div>`;
@@ -110,20 +110,20 @@ function settings(){
   <label>Müzik klasörleri</label><p class="hint" style="margin-top:0">Klasöre attığın her şarkı otomatik eklenir, sildiğin çıkar. Dosyalar kopyalanmaz, yerinden çalınır.</p>
   ${(cfg.folders||[]).map((f,i)=>`<div class="fold"><span>${esc(f)}</span><button data-fdel="${i}" aria-label="Klasörü kaldır">✕</button></div>`).join("")}
   <div class="row2"><button class="glass" data-fadd>Klasör ekle</button>${(cfg.folders||[]).length?`<button class="glass" data-fscan>Şimdi tara</button>`:""}</div>
-  <label>Ses motoru</label>${ch("engine",[["rust","Tide (Rust)"],["web","Tarayıcı"]])}
-  <p class="hint" style="margin-top:0">Tide motoru boşluksuz çalar, geçiş efektleri yapar ve daha az kaynak kullanır. Değişiklik uygulamayı yeniden açınca geçerli olur.</p>
+  <label>Ses motoru</label>${ch("engine",[["rust","Oynatıcı (Rust)"],["web","Tarayıcı"]])}
+  <p class="hint" style="margin-top:0">Oynatıcı motoru boşluksuz çalar, geçiş efektleri yapar ve daha az kaynak kullanır. Değişiklik uygulamayı yeniden açınca geçerli olur.</p>
   ${ENGINE?`<label>Şarkı geçişi</label>${ch("xfade",[["0","Boşluksuz"],["3","3 sn"],["6","6 sn"],["10","10 sn"],["auto","AutoMix"]])}
   <p class="hint" style="margin-top:0">AutoMix şarkının sessiz bitişini atlar ve sonrakini DJ gibi yumuşakça bindirir.</p>`:""}
   ${sw("writeTags","Değişiklikleri müzik dosyasına da yaz","Klasördeki şarkılarda düzenlediğin ya da internetten bulunan bilgiler ve kapak MP3'ün içine kaydedilir. Başka programlarda da doğru görünür.")}
   <label>Kenar çubuğu</label>${ch("side",[["full","Tam"],["icons","Sadece ikonlar"],["hidden","Gizli"]])}
   <label>Çalma ekranı</label>${ch("npLayout",[["side","Yan yana"],["center","Ortada"]])}
   <label>Alt çubuktaki butonlar</label>${sw("pbLyr","Sözler")}${sw("pbQ","Sıradaki")}${sw("pbEq","Ekolayzır")}${sw("pbMini","Mini oynatıcı")}
-  ${sw("tray","Kapatınca tepside çalmaya devam et","Pencereyi kapatınca müzik durmaz, Tide saatin yanındaki tepside kalır. Çıkmak için tepsi ikonuna sağ tıkla → Çıkış.")}
+  ${sw("tray","Kapatınca tepside çalmaya devam et","Pencereyi kapatınca müzik durmaz, Oynatıcı saatin yanındaki tepside kalır. Çıkmak için tepsi ikonuna sağ tıkla → Çıkış.")}
   ${sw("discord","Discord'da dinliyor göster","Discord profilinde çalan şarkı, sanatçı ve kalan süre görünür.")}
   ${cfg.discord?`<label>Discord Application ID</label><input class="cssed" style="min-height:0;height:40px" id="dcId" placeholder="örn. 1234567890123456789" value="${esc(cfg.discordId||"")}">
   <p class="hint" style="margin-top:4px">discord.com/developers/applications → New Application → istediğin adı ver (örn. player) → Application ID'yi kopyala ve buraya yapıştır. Profilinde "… dinliyor" kısmında bu ad yazar; adı sonradan Developer Portal'dan değiştirebilirsin. Discord'da Ayarlar → Etkinlik Gizliliği → "Algılanan etkinlikleri paylaş" açık olmalı.</p><p class="hint" id="dcSt" style="margin-top:2px;font-weight:700"></p>
-  <details class="dcfb"><summary>Kapak bulunamazsa: <b>${esc(cfg.dcFallback&&albOf(cfg.dcFallback)?albOf(cfg.dcFallback).title:"Tide logosu")}</b></summary>
-  <div class="dcfbl"><button class="glass${cfg.dcFallback?"":" on"}" data-dcfb="">Tide logosu</button>${[...albums].sort((a,b)=>a.title.localeCompare(b.title,"tr")).map(a=>`<button class="glass${cfg.dcFallback==a.k?" on":""}" data-dcfb="${esc(a.k)}">${esc(a.title)}<small> · ${esc(a.artist)}</small></button>`).join("")}</div></details>`:""}
+  <details class="dcfb"><summary>Kapak bulunamazsa: <b>${esc(cfg.dcFallback&&albOf(cfg.dcFallback)?albOf(cfg.dcFallback).title:"Oynatıcı logosu")}</b></summary>
+  <div class="dcfbl"><button class="glass${cfg.dcFallback?"":" on"}" data-dcfb="">Oynatıcı logosu</button>${[...albums].sort((a,b)=>a.title.localeCompare(b.title,"tr")).map(a=>`<button class="glass${cfg.dcFallback==a.k?" on":""}" data-dcfb="${esc(a.k)}">${esc(a.title)}<small> · ${esc(a.artist)}</small></button>`).join("")}</div></details>`:""}
   <div class="row2"><button class="glass" data-upd>Güncellemeleri kontrol et</button></div>`:""}
   <h4>Özel CSS ve tema</h4><p class="hint" style="margin-top:0">Kendi CSS'ini yaz (Vencord temaları gibi). Örnek: <code>.np{--ink:#ffe}</code></p>
   <textarea class="cssed" id="cssIn" spellcheck="false" placeholder="/* CSS buraya */">${esc(cfg.css||"")}</textarea>
@@ -133,7 +133,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Tide · sürüm 37 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Oynatıcı · sürüm 38 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};
@@ -173,12 +173,12 @@ function exportData(){
   pls:pls.map(p=>({...p,ids:p.ids.map(k).filter(Boolean)})),
   hist:hist.map(([id,ts])=>[k(id),ts]).filter(x=>x[0]),listenSec:listenSec+sessListen,daily,
   meta:Object.fromEntries(tracks.map(t=>[tkey(t),{title:t.title,artist:t.artist,album:t.album,albumArtist:t.albumArtist,no:t.no,year:t.year,genre:t.genre,lyr:t.lyr,plays:t.plays,last:t.last,ak:t.ak}]))};
- const name=`tide-yedek-${new Date().toLocaleDateString("sv")}.json`,blob=new Blob([JSON.stringify(data)],{type:"application/json"}),file=new File([blob],name,{type:"application/json"});
+ const name=`oynatici-yedek-${new Date().toLocaleDateString("sv")}.json`,blob=new Blob([JSON.stringify(data)],{type:"application/json"}),file=new File([blob],name,{type:"application/json"});
  shareFile(file).then(r=>{if(r!="ok")download(blob,name);toast("Yedek hazır, Dosyalar'a kaydet")});
 }
 async function importData(file){
  let d;try{d=JSON.parse(await file.text())}catch(e){return toast("Bu dosya okunamadı")}
- if(!d||d.app!="tide")return toast("Bu bir Tide yedeği değil");
+ if(!d||d.app!="tide")return toast("Bu bir Oynatıcı yedeği değil");
  const idOf={};tracks.forEach(t=>idOf[tkey(t)]=t.id);const m=x=>idOf[x];
  let n=0;for(const[key,v]of Object.entries(d.meta||{})){const id=idOf[key];if(!id)continue;Object.assign(byId[id],v);await put("tracks",byId[id]);n++}
  favs=new Set((d.favs||[]).map(m).filter(Boolean));favAlb=new Set(d.favAlb||[]);saveFavs();

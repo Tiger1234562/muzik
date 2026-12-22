@@ -20,7 +20,7 @@ BLOCK = ("lrclib", "itunes", "musicbrainz", "coverartarchive", "api.github")
 @pytest.fixture(scope="session")
 def base_url():
     OUT.mkdir(exist_ok=True)
-    if not (MEDIA / "a.mp3").exists():
+    if not (MEDIA / "01 - Quiet Song.mp3").exists():
         subprocess.run([str(ROOT / "tests" / "make_media.sh"), str(MEDIA)], check=True)
     subprocess.run(["node", str(ROOT / "build.mjs"), "--test", str(OUT / "index.html")], check=True)
     for f in ASSETS:

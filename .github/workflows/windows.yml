@@ -73,6 +73,6 @@ jobs:
         run: |
           gh release delete windows -y --cleanup-tag || true
           gh release create windows Tide-Setup.exe \
-            --title "Tide for Windows (0.1.${{ github.run_number }})" \
-            --notes "Tide müzik çalar, Windows kurulumu. Tide-Setup.exe dosyasını indir ve çalıştır. Windows 'bilinmeyen yayıncı' uyarısı verirse: Ek bilgi → Yine de çalıştır." \
+            --title "Oynatıcı for Windows (0.1.${{ github.run_number }})" \
+            --notes "Oynatıcı müzik çalar, Windows kurulumu. Tide-Setup.exe dosyasını indir ve çalıştır. Windows 'bilinmeyen yayıncı' uyarısı verirse: Ek bilgi → Yine de çalıştır." \
             --target "${{ github.sha }}" --latest

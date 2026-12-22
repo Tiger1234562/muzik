@@ -77,14 +77,14 @@ function renderHome(){
  else if(lib=="stats"){
   const plays=tracks.reduce((s,t)=>s+(t.plays||0),0),top=tracks.filter(t=>t.plays).sort((a,b)=>b.plays-a.plays).slice(0,10),rec=tracks.filter(t=>t.last).sort((a,b)=>b.last-a.last).slice(0,10);
   const ac={};tracks.forEach(t=>{if(t.plays)ac[t.artist]=(ac[t.artist]||0)+t.plays});const ta=Object.entries(ac).sort((a,b)=>b[1]-a[1])[0];
-  const lt=listenSec+sessListen;h+=`<button class="wrban" data-wrapped><span style="font-size:30px">✦</span><span><b>Tide Wrapped</b><small>Bu ay, bu yıl ve tüm zamanlar</small></span></button>`;
+  const lt=listenSec+sessListen;h+=`<button class="wrban" data-wrapped><span style="font-size:30px">✦</span><span><b>Oynatıcı Wrapped</b><small>Bu ay, bu yıl ve tüm zamanlar</small></span></button>`;
   h+=`<div class="stats"><div class="stat glass"><b>${plays}</b><span>toplam çalma</span></div><div class="stat glass"><b>${lt>=3600?(lt/3600).toFixed(1)+" sa":Math.round(lt/60)+" dk"}</b><span>dinleme süresi</span></div><div class="stat glass" style="grid-column:1/-1"><b style="font-size:22px">${ta?esc(ta[0]):"Henüz yok"}</b><span>en çok dinlediğin sanatçı${ta?` · ${ta[1]} çalma`:""}</span></div></div>`+
    calHTML()+(top.length?`<div class="h3">En çok çalınanlar</div>`+listBox(top,"list",{thumb:1,plays:1}):"")+(rec.length?`<div class="h3">Son çalınanlar</div>`+listBox(rec,"list",{thumb:1,sub:1}):"")+
    (!plays&&!hist.length?`<p class="vs" style="margin-top:16px">Bir şarkı 30 saniye çalınca sayılır.</p>`:`<div class="row2" style="display:flex;margin-top:14px"><button class="pillbtn glass" data-hist>Tüm dinleme geçmişi</button></div>`);
  }
  $("hBody").innerHTML=h;watchChunks($("hBody"));watchAlb($("hBody"));
 }
-const FEEDSEC=[["wrapped","Tide Wrapped"],["pins","Sabitlenenler"],["quick","Hızlı seçimler"],["mixes","Senin için mixler"],["recent","Son dinlenenler"],["newalb","Son eklenen albümler"],["pls","Playlistlerin"],["genres","Türler"]];
+const FEEDSEC=[["wrapped","Oynatıcı Wrapped"],["pins","Sabitlenenler"],["quick","Hızlı seçimler"],["mixes","Senin için mixler"],["recent","Son dinlenenler"],["newalb","Son eklenen albümler"],["pls","Playlistlerin"],["genres","Türler"]];
 function feedOrder(){const saved=(cfg.feed||[]).filter(([k])=>FEEDSEC.some(f=>f[0]==k));for(const[k]of FEEDSEC)if(!saved.some(x=>x[0]==k))saved.push([k,k!="genres"]);return saved}
 // own text instead of "Günaydın": tap the title (or "Başlık" in the home editor)
 function greetEdit(){form("Ana sayfa başlığı",[{k:"g",label:"Başlık",v:cfg.greet||"",ph:"Örn. Selam Tiger"}],v=>{cfg.greet=v.g.slice(0,40);saveCfg();renderFeed();toast(cfg.greet?"Başlık değişti":"Saate göre selamlama geri geldi")},"Boş bırakırsan saate göre selamlar (Günaydın, İyi akşamlar…).")}
@@ -102,11 +102,11 @@ function feedEdit(){
 }
 function renderFeed(){
  const h=new Date().getHours(),g=(cfg.greet||"").trim();$("fTitle").textContent=g||(h<5?"İyi geceler":h<12?"Günaydın":h<18?"İyi günler":"İyi akşamlar");
- if(!tracks.length){$("fSub").textContent="Hadi başlayalım";$("fBody").innerHTML=`<div class="empty glass">${ICON.note}<h3>Henüz müzik yok</h3><p>MP3, M4A veya FLAC dosyalarını ekle. Ana sayfa dinledikçe sana göre dolacak.</p><button class="bigadd" data-add>${ICON.add}Müzik ekle</button></div>`;return}
- $("fSub").textContent=`${tracks.length} şarkı · ${albums.length} albüm`;
+ if(!tracks.length){$("fSub").textContent="Hadi başlayalım";$("fBody").innerHTML=`<div class="empty glass">${LOGO}<h3>Henüz müzik yok</h3><p>MP3, M4A veya FLAC dosyalarını ekle. Ana sayfa dinledikçe sana göre dolacak.</p><button class="bigadd" data-add>${ICON.add}Müzik ekle</button></div>`;return}
+ $("fSub").innerHTML=`<span class="fbr">${LOGO}<b>Oynatıcı</b> · </span>${tracks.length} şarkı · ${albums.length} albüm`;
  const recentIds=[...new Set(hist.slice().reverse().map(x=>x[0]))].filter(i=>byId[i]),day=new Date().toDateString();
  const B={
-  wrapped:()=>hist.length>=3?`<button class="wrban" data-wrapped><span style="font-size:30px">✦</span><span><b>Tide Wrapped ${new Date().getFullYear()}</b><small>Dinleme özetin hazır, bak →</small></span></button>`:"",
+  wrapped:()=>hist.length>=3?`<button class="wrban" data-wrapped><span style="font-size:30px">✦</span><span><b>Oynatıcı Wrapped ${new Date().getFullYear()}</b><small>Dinleme özetin hazır, bak →</small></span></button>`:"",
   pins:()=>{const pc=pins.map(viewCard).filter(Boolean);return pc.length?`<div class="h3">Sabitlenenler</div><div class="hs">${pc.join("")}</div>`:""},
   quick:()=>{let qp=[...recentIds.slice(0,6),...seeded(tracks.filter(t=>!recentIds.slice(0,6).includes(t.id)),day+"q").map(t=>t.id)].slice(0,12);qp=seeded(qp,day+"p");
    return`<div class="h3">Hızlı seçimler</div><div class="qp" data-ctx="list" data-q="${qp.join(",")}">${qp.map((id,i)=>rowHTML(byId[id],i,{thumb:1})).join("")}</div>`},

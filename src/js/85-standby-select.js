@@ -58,7 +58,7 @@ function bulkEdit(ids){
     await put("tracks",t);await moveCover(old,t.ak);
    }
    exitSel();mixCache=null;build();render();toast(`${ts.length} şarkı güncellendi`);
-  },"Boş bıraktığın alanlar değişmez. Değişiklikler sadece Tide'da geçerli.");
+  },"Boş bıraktığın alanlar değişmez. Değişiklikler sadece Oynatıcı'da geçerli.");
 }
 
 /* ---------- iPhone touches ---------- */

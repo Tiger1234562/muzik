@@ -210,3 +210,59 @@ def test_custom_home_title(phone):
     phone.page.wait_for_timeout(300)
     assert phone.page.text_content("#fTitle") in ("İyi geceler", "Günaydın", "İyi günler", "İyi akşamlar")
     phone.check_ok()
+
+
+def restart(phone):
+    phone.page.wait_for_timeout(400)
+    phone.page.reload()
+    phone.page.wait_for_function("window.__T&&window.__T.cur")
+    phone.page.wait_for_timeout(300)
+
+
+def test_names_from_untagged_files(phone):
+    """'01 - Title' is a track number, '50 Men - Title' is an artist."""
+    phone.add("01 - Quiet Song.mp3", "50 Men - Loud Song.mp3", "03. Duo Z - Third Song.mp3")
+    t = {tuple(x) for x in phone.js("return T.tracks.map(x=>[x.title,x.artist])")}
+    assert t == {("Quiet Song", "Unknown Artist"), ("Loud Song", "50 Men"), ("Third Song", "Duo Z")}
+
+
+def test_shuffle_off_after_restart_restores_order(phone):
+    phone.add(*ALL)
+    names = ["Song A", "Song B", "Song C", "Song D", "Song E"]
+    phone.play_titles(names, "Song A")
+    phone.js("const id=t=>T.tracks.find(x=>x.title==t).id;T.shuffle=true;localStorage.setItem('tide.shuffle','true');"
+             "T.setQ(['Song A','Song D','Song B','Song E','Song C'].map(id),0)")
+    restart(phone)
+    phone.page.evaluate("document.getElementById('npShuf').click()")
+    assert phone.state()["q"] == names
+
+
+def test_same_song_twice_keeps_its_place_after_restart(phone):
+    phone.add(*ALL)
+    phone.play_titles(["Song A", "Song B", "Song A", "Song C"])
+    phone.js("T.next();T.next()")
+    phone.page.wait_for_timeout(500)
+    assert phone.state()["qi"] == 2
+    restart(phone)
+    assert phone.state()["qi"] == 2
+
+
+def test_lrc_offset_and_word_times(phone):
+    r = phone.js("return T.parseLRC('[offset:+500]\\n[00:10.00]<00:10.00>one <00:10.50>two\\n[00:12.00]three')")
+    assert [x["s"] for x in r] == ["one two", "three"]
+    assert [x["t"] for x in r] == [9.5, 11.5]
+
+
+def test_name_matching_turkish_and_korean(phone):
+    assert phone.js("return T.norm('Yalnızlık')") == "yalnizlik"
+    assert phone.js("return T.near('봄날','봄날')")
+    assert not phone.js("return T.near('봄날','눈물')")
+
+
+def test_repeat_one_leaves_a_lost_song(phone):
+    """With repeat-one on, a song whose file is lost must not play another song's audio under its name."""
+    phone.add(*ALL)
+    phone.play_titles(["Song A", "Song B", "Song C"])
+    phone.js("T.repeat=2;const b=T.tracks.find(x=>x.title=='Song B');b.lost=true;T.next()")
+    phone.page.wait_for_timeout(1800)
+    assert phone.title() == "Song C", phone.state()

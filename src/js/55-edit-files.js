@@ -26,7 +26,7 @@ function editTrack(id){
    await put("tracks",t);await moveCover(old,t.ak);writeFileTags(t,false);
    if(view&&view.t=="album"&&view.k==old&&!tracks.some(x=>x.ak==old))view={t:"album",k:t.ak};
    lyrFor=null;build();render();if(cur==id)mediaMeta();toast("Kaydedildi");
-  },TA&&t.path&&cfg.writeTags?"Değişiklikler müzik dosyasına da yazılır.":"Değişiklikler sadece Tide'da geçerli, dosyanın kendisi değişmez.");
+  },TA&&t.path&&cfg.writeTags?"Değişiklikler müzik dosyasına da yazılır.":"Değişiklikler sadece Oynatıcı'da geçerli, dosyanın kendisi değişmez.");
 }
 function editAlbum(k){
  const a=albOf(k);if(!a)return;const t0=byId[a.ids[0]];
@@ -38,7 +38,7 @@ function editAlbum(k){
    if(nk!=k){await moveCover(k,nk);if(covers[k]&&!tracks.some(t=>t.ak==k)){delete covers[k];await del("covers",k)}}
    view={t:"album",k:nk};ls.set("view",view);bgK=null;build();render();mediaMeta();toast("Kaydedildi");
    (async()=>{for(const id of a.ids)await writeFileTags(byId[id],!!v.img)})();
-  },"Değişiklikler sadece Tide'da geçerli.");
+  },"Değişiklikler sadece Oynatıcı'da geçerli.");
 }
 async function removeIds(ids){
  const set=new Set(ids);{const ig=new Set(ls.get("ignored",[]));ids.forEach(id=>{const t=byId[id];if(t&&t.path)ig.add(t.path)});ls.set("ignored",[...ig])}

@@ -1,6 +1,6 @@
-# Tide for Windows
+# Oynatıcı for Windows
 
-Tide web uygulamasının Tauri (Rust + WebView2) ile Windows masaüstü sürümü. Electron yok: sistemdeki WebView2 kullanılır.
+Oynatıcı web uygulamasının Tauri (Rust + WebView2) ile Windows masaüstü sürümü. Electron yok: sistemdeki WebView2 kullanılır.
 
 - Kurulum: Releases → `windows` → `Tide-Setup.exe`
 - Derleme: `main` dalına her push'ta GitHub Actions (`.github/workflows/windows.yml`) Windows'ta derler ve sürümü yayınlar.

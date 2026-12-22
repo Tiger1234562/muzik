@@ -278,7 +278,7 @@ fn setup_media(app: &tauri::App) {
     use souvlaki::{MediaControlEvent, MediaControls, PlatformConfig};
     let Some(w) = app.get_webview_window("main") else { return };
     let Ok(hwnd) = w.hwnd() else { return };
-    let cfg = PlatformConfig { display_name: "Tide", dbus_name: "tide", hwnd: Some(hwnd.0 as *mut std::ffi::c_void) };
+    let cfg = PlatformConfig { display_name: "Oynatıcı", dbus_name: "tide", hwnd: Some(hwnd.0 as *mut std::ffi::c_void) };
     let Ok(mut mc) = MediaControls::new(cfg) else { return };
     let handle = app.handle().clone();
     let _ = mc.attach(move |ev: MediaControlEvent| {
@@ -398,7 +398,7 @@ fn discord_thread(rx: mpsc::Receiver<Option<Presence>>, status: Arc<Mutex<String
             }
         } else {
             let details = dstr(&p.title, "Bilinmeyen şarkı");
-            let state = dstr(&p.artist, "Tide");
+            let state = dstr(&p.artist, "Oynatıcı");
             // no album (or the same as the title): leave the line out instead of repeating the title
             let large = dstr(&p.album, "");
             let mut assets = activity::Assets::new();
@@ -728,11 +728,11 @@ fn main() {
             let toggle = MenuItemBuilder::with_id("toggle", "Çal / Duraklat").build(app)?;
             let next = MenuItemBuilder::with_id("next", "Sonraki").build(app)?;
             let prev = MenuItemBuilder::with_id("prev", "Önceki").build(app)?;
-            let show = MenuItemBuilder::with_id("show", "Tide'ı göster").build(app)?;
+            let show = MenuItemBuilder::with_id("show", "Oynatıcı'yı göster").build(app)?;
             let mini = MenuItemBuilder::with_id("mini", "Mini oynatıcı").build(app)?;
             let quit = MenuItemBuilder::with_id("quit", "Çıkış").build(app)?;
             let menu = MenuBuilder::new(app).items(&[&toggle, &prev, &next]).separator().items(&[&show, &mini]).separator().item(&quit).build()?;
-            let mut tray = TrayIconBuilder::with_id("tide").tooltip("Tide").menu(&menu).show_menu_on_left_click(false);
+            let mut tray = TrayIconBuilder::with_id("tide").tooltip("Oynatıcı").menu(&menu).show_menu_on_left_click(false);
             if let Some(icon) = app.default_window_icon() {
                 tray = tray.icon(icon.clone());
             }
@@ -773,7 +773,7 @@ fn main() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("Tide başlatılamadı");
+        .expect("Oynatıcı başlatılamadı");
 }
 
 #[cfg(all(test, unix))]
@@ -846,7 +846,7 @@ mod discord_tests {
         assert!(wait(&st, "görünüyor").contains("görünüyor"), "{}", st.lock().unwrap());
         let a = seen.lock().unwrap().last().unwrap()["args"]["activity"].clone();
         assert_eq!(a["details"], "A ");
-        assert_eq!(a["state"], "Tide");
+        assert_eq!(a["state"], "Oynatıcı");
         assert!(a["assets"].get("large_text").is_none(), "no album → no repeated line");
         assert_eq!(a["type"], 2);
         let mut bad = p("Album");
