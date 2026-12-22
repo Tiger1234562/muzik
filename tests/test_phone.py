@@ -11,6 +11,11 @@ def seek_end(app, before=0.6):
     app.js(f"T.seekTo(T.au.duration-{before})")
 
 
+def settled(phone):
+    """Wait until no transition is running (slow machines), endless animations aside."""
+    phone.page.wait_for_function("document.getAnimations().every(a=>a.playState!='running'||a.effect.getTiming().iterations==Infinity||a.effect.getTiming().duration>5000)")
+
+
 def test_import_and_tags(phone):
     phone.add(*ALL, "short.mp3", "topic.mp3", "xss.mp3", "a.lrc")
     t = phone.js("return T.tracks.map(x=>[x.title,x.artist,x.album])")
@@ -35,6 +40,7 @@ def test_safe_areas_and_touch_targets(phone):
     problems = {}
     def audit(name):
         phone.page.wait_for_timeout(450)
+        settled(phone)
         p = phone.page.evaluate(AUDIT)
         if p:
             problems[name] = p
@@ -357,6 +363,7 @@ def test_swipe_cover_and_pull_down(phone):
     assert phone.page.evaluate("document.getElementById('npArt').style.transform") == ""
     phone.js("T.trackMenu(T.cur,'np')")
     phone.page.wait_for_timeout(500)
+    settled(phone)
     s = phone.page.evaluate("(()=>{const r=document.getElementById('sheet').getBoundingClientRect();return[r.x+r.width/2,r.y+20]})()")
     touch(phone, s[0], s[1], s[0], s[1] + 200)
     phone.page.wait_for_timeout(500)
