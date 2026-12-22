@@ -68,7 +68,7 @@ function load(id,autoplay,startAt){
 }
 function refreshPlaying(){
  renderPlayer();
- if(tab=="coll")renderColl();
+ if(tab=="coll")collPlaying();
  else document.querySelectorAll("#hBody .row[data-id],#res .row[data-id],#fBody .row[data-id]").forEach(r=>r.classList.toggle("cur",r.dataset.id==cur));
  const c=coll();theme(np&&byId[cur]?(albOf(byId[cur].ak)?.s):tab=="coll"&&c?c.s:(c?c.s:null));
 }

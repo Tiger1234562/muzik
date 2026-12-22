@@ -64,11 +64,17 @@ $("npLyr").addEventListener("click",async e=>{
  el.addEventListener("click",e=>{if(Date.now()-lpFired<700){e.stopImmediatePropagation();e.preventDefault()}},true);}
 
 /* ---------- queue view ---------- */
+const QN=60;let qShown=QN,qKey=""; // rows drawn so far; more follow while scrolling
+const queueKey=()=>[cur,qi,qShown,favs.has(cur),!!byId[cur]?.lost,queue.length,queue.slice(qi+1,qi+1+qShown).join()].join("|");
+function queueSync(){if(qKey!=queueKey())renderQueue()}
+const qRow=(id,i)=>`<div class="row qrow" data-qi="${qi+1+i}" data-id="${id}" role="button" tabindex="0"><i class="th">${artT(byId[id])}</i><div class="rt"><strong>${esc(byId[id].title)}</strong><small>${esc(byId[id].artist)}</small></div><button class="rm" data-qdel aria-label="Sıradan çıkar">${ICON.x}</button><span class="hd" aria-label="Sürükle">${ICON.grip}</span></div>`;
+$("npQ").addEventListener("scroll",()=>{const el=$("npQ");if(npMode!="q"||el.scrollTop+el.clientHeight<el.scrollHeight-900)return;const up=queue.slice(qi+1);if(qShown>=up.length||el.querySelector(".lift"))return;
+ el.insertAdjacentHTML("beforeend",up.slice(qShown,qShown+QN).map((id,i)=>qRow(id,qShown+i)).join(""));qShown+=QN;qKey=queueKey()},{passive:true});
 function renderQueue(){
  const el=$("npQ"),t=byId[cur];if(!t){el.innerHTML="";return}
  const up=queue.slice(qi+1).filter(id=>byId[id]);
  el.innerHTML=`<div class="qh">Şimdi çalıyor</div>`+rowHTML(t,0,{thumb:1,sub:1})+`<div class="qh">Sıradaki · ${up.length}${up.length>1?`<button class="pillbtn glass" data-qshuf>${ICON.shuf}Karıştır</button><button class="pillbtn glass" data-qclear>Temizle</button>`:""}</div>`+
-  (up.length?up.map((id,i)=>`<div class="row qrow" data-qi="${qi+1+i}" data-id="${id}" role="button" tabindex="0"><i class="th">${artT(byId[id])}</i><div class="rt"><strong>${esc(byId[id].title)}</strong><small>${esc(byId[id].artist)}</small></div><button class="rm" data-qdel aria-label="Sıradan çıkar">${ICON.x}</button><span class="hd" aria-label="Sürükle">${ICON.grip}</span></div>`).join(""):`<div class="nores">Sıra boş</div>`);
+  (up.length?up.slice(0,qShown).map(qRow).join(""):`<div class="nores">Sıra boş</div>`);qKey=queueKey();
 }
 $("npQ").addEventListener("click",e=>{
  const r=e.target.closest(".row")||e.target.closest(".qh");if(!r)return;
@@ -89,7 +95,7 @@ function makeDrag(el,rowSel,done,inner){
  const end=()=>{if(!drag)return;drag.r.classList.remove("lift");drag=null;haptic();done([...el.querySelectorAll(rowSel)].map(r=>r.dataset.id))};
  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
 }
-makeDrag($("npQ"),".qrow",ids=>{queue=[...queue.slice(0,qi+1),...ids];saveQ();renderQueue()},true);
+makeDrag($("npQ"),".qrow",ids=>{queue=[...queue.slice(0,qi+1),...ids,...queue.slice(qi+1+ids.length)];saveQ();renderQueue()},true);
 makeDrag($("tracks"),".row[data-id]",ids=>{const c=coll();if(c&&c.kind=="pl"){c.p.ids=ids.concat(c.p.ids.filter(i=>!ids.includes(i)));savePls();renderColl()}});
 
 /* ---------- player ---------- */

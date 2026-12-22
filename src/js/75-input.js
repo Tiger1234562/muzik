@@ -88,7 +88,7 @@ $("npShuf").onclick=()=>{shuffle=!shuffle;ls.set("shuffle",shuffle);if(queue.len
 $("npRep").onclick=()=>{repeat=(repeat+1)%3;ls.set("repeat",repeat);saveQ();renderPlayer();toast(["Tekrar kapalı","Hepsini tekrarla","Bu şarkıyı tekrarla"][repeat])};
 $("npFav").onclick=()=>{if(!cur)return;haptic();favs.has(cur)?favs.delete(cur):favs.add(cur);saveFavs();render();toast(favs.has(cur)?"Favorilere eklendi":"Favorilerden çıkarıldı")};
 $("bLyr").onclick=()=>{npMode=npMode=="lyr"?"art":"lyr";lyrFor=null;lyrIdx=-1;renderPlayer()};
-$("bQ").onclick=()=>{npMode=npMode=="q"?"art":"q";renderPlayer()};
+$("bQ").onclick=()=>{qShown=QN;npMode=npMode=="q"?"art":"q";renderPlayer()};
 $("bViz").onclick=()=>{npMode=npMode=="viz"?"art":"viz";renderPlayer();if(npMode=="viz")analyze(byId[cur])};
 $("bSleep").onclick=sleepMenu;$("bEq").onclick=eqPanel;
 const seek=$("seek");

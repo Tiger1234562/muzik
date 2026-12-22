@@ -266,3 +266,121 @@ def test_repeat_one_leaves_a_lost_song(phone):
     phone.js("T.repeat=2;const b=T.tracks.find(x=>x.title=='Song B');b.lost=true;T.next()")
     phone.page.wait_for_timeout(1800)
     assert phone.title() == "Song C", phone.state()
+
+
+def big_library(phone, n=420):
+    """n songs in one playlist (they share one small audio file) — the long-list case."""
+    phone.add("a.mp3", "d.mp3")
+    phone.js(f"""const b=T.tracks[0].blob;for(let i=0;i<{n};i++)T.tracks.push({{id:'z'+i,name:'z'+i+'.mp3',size:9,blob:b,title:'Z '+i,artist:'Art '+(i%30),
+      album:'Alb '+(i/10|0),albumArtist:'',no:i%10+1,disc:1,year:'',genre:'',dur:12,ak:'alb'+(i/10|0),added:i,plays:0,last:0,lyr:''}});
+      T.pls.push({{id:'big',name:'Big',ids:T.tracks.filter(t=>t.id[0]=='z').map(t=>t.id),created:1}});T.build();T.openColl({{t:'pl',id:'big'}})""")
+    phone.page.wait_for_timeout(400)
+
+
+def rows(phone, sel):
+    return phone.page.evaluate("s=>[...document.querySelectorAll(s)].map(r=>r.dataset.id)", sel)
+
+
+def touch(phone, x0, y0, x1, y1, steps=8, ms=12):
+    ev = lambda t, x, y: phone.cdp.send("Input.dispatchTouchEvent", {"type": t, "touchPoints": [] if t == "touchEnd" else [{"x": x, "y": y}]})
+    ev("touchStart", x0, y0)
+    for i in range(1, steps + 1):
+        ev("touchMove", x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps)
+        phone.page.wait_for_timeout(ms)
+    ev("touchEnd", 0, 0)
+
+
+def test_long_playlist_is_drawn_in_parts(phone):
+    big_library(phone)
+    assert len(rows(phone, "#tracks .row")) < 420, "a long playlist should not be drawn at once"
+    first = phone.page.evaluate("window.__r=document.querySelectorAll('#tracks .row')[5];__r.dataset.id")
+    phone.page.tap("#tracks .row >> nth=0")
+    phone.wait_for("!T.au.paused", 8000, "playing")
+    phone.page.wait_for_timeout(300)
+    assert phone.page.evaluate("[...document.querySelectorAll('#tracks .row.cur')].map(r=>r.dataset.id)") == ["z0"]
+    phone.js("T.next()")
+    phone.page.wait_for_timeout(300)
+    assert phone.page.evaluate("[...document.querySelectorAll('#tracks .row.cur')].map(r=>r.dataset.id)") == ["z1"]
+    assert phone.page.evaluate("__r.isConnected"), "rows that did not change must stay in place"
+    assert first == "z5" and len(phone.state()["q"]) == 420, "the whole list plays, not only the drawn part"
+    for _ in range(12):
+        phone.page.evaluate("scrollTo(0,1e6)")
+        phone.page.wait_for_timeout(120)
+    assert rows(phone, "#tracks .row") == [f"z{i}" for i in range(420)]
+    phone.check_ok()
+
+
+def test_reorder_in_long_lists_keeps_the_rest(phone):
+    big_library(phone)
+    phone.page.evaluate("document.querySelector('#tracks .row').scrollIntoView({block:'center'})")
+    phone.page.wait_for_timeout(200)
+    def drag(box, a, b):
+        p = phone.page.evaluate("([s,a,b])=>[a,b].map(i=>{const r=document.querySelectorAll(s)[i].querySelector('.hd').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]})", [box, a, b])
+        m = phone.page.mouse
+        m.move(*p[0]); m.down(); m.move(p[1][0], p[1][1] + 14, steps=8); m.up()
+        phone.page.wait_for_timeout(300)
+    drag("#tracks .row", 0, 2)
+    ids = phone.js("return T.pls[0].ids")
+    assert ids[:4] == ["z1", "z2", "z0", "z3"] and len(ids) == 420 and ids[-1] == "z419"
+    phone.js("T.playList(T.pls[0].ids,'z1',false)")
+    phone.wait_for("!T.au.paused", 8000, "playing")
+    phone.js("T.openNP(true)")
+    phone.page.wait_for_timeout(500)
+    phone.page.tap("#bQ")
+    phone.page.wait_for_timeout(300)
+    assert len(rows(phone, "#npQ .qrow")) == 60
+    drag("#npQ .qrow", 0, 1)
+    q = phone.js("return T.queue")
+    assert q[:4] == ["z1", "z0", "z2", "z3"] and len(q) == 420 and q[-1] == "z419"
+    phone.page.evaluate("document.getElementById('npQ').scrollTo(0,1e6)")
+    phone.page.wait_for_timeout(300)
+    r = phone.page.evaluate("[...document.querySelectorAll('#npQ .qrow')].map(r=>[+r.dataset.qi,r.dataset.id])")
+    assert len(r) == 120 and all(q[i] == id for i, id in r)
+    phone.check_ok()
+
+
+def test_swipe_cover_and_pull_down(phone):
+    phone.add(*ALL)
+    phone.play_titles(["Song A", "Song B", "Song C"])
+    phone.js("T.openNP(true)")
+    phone.page.wait_for_timeout(600)
+    b = phone.page.evaluate("(()=>{const r=document.getElementById('npArt').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]})()")
+    touch(phone, b[0] + 100, b[1], b[0] - 90, b[1] + 6)
+    phone.page.wait_for_timeout(900)
+    assert phone.title() == "Song B"
+    touch(phone, b[0] - 100, b[1], b[0] + 90, b[1] + 6)
+    phone.page.wait_for_timeout(900)
+    assert phone.title() == "Song A"
+    touch(phone, b[0], b[1], b[0] - 25, b[1], steps=10, ms=40)
+    phone.page.wait_for_timeout(600)
+    assert phone.title() == "Song A", "a tiny move must not skip"
+    assert phone.page.evaluate("document.getElementById('npArt').style.transform") == ""
+    phone.js("T.trackMenu(T.cur,'np')")
+    phone.page.wait_for_timeout(500)
+    s = phone.page.evaluate("(()=>{const r=document.getElementById('sheet').getBoundingClientRect();return[r.x+r.width/2,r.y+20]})()")
+    touch(phone, s[0], s[1], s[0], s[1] + 200)
+    phone.page.wait_for_timeout(500)
+    assert not phone.page.evaluate("document.getElementById('sheet').classList.contains('open')")
+    assert phone.js("return T.np"), "closing the menu must not close the player"
+    touch(phone, b[0], b[1], b[0], b[1] + 260)
+    phone.page.wait_for_timeout(500)
+    assert not phone.js("return T.np")
+    phone.check_ok()
+
+
+def test_page_below_is_fresh_after_closing_the_player(phone):
+    phone.add(*ALL)
+    phone.play_titles(["Song A", "Song B"])
+    phone.page.tap("#tHome")
+    phone.page.tap("[data-lib=favs]")
+    phone.js("T.openNP(true)")
+    phone.page.wait_for_timeout(500)
+    phone.page.tap("#npFav")
+    phone.js("T.openNP(false)")
+    phone.page.wait_for_timeout(500)
+    assert phone.page.locator("#hBody .row:has-text('Song A')").count() == 1
+    phone.page.tap("[data-lib=stats]")
+    phone.page.wait_for_timeout(700)
+    v = phone.page.evaluate("(()=>{const s=document.querySelector('.seg'),b=s.querySelector('.on').getBoundingClientRect(),q=s.getBoundingClientRect();return b.left>=q.left-1&&b.right<=q.right+1})()")
+    assert v, "the chosen library tab should be scrolled into view"
+    phone.check_ok()

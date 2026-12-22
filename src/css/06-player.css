@@ -14,7 +14,7 @@
 .nptop span{cursor:pointer;font-size:13px;font-weight:700;color:var(--soft);text-align:center;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 8px;flex:none}
 .stage{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
-.npart{width:100%;max-width:min(100%,46vh);margin:0 auto;aspect-ratio:1;border-radius:26px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);transition:transform .4s}
+.npart{width:100%;max-width:min(100%,46vh);margin:0 auto;aspect-ratio:1;border-radius:26px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);transition:transform .4s;touch-action:none}
 .np.paused .npart{transform:scale(.88)}
 .npart svg{width:100%;height:100%}
 .pane{display:none;flex:1;min-height:0;overflow-y:auto;border-radius:24px;padding:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}

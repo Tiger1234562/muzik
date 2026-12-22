@@ -1,5 +1,5 @@
 const scrollMem={};const memKey=()=>tab=="home"?"h:"+lib+":"+(libArtist||""):tab=="coll"?"c:"+JSON.stringify(view):tab;
-const keepScroll=()=>{scrollMem[memKey()]=window.scrollY};const restoreScroll=()=>{const y=scrollMem[memKey()]||0;let g=0;while(y>document.documentElement.scrollHeight-innerHeight&&g++<40){const st=document.querySelector(".more-sent");if(!st)break;moreRows(st)}window.scrollTo(0,y)};
+const keepScroll=()=>{scrollMem[memKey()]=window.scrollY};const restoreScroll=()=>{const y=scrollMem[memKey()]||0;let g=0;while(y>document.documentElement.scrollHeight-innerHeight&&g++<40){const st=[...document.querySelectorAll(".more-sent")].find(x=>x.offsetParent);if(!st)break;moreRows(st)}window.scrollTo(0,y)};
 let navStack=[];
 function go(v,noPush,noKeep){
  if(v=="coll"&&!coll())v="home";
@@ -7,9 +7,10 @@ function go(v,noPush,noKeep){
  if(!noKeep)keepScroll();tab=v;$("app").className="app"+(v=="coll"?"":" "+v)+(cur?" hasmini":"");
  [["tFeed","feed"],["tHome","home"],["tColl","coll"],["tSearch","search"]].forEach(([b,k])=>$(b).classList.toggle("on",k==v));
  render();restoreScroll();
- if(v=="search")setTimeout(()=>$("q").focus(),60);
+ if(v=="search"){if(DESK)setTimeout(()=>$("q").focus(),60);else if(!noPush&&!$("q").value)$("q").focus({preventScroll:true})} // iPhone opens the keyboard only right inside the tap
 }
-function openNP(o){np=o;document.documentElement.classList.toggle("npopen",!!o);if(o){wantAnalyze();const d=au.duration||byId[cur]?.dur||0,ct=au.getAttribute("src")?au.currentTime:resumeAt,p=d?ct/d:0;$("seek").value=Math.round(p*1000);$("seek").style.setProperty("--p",p*100+"%");$("tCur").textContent=fmt(ct);$("tLeft").textContent="-"+fmt(d-ct)}$("np").classList.toggle("open",o);$("np").setAttribute("aria-hidden",!o);$("np").style.transform="";lyrFor=null;render()}
+function openNP(o){np=o;document.documentElement.classList.toggle("npopen",!!o);if(o){wantAnalyze();const d=au.duration||byId[cur]?.dur||0,ct=au.getAttribute("src")?au.currentTime:resumeAt,p=d?ct/d:0;$("seek").value=Math.round(p*1000);$("seek").style.setProperty("--p",p*100+"%");$("tCur").textContent=fmt(ct);$("tLeft").textContent="-"+fmt(d-ct)}$("np").classList.toggle("open",o);$("np").setAttribute("aria-hidden",!o);$("np").style.transform="";lyrFor=null;if(o)qShown=QN;
+ if(!o&&!underDirty&&!document.documentElement.classList.contains("wide")){renderPlayer();const c=coll();theme(c?c.s:null)}else render()}
 function openColl(v){keepScroll();navStack.push({tab,view,lib,libArtist});view=v;ls.set("view",v);scrollMem["c:"+JSON.stringify(v)]=0;go("coll",true,true)}
 
 /* ---------- toast, sheet, dialog ---------- */

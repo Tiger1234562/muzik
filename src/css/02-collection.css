@@ -20,4 +20,4 @@ html.noanim .hero .art>img,html.noanim .hero .art>svg{animation:none}
 .meta{color:var(--soft);font-size:13px;font-weight:600;margin-top:4px}
 .acts{display:flex;align-items:center;gap:8px;margin:18px 0 6px}
 .mos{display:grid;grid-template-columns:1fr 1fr;width:100%;height:100%}
-.mos>*{aspect-ratio:1;overflow:hidden}
+.mos>*{aspect-ratio:1;overflow:hidden}.hero .mos{grid-template-rows:1fr 1fr}.hero .mos>*{aspect-ratio:auto;min-height:0}.hero .mos img{width:100%;height:100%;object-fit:cover}

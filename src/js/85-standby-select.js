@@ -97,11 +97,32 @@ if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElemen
   if(on){swallowOn($("mini"));if(dx<-60){haptic();next()}else if(dx>60){haptic();prev(true)}}on=false};
  $("mini").addEventListener("pointerup",end);$("mini").addEventListener("pointercancel",end);
 }
-{ // pull the now-playing screen down to close
- const el=$("np");let y0=null,dy=0,x0=0;
- el.addEventListener("touchstart",e=>{const t=e.target;if(t.closest(".pane,.seek,.npbar,.ctr")){y0=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0},{passive:true});
- el.addEventListener("touchmove",e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;const dx=e.touches[0].clientX-x0;if(dy>0&&dy>Math.abs(dx)){e.preventDefault();el.classList.add("drag");el.style.transform=`translateY(${dy}px)`}},{passive:false});
- el.addEventListener("touchend",()=>{if(y0==null)return;y0=null;el.classList.remove("drag");if(dy>120){haptic();openNP(false)}else el.style.transform=""});
+{ // now playing: pull down (or flick) to close, swipe the cover left/right to skip
+ const el=$("np"),art=$("npArt");let y0=null,x0=0,dx=0,dy=0,t0=0,mode="",onArt=false;
+ const base=()=>el.classList.contains("paused")?" scale(.88)":"";
+ const reset=()=>{y0=null;mode="";el.classList.remove("drag")};
+ el.addEventListener("touchstart",e=>{const t=e.target;if(e.touches.length>1||t.closest(".pane,.seek,.npbar,.ctr")){y0=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dx=dy=0;mode="";t0=Date.now();onArt=!!t.closest(".npart")},{passive:true});
+ el.addEventListener("touchmove",e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;dx=e.touches[0].clientX-x0;
+  if(!mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(onArt&&Math.abs(dx)>Math.abs(dy)*1.2)mode="skip";else if(dy>0&&dy>Math.abs(dx))mode="close";else{y0=null;return}}
+  e.preventDefault();
+  if(mode=="close"){el.classList.add("drag");el.style.transform=`translateY(${Math.max(0,dy)}px)`}
+  else{art.style.transition="none";art.style.transform=`translateX(${dx}px) rotate(${(dx/45).toFixed(2)}deg)`+base();art.style.opacity=1-Math.min(.5,Math.abs(dx)/500)}},{passive:false});
+ const back=()=>{art.style.transition="";art.style.transform="";art.style.opacity=""};
+ el.addEventListener("touchend",()=>{if(y0==null)return;const m=mode,fast=ms=>Date.now()-t0<ms;reset();
+  if(m=="close"){if(dy>120||dy>45&&fast(220)){haptic();openNP(false)}else el.style.transform="";return}
+  if(m!="skip")return;
+  if(!(Math.abs(dx)>90||Math.abs(dx)>35&&fast(240))||queue.length<2)return back();
+  const d=dx<0?-1:1;haptic();if(!cfg.anim){back();d<0?next():prev(true);return}
+  art.style.transition="transform .16s ease-in,opacity .16s";art.style.transform=`translateX(${d*115}%) rotate(${d*8}deg)`+base();art.style.opacity=0;
+  setTimeout(()=>{d<0?next():prev(true);art.style.transition="none";art.style.transform=`translateX(${-d*55}%)`+base();void art.offsetWidth;art.style.transition="transform .34s cubic-bezier(.2,.8,.2,1),opacity .25s";art.style.transform="";art.style.opacity="";setTimeout(()=>{if(y0==null)back()},360)},160)});
+ el.addEventListener("touchcancel",()=>{if(y0==null)return;reset();el.style.transform="";back()});
+}
+{ // menus: pull down to close
+ const el=$("sheet");let y0=null,dy=0,t0=0;
+ el.addEventListener("touchstart",e=>{y0=el.scrollTop<=0&&e.touches.length==1?e.touches[0].clientY:null;dy=0;t0=Date.now()},{passive:true});
+ el.addEventListener("touchmove",e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<6&&!el.style.transform){if(dy<-6)y0=null;return}e.preventDefault();el.style.transition="none";el.style.transform=`translate(-50%,${Math.max(0,dy)}px)`},{passive:false});
+ const end=()=>{if(y0==null)return;y0=null;if(!el.style.transform)return;void el.offsetWidth;el.style.transition="";el.style.transform="";if(dy>90||dy>35&&Date.now()-t0<220){haptic();sheet(null)}};
+ el.addEventListener("touchend",end);el.addEventListener("touchcancel",end);
 }
 
 /* ---------- start ---------- */

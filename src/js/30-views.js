@@ -10,12 +10,29 @@ function listBox(ts,ctx,o){
 }
 const chunkIO="IntersectionObserver" in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)moreRows(e.target)},{rootMargin:"900px 0px"}):null;
 function moreRows(sent){
- const cid=sent.dataset.for,c=chunks[cid],box=document.querySelector(`[data-chunk="${cid}"]`);if(!c||!box){sent.remove();return}
+ const cid=sent.dataset.for;if(cid=="coll")return collMore();const c=chunks[cid],box=document.querySelector(`[data-chunk="${cid}"]`);if(!c||!box){sent.remove();return}
  const next=c.ts.slice(c.n,c.n+CHUNK);box.insertAdjacentHTML("beforeend",next.map((t,i)=>rowHTML(t,c.n+i,c.o)).join(""));c.n+=next.length;
  if(c.n>=c.ts.length){sent.remove();delete chunks[cid];chunkIO&&chunkIO.unobserve(sent)}
 }
 function watchChunks(root){for(const k of Object.keys(chunks))if(!document.querySelector(`[data-chunk="${k}"]`))delete chunks[k];
  root.querySelectorAll(".more-sent").forEach(s=>{if(chunkIO)chunkIO.observe(s);else while(s.isConnected)moreRows(s)})}
+/* Song rows of the open album/playlist. Long lists are drawn in parts, and a song change or pause
+   only touches the rows that really changed (a 1500-song playlist used to be rebuilt every time). */
+const CL={key:"",ids:[],sig:[],n:0,o:{}},CLN=100;
+const rowSig=(t,i,o)=>[t.id,cur==t.id,t.title,t.artist,o.sub?t.album:"",favs.has(t.id),!!t.lost,selMode&&sel.has(t.id),Math.round(t.dur||0),o.thumb?covers[t.ak]?.turl||covers[t.ak]?.url||albOf(t.ak)?.s?.c||"":o.num||t.no||i+1].join("|");
+const collRow=i=>{const t=byId[CL.ids[i]];CL.sig[i]=rowSig(t,i,CL.o);return rowHTML(t,i,CL.o)};
+function collSent(){let s=$("collSent");if(!s){$("tracks").insertAdjacentHTML("afterend",'<div class="more-sent" id="collSent" data-for="coll" style="height:1px"></div>');s=$("collSent")}
+ const more=CL.n<CL.ids.length;s.hidden=!more;if(chunkIO){chunkIO.unobserve(s);if(more)chunkIO.observe(s)}else while(CL.n<CL.ids.length)collMore()}
+function collMore(){const a=CL.n,b=Math.min(CL.ids.length,a+CLN);let h="";for(let i=a;i<b;i++)h+=collRow(i);CL.n=b;$("tracks").insertAdjacentHTML("beforeend",h);collSent()}
+function collPatch(){const el=$("tracks");el.classList.toggle("paused",au.paused);
+ for(let i=0;i<CL.n;i++){const t=byId[CL.ids[i]];if(t&&CL.sig[i]!==rowSig(t,i,CL.o)){const r=el.children[i];if(r)r.outerHTML=collRow(i)}}}
+function collList(ids,o,key){const el=$("tracks"),same=CL.key==key&&CL.ids.length==ids.length&&el.children.length==CL.n&&ids.every((x,i)=>x==CL.ids[i]&&(i>=CL.n||el.children[i].dataset.id==x));
+ if(same)return collPatch();
+ const n=CL.key==key?Math.max(CLN,CL.n):CLN;Object.assign(CL,{key,ids:ids.slice(),sig:[],n:Math.min(n,ids.length),o});let h="";for(let i=0;i<CL.n;i++)h+=collRow(i);el.innerHTML=h;collSent()}
+// play/pause or a new song while this list is open
+function collPlaying(){const c=CL.ids.length&&view&&CL.key==JSON.stringify(view);if(!c)return renderColl();
+ $("bigPlay").innerHTML=cur&&!au.paused&&CL.ids.includes(cur)?ICON.pause:ICON.play;collPatch()}
+let moreK="";
 function renderColl(){
  const c=coll();if(!c)return;
  const mv=c.kind=="album"&&covers["mv:"+c.k];
@@ -32,8 +49,9 @@ function renderColl(){
  el.dataset.ctx=c.kind=="pl"?"pl:"+c.p.id:"album";el.dataset.q=c.ids.join(",");
  if(c.kind=="album"&&!covers[c.k]&&cfg.autocover)fetchCover(c.k).then(ok=>{if(ok)afterCover(c.k)});
  const mb=$("moreBy");
- if(c.kind=="album"){const others=albums.filter(a=>a.artist==c.artist&&a.k!=c.k);mb.innerHTML=others.length?`<div class="h3">${esc(c.artist)} · daha fazlası</div><div class="hs">${albGridItems(others)}</div>`:""}else mb.innerHTML="";
- el.innerHTML=c.ids.length?c.ids.map((id,i)=>rowHTML(byId[id],i,c.kind=="pl"?{thumb:1,drag:1}:c.kind=="mix"||c.kind=="genre"?{thumb:1,sub:1}:{})).join(""):`<div class="nores">Boş. Bir şarkının ⋯ menüsünden "Playlist'e ekle" de.</div>`;
+ if(c.kind=="album"){const others=albums.filter(a=>a.artist==c.artist&&a.k!=c.k),mk=c.k+"|"+others.map(a=>a.k+a.title+a.year+favAlb.has(a.k)+(covers[a.k]?.turl||"")).join();if(mk!=moreK){moreK=mk;mb.innerHTML=others.length?`<div class="h3">${esc(c.artist)} · daha fazlası</div><div class="hs">${albGridItems(others)}</div>`:""}}else{moreK="";mb.innerHTML=""}
+ if(c.ids.length)collList(c.ids,c.kind=="pl"?{thumb:1,drag:1}:c.kind=="mix"||c.kind=="genre"?{thumb:1,sub:1}:{},JSON.stringify(view));
+ else{Object.assign(CL,{key:"",ids:[],sig:[],n:0});collSent();el.innerHTML=`<div class="nores">Boş. Bir şarkının ⋯ menüsünden "Playlist'e ekle" de.</div>`}
 }
 const SEGS=[["albums","Albümler"],["artists","Sanatçılar"],["songs","Şarkılar"],["genres","Türler"],["pls","Playlistler"],["favs","Favoriler"],["stats","İstatistik"]];
 const genreOf=t=>(t.genre||"").trim();
@@ -49,7 +67,7 @@ function moreAlb(sent){const id=sent.dataset.for,c=agChunks[id],g=document.query
  g.insertAdjacentHTML("beforeend",albGridItems(c.as.slice(c.n,c.n+AGN)));c.n+=AGN;if(c.n>=c.as.length){agIO&&agIO.unobserve(sent);sent.remove();delete agChunks[id]}}
 function watchAlb(root){for(const k of Object.keys(agChunks))if(!document.querySelector(`[data-ag="${k}"]`))delete agChunks[k];root.querySelectorAll(".more-ag").forEach(s=>{if(agIO)agIO.observe(s);else while(s.isConnected)moreAlb(s)})}
 function renderHome(){
- const n=tracks.length;
+ const n=tracks.length,segX=$("hBody").querySelector(".seg")?.scrollLeft||0;
  $("hSub").textContent=n?`${albums.length} albüm · ${n} şarkı${db?"":" · bu tarayıcı kaydetmiyor"}`:"Telefonundaki müziklerle çalışır";
  if(!n){$("hBody").innerHTML=`<div class="empty glass">${ICON.note}<h3>Henüz müzik yok</h3><p>MP3, M4A veya FLAC dosyalarını seç. Şarkıyla aynı adlı .lrc dosyalarını da seçersen sözler gelir.</p><button class="bigadd" data-add>${ICON.add}Müzik ekle</button></div>`;return}
  let h=`<div class="seg glass">${SEGS.map(([k,l])=>`<button data-lib="${k}" class="${lib==k?"on":""}">${l}</button>`).join("")}</div>`;
@@ -82,7 +100,9 @@ function renderHome(){
    calHTML()+(top.length?`<div class="h3">En çok çalınanlar</div>`+listBox(top,"list",{thumb:1,plays:1}):"")+(rec.length?`<div class="h3">Son çalınanlar</div>`+listBox(rec,"list",{thumb:1,sub:1}):"")+
    (!plays&&!hist.length?`<p class="vs" style="margin-top:16px">Bir şarkı 30 saniye çalınca sayılır.</p>`:`<div class="row2" style="display:flex;margin-top:14px"><button class="pillbtn glass" data-hist>Tüm dinleme geçmişi</button></div>`);
  }
- $("hBody").innerHTML=h;watchChunks($("hBody"));watchAlb($("hBody"));
+ $("hBody").innerHTML=h;
+ {const s=$("hBody").querySelector(".seg"),b=s.querySelector(".on");if(b){s.scrollLeft=segX;const r=b.getBoundingClientRect(),q=s.getBoundingClientRect();s.scrollTo({left:segX+r.left-q.left-(q.width-r.width)/2,behavior:cfg.anim?"smooth":"auto"})}} // keep the chosen tab in view
+ watchChunks($("hBody"));watchAlb($("hBody"));
 }
 const FEEDSEC=[["wrapped","Oynatıcı Wrapped"],["pins","Sabitlenenler"],["quick","Hızlı seçimler"],["mixes","Senin için mixler"],["recent","Son dinlenenler"],["newalb","Son eklenen albümler"],["pls","Playlistlerin"],["genres","Türler"]];
 function feedOrder(){const saved=(cfg.feed||[]).filter(([k])=>FEEDSEC.some(f=>f[0]==k));for(const[k]of FEEDSEC)if(!saved.some(x=>x[0]==k))saved.push([k,k!="genres"]);return saved}
@@ -162,10 +182,14 @@ function renderPlayer(){
  $("bSleep").querySelector(".badge")?.remove();
  if(sleepAt||sleepEnd)$("bSleep").insertAdjacentHTML("beforeend",`<span class="badge">${sleepEnd?"♪":left}</span>`);
  if(npMode=="lyr")renderLyrics();
- if(npMode=="q")renderQueue();
+ if(npMode=="q"&&np)queueSync();
 }
+// phone: the now-playing screen covers everything, so the page below is only redrawn once it is closed
+const npCovers=()=>np&&!document.documentElement.classList.contains("wide");let underDirty=false;
 function render(){
  renderPlayer();deskSide();
+ if(npCovers()){underDirty=true;const s=byId[cur]&&albOf(byId[cur].ak)?.s;if(s)theme(s);return}
+ underDirty=false;
  if(tab=="coll")renderColl();if(tab=="home")renderHome();if(tab=="search")renderSearch();if(tab=="feed")renderFeed();
  const c=coll();theme(np&&byId[cur]?(albOf(byId[cur].ak)?.s):c?c.s:null);
 }

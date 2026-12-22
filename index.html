@@ -70,7 +70,7 @@ html.noanim .hero .art>img,html.noanim .hero .art>svg{animation:none}
 .meta{color:var(--soft);font-size:13px;font-weight:600;margin-top:4px}
 .acts{display:flex;align-items:center;gap:8px;margin:18px 0 6px}
 .mos{display:grid;grid-template-columns:1fr 1fr;width:100%;height:100%}
-.mos>*{aspect-ratio:1;overflow:hidden}
+.mos>*{aspect-ratio:1;overflow:hidden}.hero .mos{grid-template-rows:1fr 1fr}.hero .mos>*{aspect-ratio:auto;min-height:0}.hero .mos img{width:100%;height:100%;object-fit:cover}
 </style>
 <section id="collView">
   <div class="hero"><div class="art" id="heroArt"></div></div>
@@ -532,7 +532,7 @@ html.liquid.noblur .dock .glass{background:color-mix(in srgb,var(--d) 85%,#fff)}
 .nptop span{cursor:pointer;font-size:13px;font-weight:700;color:var(--soft);text-align:center;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 8px;flex:none}
 .stage{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
-.npart{width:100%;max-width:min(100%,46vh);margin:0 auto;aspect-ratio:1;border-radius:26px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);transition:transform .4s}
+.npart{width:100%;max-width:min(100%,46vh);margin:0 auto;aspect-ratio:1;border-radius:26px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);transition:transform .4s;touch-action:none}
 .np.paused .npart{transform:scale(.88)}
 .npart svg{width:100%;height:100%}
 .pane{display:none;flex:1;min-height:0;overflow-y:auto;border-radius:24px;padding:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -1299,12 +1299,29 @@ function listBox(ts,ctx,o){
 }
 const chunkIO="IntersectionObserver" in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)moreRows(e.target)},{rootMargin:"900px 0px"}):null;
 function moreRows(sent){
- const cid=sent.dataset.for,c=chunks[cid],box=document.querySelector(`[data-chunk="${cid}"]`);if(!c||!box){sent.remove();return}
+ const cid=sent.dataset.for;if(cid=="coll")return collMore();const c=chunks[cid],box=document.querySelector(`[data-chunk="${cid}"]`);if(!c||!box){sent.remove();return}
  const next=c.ts.slice(c.n,c.n+CHUNK);box.insertAdjacentHTML("beforeend",next.map((t,i)=>rowHTML(t,c.n+i,c.o)).join(""));c.n+=next.length;
  if(c.n>=c.ts.length){sent.remove();delete chunks[cid];chunkIO&&chunkIO.unobserve(sent)}
 }
 function watchChunks(root){for(const k of Object.keys(chunks))if(!document.querySelector(`[data-chunk="${k}"]`))delete chunks[k];
  root.querySelectorAll(".more-sent").forEach(s=>{if(chunkIO)chunkIO.observe(s);else while(s.isConnected)moreRows(s)})}
+/* Song rows of the open album/playlist. Long lists are drawn in parts, and a song change or pause
+   only touches the rows that really changed (a 1500-song playlist used to be rebuilt every time). */
+const CL={key:"",ids:[],sig:[],n:0,o:{}},CLN=100;
+const rowSig=(t,i,o)=>[t.id,cur==t.id,t.title,t.artist,o.sub?t.album:"",favs.has(t.id),!!t.lost,selMode&&sel.has(t.id),Math.round(t.dur||0),o.thumb?covers[t.ak]?.turl||covers[t.ak]?.url||albOf(t.ak)?.s?.c||"":o.num||t.no||i+1].join("|");
+const collRow=i=>{const t=byId[CL.ids[i]];CL.sig[i]=rowSig(t,i,CL.o);return rowHTML(t,i,CL.o)};
+function collSent(){let s=$("collSent");if(!s){$("tracks").insertAdjacentHTML("afterend",'<div class="more-sent" id="collSent" data-for="coll" style="height:1px"></div>');s=$("collSent")}
+ const more=CL.n<CL.ids.length;s.hidden=!more;if(chunkIO){chunkIO.unobserve(s);if(more)chunkIO.observe(s)}else while(CL.n<CL.ids.length)collMore()}
+function collMore(){const a=CL.n,b=Math.min(CL.ids.length,a+CLN);let h="";for(let i=a;i<b;i++)h+=collRow(i);CL.n=b;$("tracks").insertAdjacentHTML("beforeend",h);collSent()}
+function collPatch(){const el=$("tracks");el.classList.toggle("paused",au.paused);
+ for(let i=0;i<CL.n;i++){const t=byId[CL.ids[i]];if(t&&CL.sig[i]!==rowSig(t,i,CL.o)){const r=el.children[i];if(r)r.outerHTML=collRow(i)}}}
+function collList(ids,o,key){const el=$("tracks"),same=CL.key==key&&CL.ids.length==ids.length&&el.children.length==CL.n&&ids.every((x,i)=>x==CL.ids[i]&&(i>=CL.n||el.children[i].dataset.id==x));
+ if(same)return collPatch();
+ const n=CL.key==key?Math.max(CLN,CL.n):CLN;Object.assign(CL,{key,ids:ids.slice(),sig:[],n:Math.min(n,ids.length),o});let h="";for(let i=0;i<CL.n;i++)h+=collRow(i);el.innerHTML=h;collSent()}
+// play/pause or a new song while this list is open
+function collPlaying(){const c=CL.ids.length&&view&&CL.key==JSON.stringify(view);if(!c)return renderColl();
+ $("bigPlay").innerHTML=cur&&!au.paused&&CL.ids.includes(cur)?ICON.pause:ICON.play;collPatch()}
+let moreK="";
 function renderColl(){
  const c=coll();if(!c)return;
  const mv=c.kind=="album"&&covers["mv:"+c.k];
@@ -1321,8 +1338,9 @@ function renderColl(){
  el.dataset.ctx=c.kind=="pl"?"pl:"+c.p.id:"album";el.dataset.q=c.ids.join(",");
  if(c.kind=="album"&&!covers[c.k]&&cfg.autocover)fetchCover(c.k).then(ok=>{if(ok)afterCover(c.k)});
  const mb=$("moreBy");
- if(c.kind=="album"){const others=albums.filter(a=>a.artist==c.artist&&a.k!=c.k);mb.innerHTML=others.length?`<div class="h3">${esc(c.artist)} · daha fazlası</div><div class="hs">${albGridItems(others)}</div>`:""}else mb.innerHTML="";
- el.innerHTML=c.ids.length?c.ids.map((id,i)=>rowHTML(byId[id],i,c.kind=="pl"?{thumb:1,drag:1}:c.kind=="mix"||c.kind=="genre"?{thumb:1,sub:1}:{})).join(""):`<div class="nores">Boş. Bir şarkının ⋯ menüsünden "Playlist'e ekle" de.</div>`;
+ if(c.kind=="album"){const others=albums.filter(a=>a.artist==c.artist&&a.k!=c.k),mk=c.k+"|"+others.map(a=>a.k+a.title+a.year+favAlb.has(a.k)+(covers[a.k]?.turl||"")).join();if(mk!=moreK){moreK=mk;mb.innerHTML=others.length?`<div class="h3">${esc(c.artist)} · daha fazlası</div><div class="hs">${albGridItems(others)}</div>`:""}}else{moreK="";mb.innerHTML=""}
+ if(c.ids.length)collList(c.ids,c.kind=="pl"?{thumb:1,drag:1}:c.kind=="mix"||c.kind=="genre"?{thumb:1,sub:1}:{},JSON.stringify(view));
+ else{Object.assign(CL,{key:"",ids:[],sig:[],n:0});collSent();el.innerHTML=`<div class="nores">Boş. Bir şarkının ⋯ menüsünden "Playlist'e ekle" de.</div>`}
 }
 const SEGS=[["albums","Albümler"],["artists","Sanatçılar"],["songs","Şarkılar"],["genres","Türler"],["pls","Playlistler"],["favs","Favoriler"],["stats","İstatistik"]];
 const genreOf=t=>(t.genre||"").trim();
@@ -1338,7 +1356,7 @@ function moreAlb(sent){const id=sent.dataset.for,c=agChunks[id],g=document.query
  g.insertAdjacentHTML("beforeend",albGridItems(c.as.slice(c.n,c.n+AGN)));c.n+=AGN;if(c.n>=c.as.length){agIO&&agIO.unobserve(sent);sent.remove();delete agChunks[id]}}
 function watchAlb(root){for(const k of Object.keys(agChunks))if(!document.querySelector(`[data-ag="${k}"]`))delete agChunks[k];root.querySelectorAll(".more-ag").forEach(s=>{if(agIO)agIO.observe(s);else while(s.isConnected)moreAlb(s)})}
 function renderHome(){
- const n=tracks.length;
+ const n=tracks.length,segX=$("hBody").querySelector(".seg")?.scrollLeft||0;
  $("hSub").textContent=n?`${albums.length} albüm · ${n} şarkı${db?"":" · bu tarayıcı kaydetmiyor"}`:"Telefonundaki müziklerle çalışır";
  if(!n){$("hBody").innerHTML=`<div class="empty glass">${ICON.note}<h3>Henüz müzik yok</h3><p>MP3, M4A veya FLAC dosyalarını seç. Şarkıyla aynı adlı .lrc dosyalarını da seçersen sözler gelir.</p><button class="bigadd" data-add>${ICON.add}Müzik ekle</button></div>`;return}
  let h=`<div class="seg glass">${SEGS.map(([k,l])=>`<button data-lib="${k}" class="${lib==k?"on":""}">${l}</button>`).join("")}</div>`;
@@ -1371,7 +1389,9 @@ function renderHome(){
    calHTML()+(top.length?`<div class="h3">En çok çalınanlar</div>`+listBox(top,"list",{thumb:1,plays:1}):"")+(rec.length?`<div class="h3">Son çalınanlar</div>`+listBox(rec,"list",{thumb:1,sub:1}):"")+
    (!plays&&!hist.length?`<p class="vs" style="margin-top:16px">Bir şarkı 30 saniye çalınca sayılır.</p>`:`<div class="row2" style="display:flex;margin-top:14px"><button class="pillbtn glass" data-hist>Tüm dinleme geçmişi</button></div>`);
  }
- $("hBody").innerHTML=h;watchChunks($("hBody"));watchAlb($("hBody"));
+ $("hBody").innerHTML=h;
+ {const s=$("hBody").querySelector(".seg"),b=s.querySelector(".on");if(b){s.scrollLeft=segX;const r=b.getBoundingClientRect(),q=s.getBoundingClientRect();s.scrollTo({left:segX+r.left-q.left-(q.width-r.width)/2,behavior:cfg.anim?"smooth":"auto"})}} // keep the chosen tab in view
+ watchChunks($("hBody"));watchAlb($("hBody"));
 }
 const FEEDSEC=[["wrapped","Oynatıcı Wrapped"],["pins","Sabitlenenler"],["quick","Hızlı seçimler"],["mixes","Senin için mixler"],["recent","Son dinlenenler"],["newalb","Son eklenen albümler"],["pls","Playlistlerin"],["genres","Türler"]];
 function feedOrder(){const saved=(cfg.feed||[]).filter(([k])=>FEEDSEC.some(f=>f[0]==k));for(const[k]of FEEDSEC)if(!saved.some(x=>x[0]==k))saved.push([k,k!="genres"]);return saved}
@@ -1451,10 +1471,14 @@ function renderPlayer(){
  $("bSleep").querySelector(".badge")?.remove();
  if(sleepAt||sleepEnd)$("bSleep").insertAdjacentHTML("beforeend",`<span class="badge">${sleepEnd?"♪":left}</span>`);
  if(npMode=="lyr")renderLyrics();
- if(npMode=="q")renderQueue();
+ if(npMode=="q"&&np)queueSync();
 }
+// phone: the now-playing screen covers everything, so the page below is only redrawn once it is closed
+const npCovers=()=>np&&!document.documentElement.classList.contains("wide");let underDirty=false;
 function render(){
  renderPlayer();deskSide();
+ if(npCovers()){underDirty=true;const s=byId[cur]&&albOf(byId[cur].ak)?.s;if(s)theme(s);return}
+ underDirty=false;
  if(tab=="coll")renderColl();if(tab=="home")renderHome();if(tab=="search")renderSearch();if(tab=="feed")renderFeed();
  const c=coll();theme(np&&byId[cur]?(albOf(byId[cur].ak)?.s):c?c.s:null);
 }
@@ -1526,11 +1550,17 @@ $("npLyr").addEventListener("click",async e=>{
  el.addEventListener("click",e=>{if(Date.now()-lpFired<700){e.stopImmediatePropagation();e.preventDefault()}},true);}
 
 /* ---------- queue view ---------- */
+const QN=60;let qShown=QN,qKey=""; // rows drawn so far; more follow while scrolling
+const queueKey=()=>[cur,qi,qShown,favs.has(cur),!!byId[cur]?.lost,queue.length,queue.slice(qi+1,qi+1+qShown).join()].join("|");
+function queueSync(){if(qKey!=queueKey())renderQueue()}
+const qRow=(id,i)=>`<div class="row qrow" data-qi="${qi+1+i}" data-id="${id}" role="button" tabindex="0"><i class="th">${artT(byId[id])}</i><div class="rt"><strong>${esc(byId[id].title)}</strong><small>${esc(byId[id].artist)}</small></div><button class="rm" data-qdel aria-label="Sıradan çıkar">${ICON.x}</button><span class="hd" aria-label="Sürükle">${ICON.grip}</span></div>`;
+$("npQ").addEventListener("scroll",()=>{const el=$("npQ");if(npMode!="q"||el.scrollTop+el.clientHeight<el.scrollHeight-900)return;const up=queue.slice(qi+1);if(qShown>=up.length||el.querySelector(".lift"))return;
+ el.insertAdjacentHTML("beforeend",up.slice(qShown,qShown+QN).map((id,i)=>qRow(id,qShown+i)).join(""));qShown+=QN;qKey=queueKey()},{passive:true});
 function renderQueue(){
  const el=$("npQ"),t=byId[cur];if(!t){el.innerHTML="";return}
  const up=queue.slice(qi+1).filter(id=>byId[id]);
  el.innerHTML=`<div class="qh">Şimdi çalıyor</div>`+rowHTML(t,0,{thumb:1,sub:1})+`<div class="qh">Sıradaki · ${up.length}${up.length>1?`<button class="pillbtn glass" data-qshuf>${ICON.shuf}Karıştır</button><button class="pillbtn glass" data-qclear>Temizle</button>`:""}</div>`+
-  (up.length?up.map((id,i)=>`<div class="row qrow" data-qi="${qi+1+i}" data-id="${id}" role="button" tabindex="0"><i class="th">${artT(byId[id])}</i><div class="rt"><strong>${esc(byId[id].title)}</strong><small>${esc(byId[id].artist)}</small></div><button class="rm" data-qdel aria-label="Sıradan çıkar">${ICON.x}</button><span class="hd" aria-label="Sürükle">${ICON.grip}</span></div>`).join(""):`<div class="nores">Sıra boş</div>`);
+  (up.length?up.slice(0,qShown).map(qRow).join(""):`<div class="nores">Sıra boş</div>`);qKey=queueKey();
 }
 $("npQ").addEventListener("click",e=>{
  const r=e.target.closest(".row")||e.target.closest(".qh");if(!r)return;
@@ -1551,7 +1581,7 @@ function makeDrag(el,rowSel,done,inner){
  const end=()=>{if(!drag)return;drag.r.classList.remove("lift");drag=null;haptic();done([...el.querySelectorAll(rowSel)].map(r=>r.dataset.id))};
  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
 }
-makeDrag($("npQ"),".qrow",ids=>{queue=[...queue.slice(0,qi+1),...ids];saveQ();renderQueue()},true);
+makeDrag($("npQ"),".qrow",ids=>{queue=[...queue.slice(0,qi+1),...ids,...queue.slice(qi+1+ids.length)];saveQ();renderQueue()},true);
 makeDrag($("tracks"),".row[data-id]",ids=>{const c=coll();if(c&&c.kind=="pl"){c.p.ids=ids.concat(c.p.ids.filter(i=>!ids.includes(i)));savePls();renderColl()}});
 
 /* ---------- player ---------- */
@@ -1662,7 +1692,7 @@ function load(id,autoplay,startAt){
 }
 function refreshPlaying(){
  renderPlayer();
- if(tab=="coll")renderColl();
+ if(tab=="coll")collPlaying();
  else document.querySelectorAll("#hBody .row[data-id],#res .row[data-id],#fBody .row[data-id]").forEach(r=>r.classList.toggle("cur",r.dataset.id==cur));
  const c=coll();theme(np&&byId[cur]?(albOf(byId[cur].ak)?.s):tab=="coll"&&c?c.s:(c?c.s:null));
 }
@@ -1795,7 +1825,7 @@ function sleepMenu(){
 
 /* ---------- navigation ---------- */
 const scrollMem={};const memKey=()=>tab=="home"?"h:"+lib+":"+(libArtist||""):tab=="coll"?"c:"+JSON.stringify(view):tab;
-const keepScroll=()=>{scrollMem[memKey()]=window.scrollY};const restoreScroll=()=>{const y=scrollMem[memKey()]||0;let g=0;while(y>document.documentElement.scrollHeight-innerHeight&&g++<40){const st=document.querySelector(".more-sent");if(!st)break;moreRows(st)}window.scrollTo(0,y)};
+const keepScroll=()=>{scrollMem[memKey()]=window.scrollY};const restoreScroll=()=>{const y=scrollMem[memKey()]||0;let g=0;while(y>document.documentElement.scrollHeight-innerHeight&&g++<40){const st=[...document.querySelectorAll(".more-sent")].find(x=>x.offsetParent);if(!st)break;moreRows(st)}window.scrollTo(0,y)};
 let navStack=[];
 function go(v,noPush,noKeep){
  if(v=="coll"&&!coll())v="home";
@@ -1803,9 +1833,10 @@ function go(v,noPush,noKeep){
  if(!noKeep)keepScroll();tab=v;$("app").className="app"+(v=="coll"?"":" "+v)+(cur?" hasmini":"");
  [["tFeed","feed"],["tHome","home"],["tColl","coll"],["tSearch","search"]].forEach(([b,k])=>$(b).classList.toggle("on",k==v));
  render();restoreScroll();
- if(v=="search")setTimeout(()=>$("q").focus(),60);
+ if(v=="search"){if(DESK)setTimeout(()=>$("q").focus(),60);else if(!noPush&&!$("q").value)$("q").focus({preventScroll:true})} // iPhone opens the keyboard only right inside the tap
 }
-function openNP(o){np=o;document.documentElement.classList.toggle("npopen",!!o);if(o){wantAnalyze();const d=au.duration||byId[cur]?.dur||0,ct=au.getAttribute("src")?au.currentTime:resumeAt,p=d?ct/d:0;$("seek").value=Math.round(p*1000);$("seek").style.setProperty("--p",p*100+"%");$("tCur").textContent=fmt(ct);$("tLeft").textContent="-"+fmt(d-ct)}$("np").classList.toggle("open",o);$("np").setAttribute("aria-hidden",!o);$("np").style.transform="";lyrFor=null;render()}
+function openNP(o){np=o;document.documentElement.classList.toggle("npopen",!!o);if(o){wantAnalyze();const d=au.duration||byId[cur]?.dur||0,ct=au.getAttribute("src")?au.currentTime:resumeAt,p=d?ct/d:0;$("seek").value=Math.round(p*1000);$("seek").style.setProperty("--p",p*100+"%");$("tCur").textContent=fmt(ct);$("tLeft").textContent="-"+fmt(d-ct)}$("np").classList.toggle("open",o);$("np").setAttribute("aria-hidden",!o);$("np").style.transform="";lyrFor=null;if(o)qShown=QN;
+ if(!o&&!underDirty&&!document.documentElement.classList.contains("wide")){renderPlayer();const c=coll();theme(c?c.s:null)}else render()}
 function openColl(v){keepScroll();navStack.push({tab,view,lib,libArtist});view=v;ls.set("view",v);scrollMem["c:"+JSON.stringify(v)]=0;go("coll",true,true)}
 
 /* ---------- toast, sheet, dialog ---------- */
@@ -2287,7 +2318,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Yedekle</button><button class="glass" data-imp>Geri yükle</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Oynatıcı · sürüm 38 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Oynatıcı · sürüm 39 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};
@@ -2655,7 +2686,7 @@ $("npShuf").onclick=()=>{shuffle=!shuffle;ls.set("shuffle",shuffle);if(queue.len
 $("npRep").onclick=()=>{repeat=(repeat+1)%3;ls.set("repeat",repeat);saveQ();renderPlayer();toast(["Tekrar kapalı","Hepsini tekrarla","Bu şarkıyı tekrarla"][repeat])};
 $("npFav").onclick=()=>{if(!cur)return;haptic();favs.has(cur)?favs.delete(cur):favs.add(cur);saveFavs();render();toast(favs.has(cur)?"Favorilere eklendi":"Favorilerden çıkarıldı")};
 $("bLyr").onclick=()=>{npMode=npMode=="lyr"?"art":"lyr";lyrFor=null;lyrIdx=-1;renderPlayer()};
-$("bQ").onclick=()=>{npMode=npMode=="q"?"art":"q";renderPlayer()};
+$("bQ").onclick=()=>{qShown=QN;npMode=npMode=="q"?"art":"q";renderPlayer()};
 $("bViz").onclick=()=>{npMode=npMode=="viz"?"art":"viz";renderPlayer();if(npMode=="viz")analyze(byId[cur])};
 $("bSleep").onclick=sleepMenu;$("bEq").onclick=eqPanel;
 const seek=$("seek");
@@ -2840,11 +2871,32 @@ if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElemen
   if(on){swallowOn($("mini"));if(dx<-60){haptic();next()}else if(dx>60){haptic();prev(true)}}on=false};
  $("mini").addEventListener("pointerup",end);$("mini").addEventListener("pointercancel",end);
 }
-{ // pull the now-playing screen down to close
- const el=$("np");let y0=null,dy=0,x0=0;
- el.addEventListener("touchstart",e=>{const t=e.target;if(t.closest(".pane,.seek,.npbar,.ctr")){y0=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0},{passive:true});
- el.addEventListener("touchmove",e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;const dx=e.touches[0].clientX-x0;if(dy>0&&dy>Math.abs(dx)){e.preventDefault();el.classList.add("drag");el.style.transform=`translateY(${dy}px)`}},{passive:false});
- el.addEventListener("touchend",()=>{if(y0==null)return;y0=null;el.classList.remove("drag");if(dy>120){haptic();openNP(false)}else el.style.transform=""});
+{ // now playing: pull down (or flick) to close, swipe the cover left/right to skip
+ const el=$("np"),art=$("npArt");let y0=null,x0=0,dx=0,dy=0,t0=0,mode="",onArt=false;
+ const base=()=>el.classList.contains("paused")?" scale(.88)":"";
+ const reset=()=>{y0=null;mode="";el.classList.remove("drag")};
+ el.addEventListener("touchstart",e=>{const t=e.target;if(e.touches.length>1||t.closest(".pane,.seek,.npbar,.ctr")){y0=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dx=dy=0;mode="";t0=Date.now();onArt=!!t.closest(".npart")},{passive:true});
+ el.addEventListener("touchmove",e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;dx=e.touches[0].clientX-x0;
+  if(!mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(onArt&&Math.abs(dx)>Math.abs(dy)*1.2)mode="skip";else if(dy>0&&dy>Math.abs(dx))mode="close";else{y0=null;return}}
+  e.preventDefault();
+  if(mode=="close"){el.classList.add("drag");el.style.transform=`translateY(${Math.max(0,dy)}px)`}
+  else{art.style.transition="none";art.style.transform=`translateX(${dx}px) rotate(${(dx/45).toFixed(2)}deg)`+base();art.style.opacity=1-Math.min(.5,Math.abs(dx)/500)}},{passive:false});
+ const back=()=>{art.style.transition="";art.style.transform="";art.style.opacity=""};
+ el.addEventListener("touchend",()=>{if(y0==null)return;const m=mode,fast=ms=>Date.now()-t0<ms;reset();
+  if(m=="close"){if(dy>120||dy>45&&fast(220)){haptic();openNP(false)}else el.style.transform="";return}
+  if(m!="skip")return;
+  if(!(Math.abs(dx)>90||Math.abs(dx)>35&&fast(240))||queue.length<2)return back();
+  const d=dx<0?-1:1;haptic();if(!cfg.anim){back();d<0?next():prev(true);return}
+  art.style.transition="transform .16s ease-in,opacity .16s";art.style.transform=`translateX(${d*115}%) rotate(${d*8}deg)`+base();art.style.opacity=0;
+  setTimeout(()=>{d<0?next():prev(true);art.style.transition="none";art.style.transform=`translateX(${-d*55}%)`+base();void art.offsetWidth;art.style.transition="transform .34s cubic-bezier(.2,.8,.2,1),opacity .25s";art.style.transform="";art.style.opacity="";setTimeout(()=>{if(y0==null)back()},360)},160)});
+ el.addEventListener("touchcancel",()=>{if(y0==null)return;reset();el.style.transform="";back()});
+}
+{ // menus: pull down to close
+ const el=$("sheet");let y0=null,dy=0,t0=0;
+ el.addEventListener("touchstart",e=>{y0=el.scrollTop<=0&&e.touches.length==1?e.touches[0].clientY:null;dy=0;t0=Date.now()},{passive:true});
+ el.addEventListener("touchmove",e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<6&&!el.style.transform){if(dy<-6)y0=null;return}e.preventDefault();el.style.transition="none";el.style.transform=`translate(-50%,${Math.max(0,dy)}px)`},{passive:false});
+ const end=()=>{if(y0==null)return;y0=null;if(!el.style.transform)return;void el.offsetWidth;el.style.transition="";el.style.transform="";if(dy>90||dy>35&&Date.now()-t0<220){haptic();sheet(null)}};
+ el.addEventListener("touchend",end);el.addEventListener("touchcancel",end);
 }
 
 /* ---------- start ---------- */
