@@ -18,8 +18,9 @@ def sun(d):
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=d)); threading.Thread(target=s.serve_forever, daemon=True).start(); return f'http://127.0.0.1:{s.server_port}/'
 INIT = "Object.defineProperty(navigator,'webdriver',{get:()=>true});window.addEventListener('unhandledrejection',e=>console.error('REJ '+(e.reason&&((e.reason.message||'')+' '+(e.reason.stack||''))||e.reason)))"
 def telefon(p, url, **k):
-    b = getattr(p, os.environ.get('MOTOR', 'webkit')).launch(); d = {**p.devices['iPhone 14 Pro Max'], 'viewport': {'width': 430, 'height': 932}, 'locale': 'tr-TR', **k}; d.pop('default_browser_type', None)
-    cx = b.new_context(**d); cx.add_init_script(INIT); g = cx.new_page(); g.hata = []; g.ev = url
+    # kalıcı profil: WebKit gizli modda veritabanına ses dosyası yazdırmıyor, ana ekrandaki uygulama ise gizli mod değil
+    d = {**p.devices['iPhone 14 Pro Max'], 'viewport': {'width': 430, 'height': 932}, 'locale': 'tr-TR', **k}; d.pop('default_browser_type', None)
+    import tempfile; b = cx = getattr(p, os.environ.get('MOTOR', 'webkit')).launch_persistent_context(tempfile.mkdtemp(), **d); cx.add_init_script(INIT); g = cx.new_page(); g.hata = []; g.ev = url
     g.on('pageerror', lambda e: g.hata.append('PE ' + str(e)[:250] + ' ' + str(getattr(e, 'stack', ''))[:300])); g.on('console', lambda m: g.hata.append(m.text[:500]) if m.text.startswith('REJ') else None); g.on('dialog', lambda x: x.dismiss()); g.goto(url); return b, cx, g
 TASMA = "(()=>{const w=document.scrollingElement;return w.scrollWidth>innerWidth+1?w.scrollWidth:0})()"
 SEC = """s=>{const S='button,a,[role=button],[data-a],[data-id],[data-k],[data-c],[data-tab],[data-lib],.row,.card,input,textarea,select';const nm=e=>e.tagName+'#'+e.id+' '+(e.getAttribute('aria-label')||e.textContent||'').trim().slice(0,24);
@@ -55,6 +56,7 @@ with sync_playwright() as p:
     g.wait_for_function('window.__T'); E("Object.assign(__T.cfg,{autolyr:false,autocover:false,autometa:false})"); g.set_input_files('#file', [f'{M}/{x}.mp3' for x in 'abcd'])
     try: g.wait_for_function('__T.tracks.length==4', timeout=30000)
     except Exception: pass
+    ok('veritabanına ses yazılıyor', E("""async()=>{const d=await new Promise(r=>{const q=indexedDB.open('deneme',1);q.onupgradeneeded=()=>q.result.createObjectStore('a');q.onsuccess=()=>r(q.result)});return new Promise(r=>{try{const t=d.transaction('a','readwrite'),q=t.objectStore('a').put(new Blob(['x'.repeat(5000)],{type:'audio/mpeg'}),1);t.oncomplete=()=>r('tamam');t.onabort=t.onerror=()=>r(String(t.error||q.error))}catch(e){r(String(e))}})}""") == 'tamam')
     ok('dört şarkı eklendi', E('__T.tracks.length') == 4, g.inner_text('#toast')); w(800); ok('etiketler okundu', E("__T.tracks.every(t=>t.title&&t.dur>1)"), E("__T.tracks.map(t=>[t.title,t.dur])"))
     g.reload(); g.wait_for_function('window.__T&&__T.tracks.length==4'); ok('yeniden açınca duruyor', True)
     E("Object.assign(__T.cfg,{autolyr:false,autocover:false,autometa:false})"); E("document.body.addEventListener('click',()=>__T.playList(__T.tracks.map(t=>t.id),__T.tracks[0].id),{once:true})"); g.touchscreen.tap(215, 420); w(3500); s = E("({t:__T.au.currentTime,p:__T.au.paused,e:__T.au.error&&__T.au.error.code,r:__T.au.readyState})"); ok('çalıyor', s['t'] > .3 and not s['p'], s)
