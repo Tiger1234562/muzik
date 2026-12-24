@@ -3,6 +3,9 @@ from playwright.sync_api import sync_playwright
 KOK = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); fail = 0; SATIR = []
 def ok(t, c, x=''):
     global fail; fail += not c; SATIR.append(f"{'✓' if c else '✗'} {t} {x}"); print(SATIR[-1], flush=True)
+def coktu(t, e, tb):
+    import traceback; traceback.print_exception(t, e, tb); ok('test yarıda kaldı', False, [traceback.extract_tb(tb)[0].lineno, str(e)[:500]]); bitir()
+sys.excepthook = coktu
 def bitir():
     if os.environ.get('GITHUB_ACTIONS'):
         for k, on in (('error', '✗'), ('notice', '✓')):
