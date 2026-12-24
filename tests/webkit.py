@@ -22,7 +22,8 @@ def telefon(p, url, **k):
     d = {**p.devices['iPhone 14 Pro Max'], 'viewport': {'width': 430, 'height': 932}, 'locale': 'tr-TR', **k}; d.pop('default_browser_type', None)
     import tempfile; b = cx = getattr(p, os.environ.get('MOTOR', 'webkit')).launch_persistent_context(tempfile.mkdtemp(), **d); cx.add_init_script(INIT); g = cx.new_page(); g.hata = []; g.ev = url
     g.on('pageerror', lambda e: g.hata.append('PE ' + str(e)[:250] + ' ' + str(getattr(e, 'stack', ''))[:300])); g.on('console', lambda m: g.hata.append(m.text[:500]) if m.text.startswith('REJ') else None); g.on('dialog', lambda x: x.dismiss()); g.goto(url); return b, cx, g
-TASMA = "(()=>{const w=document.scrollingElement;return w.scrollWidth>innerWidth+1?w.scrollWidth:0})()"
+TASMA = """(()=>{const w=document.scrollingElement;if(w.scrollWidth<=innerWidth+1)return 0;const L=[...document.querySelectorAll('body *')].map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.width&&r.right>innerWidth+1).sort((a,b)=>b[1].right-a[1].right).slice(0,60);
+ const son=L.filter(([e])=>{for(let q=e.parentElement;q&&q!==document.body;q=q.parentElement){const o=getComputedStyle(q);if(/hidden|auto|scroll|clip/.test(o.overflowX))return false}return true});return w.scrollWidth+' '+son.slice(0,4).map(([e,r])=>e.tagName+'#'+e.id+'.'+String(e.className.baseVal??e.className)+' '+Math.round(r.left)+'-'+Math.round(r.right)+' '+getComputedStyle(e).position+' '+getComputedStyle(e).transform).join(' ; ')+(()=>{const x=w.scrollLeft;w.scrollLeft=200;const y=w.scrollLeft;w.scrollLeft=x;return ' | kayıyor: '+y})()})()"""
 SEC = """s=>{const S='button,a,[role=button],[data-a],[data-id],[data-k],[data-c],[data-tab],[data-lib],.row,.card,input,textarea,select';const nm=e=>e.tagName+'#'+e.id+' '+(e.getAttribute('aria-label')||e.textContent||'').trim().slice(0,24);
  const L=[...document.querySelectorAll(S)].filter(e=>{if(e.disabled||e.type==='file'||/^https?:/.test(e.getAttribute('href')||'')||/^(install|bkdl|copy|gcon)$/.test(e.dataset.a||''))return false;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;if(r.width<2||r.height<2||x<0||y<0||x>innerWidth||y>innerHeight)return false;const t=document.elementFromPoint(x,y);return t&&(t===e||e.contains(t))});
  if(!L.length)return'yok';let W={};try{W=JSON.parse(sessionStorage.__w||'{}')}catch(e){}L.sort((a,b)=>(W[nm(a)]||0)-(W[nm(b)]||0));const e=L[Math.floor(s[0]**3*L.length)],n=nm(e);W[n]=(W[n]||0)+1;sessionStorage.__w=JSON.stringify(W);
@@ -40,7 +41,7 @@ def tara(g, tohum, n):
             g.wait_for_timeout(random.choice([5, 25, 90]))
             if i % 6 == 0:
                 t = g.evaluate("(document.body.innerText.match(/.{0,50}(\\bundefined\\b|\\[object|\\bNaN\\b).{0,40}/)||[''])[0]"); kotu += ['METİN ' + t] if t else []; o = g.evaluate(TASMA)
-                if o: tas[H[-1]] = o
+                if o: g.wait_for_timeout(600); o2 = g.evaluate(TASMA); tas[H[-1]] = [o, 'geçici' if not o2 else 'KALICI']
         except Exception as e:
             if 'destroy' in str(e) or 'navigat' in str(e): g.wait_for_timeout(900)
             else: kotu.append(str(e)[:200])
