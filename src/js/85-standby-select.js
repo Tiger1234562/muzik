@@ -1,5 +1,5 @@
 let sbTimer=0,sbWake=null,sbAuto=false,sbCtlT=0;
-async function sbLock(){try{if(navigator.wakeLock&&!sbWake){sbWake=await navigator.wakeLock.request("screen");sbWake.addEventListener("release",()=>{sbWake=null})}}catch(e){}}
+async function sbLock(){try{if(navigator.wakeLock&&!sbWake){const w=await navigator.wakeLock.request("screen");if(sbWake||!$("sb")?.classList.contains("open"))return w.release();sbWake=w;w.addEventListener("release",()=>{if(sbWake==w)sbWake=null})}}catch(e){}}
 function openSB(auto){
  let el=$("sb");
  if(!el){document.body.insertAdjacentHTML("beforeend",`<div class="sb" id="sb"><div class="sbin" id="sbIn"><div class="sbleft"><div class="sbclock" id="sbT"></div><div class="sbdate" id="sbD"></div></div><div class="sbnow"><i class="sbcv" id="sbC"></i><div><b id="sbTi"></b><small id="sbAr"></small></div></div></div>
@@ -55,7 +55,7 @@ function bulkEdit(ids){
     const single=t.ak.includes("\u0001single\u0001"),old=t.ak;
     if(v.artist)t.artist=v.artist;if(v.albumArtist)t.albumArtist=v.albumArtist;if(v.genre)t.genre=v.genre;if(v.year)t.year=v.year.slice(0,4);
     const alb=v.album||(single?"":t.album);t.album=alb||t.title;t.ak=keyFor(alb,t.albumArtist,t.artist,t.title);
-    await put("tracks",t);await moveCover(old,t.ak);
+    await put("tracks",t);await moveCover(old,t.ak);moveAlb(old,t.ak);
    }
    exitSel();mixCache=null;build();render();toast(`${ts.length} şarkı güncellendi`);
   },"Boş bıraktığın alanlar değişmez. Değişiklikler sadece Oynatıcı'da geçerli.");

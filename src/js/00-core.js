@@ -31,13 +31,21 @@ const LOGO=`<svg class="logo" viewBox="96 64 372 404" aria-hidden="true"><path d
 /* ---------- storage ---------- */
 let db=null;
 const idb=()=>new Promise(res=>{try{const r=indexedDB.open("tide",2);r.onupgradeneeded=()=>{const d=r.result,has=n=>d.objectStoreNames.contains(n);if(!has("tracks"))d.createObjectStore("tracks",{keyPath:"id"});if(!has("covers"))d.createObjectStore("covers",{keyPath:"k"});if(!has("files"))d.createObjectStore("files",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
-const tx=(st,mode,fn)=>new Promise(res=>{if(!db)return res(null);try{const t=db.transaction(st,mode),s=t.objectStore(st),r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(null)}catch(e){res(null)}});
+// One transaction. onabort matters: when the storage is full only "abort" arrives, without it an import would hang forever.
+const txOn=(d,st,mode,fn)=>new Promise((res,rej)=>{try{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error||r&&r.error)}catch(e){rej(e)}});
+// iPhone can drop the database connection while the app is in the background. Connect again and repeat the
+// transaction once, otherwise everything after that (play counts, new songs) is silently not saved.
+let dbRe=null;const reDb=old=>db!==old?Promise.resolve(db):dbRe||(dbRe=idb().then(n=>{dbRe=null;if(n){try{old.close()}catch(e){}db=n;dbg("kayıt bağlantısı yenilendi")}return n}));
+async function tx(st,mode,fn){if(!db)return null;const d=db;
+ try{return await txOn(d,st,mode,fn)}catch(e){if(!/InvalidState|Unknown/.test(e&&e.name))return null;const n=await reDb(d);if(!n)return null;try{return await txOn(n,st,mode,fn)}catch(e2){return null}}}
 const getAll=st=>tx(st,"readonly",s=>s.getAll());
 const legacy=new Set(); // tracks whose audio still lives inside the track record (old format), until moved
 const put=(st,v)=>{if(st=="tracks"&&v&&"blob" in v&&!legacy.has(v.id)){const{blob,...r}=v;v=r}return tx(st,"readwrite",s=>s.put(v))};
 const fresh=async b=>b?new Blob([await b.arrayBuffer()],{type:b.type||""}):b;
 const readable=async b=>{if(!b)return false;try{await b.slice(0,16).arrayBuffer();return true}catch(e){return false}};
-const del=(st,k)=>tx(st,"readwrite",s=>s.delete(k));
+const del=(st,k)=>tx(st,"readwrite",s=>{(Array.isArray(k)?k:[k]).forEach(x=>s.delete(x))});
+// a song whose audio reference went stale: take a new one from the store before calling the file lost
+async function reread(t){if(!t||t.path||!db)return false;const f=await tx("files","readonly",s=>s.get(t.id));if(!f||!(await readable(f.blob)))return false;t.blob=f.blob;if(t.lost){delete t.lost;put("tracks",t)}return true}
 const DESK=!!window.__TAURI__;if(DESK)document.documentElement.classList.add("desk");
 const ls={get(k,d){try{const v=localStorage.getItem("tide."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("tide."+k,JSON.stringify(v))}catch(e){}}};
 

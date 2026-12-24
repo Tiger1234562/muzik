@@ -31,6 +31,10 @@ function art(o,big){
  const s=o.s||fallback(o.k||o.title),w=s.dark?"#141414":"#fff",id="g"+Math.random().toString(36).slice(2,8),letter=esc(((o.title||"?").trim()[0]||"?").toUpperCase());
  return`<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.c}"/><stop offset="1" stop-color="${s.d}"/></linearGradient></defs><rect width="200" height="200" fill="url(#${id})"/>${[0,1,2,3].map(i=>`<circle cx="160" cy="40" r="${30+i*34}" fill="none" stroke="${w}" stroke-opacity="${.3-i*.06}" stroke-width="10"/>`).join("")}<text x="22" y="178" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="88" fill="${w}" fill-opacity=".9">${letter}</text></svg>`;
 }
+// an album got a new name: its star, pin and the open page follow it
+function moveAlb(a,b){if(a==b||tracks.some(t=>t.ak==a))return;if(favAlb.has(a)){favAlb.delete(a);favAlb.add(b);saveFavs()}
+ if(pins.some(v=>v.t=="album"&&v.k==a)){const had=pins.some(v=>v.t=="album"&&v.k==b);pins=pins.filter(v=>!(had&&v.t=="album"&&v.k==a)).map(v=>v.t=="album"&&v.k==a?{t:"album",k:b}:v);ls.set("pins",pins)}
+ if(view&&view.t=="album"&&view.k==a){view={t:"album",k:b};ls.set("view",view)}if(cfg.dcFallback==a){cfg.dcFallback=b;saveCfg()}}
 let albIdx=new Map();const albOf=k=>albIdx.get(k);
 const artT=t=>art(t&&albOf(t.ak));
 function plArt(p,big){

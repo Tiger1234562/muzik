@@ -34,7 +34,7 @@ function memLoad(id){
  if(mem.has(id))return Promise.resolve(mem.get(id));if(memBusy.has(id))return memBusy.get(id);
  const t=byId[id];if(!t)return Promise.resolve(null);
  if(!t.blob||t.path)return Promise.resolve(null);
- const p=t.blob.arrayBuffer().then(buf=>{const m={url:URL.createObjectURL(new Blob([buf],{type:mimeOf(t)}))};mem.set(id,m);memKeep();return m}).catch(async e=>{dbg("belleğe alınamadı: "+(e&&e.name));if(!(await readable(t.blob))){t.lost=true;put("tracks",t);build()}return null}).finally(()=>memBusy.delete(id));
+ const p=t.blob.arrayBuffer().then(buf=>{const m={url:URL.createObjectURL(new Blob([buf],{type:mimeOf(t)}))};mem.set(id,m);memKeep();return m}).catch(async e=>{dbg("belleğe alınamadı: "+(e&&e.name));if(!(await readable(t.blob))&&!(await reread(t))){t.lost=true;put("tracks",t);build()}return null}).finally(()=>memBusy.delete(id));
  memBusy.set(id,p);return p;
 }
 let srcKind="",prefFor=null;
@@ -48,19 +48,19 @@ let lostRun=0;
 function load(id,autoplay,startAt){
  const t=byId[id];if(!t)return;
  if(t.lost||(!t.blob&&!t.path)){cur=id;refreshPlaying();toast("Bu şarkının dosyası kayıp, aynı dosyayı tekrar eklersen geri gelir");dbg("kayıp dosya: "+(t.title||"").slice(0,30));
-  if(autoplay&&queue.length>1&&++lostRun<queue.length)setTimeout(()=>{if(cur==id)next(repeat!=2)},900);else lostRun=0;return}
+  if(autoplay&&queue.length>1&&++lostRun<queue.length)setTimeout(()=>{if(cur==id)next(repeat!=2)},900);else{lostRun=0;wantPlay=false;userPause=true;au.pause();au.removeAttribute("src")}return} // the song before it must not go on under this title
  lostRun=0;
  dbg("yükle: "+(t.title||"").slice(0,30)+(autoplay?"":" (beklet)"));cur=id;counted=false;lastT=0;lastCT=0;advId=null;manual();loadAt=Date.now();resumeTries=0;if(autoplay)userPause=false;const old=url,m=mem.get(id);
  if(ENGINE)srcKind="motor";
  if(t.path){url=TA.core.convertFileSrc(t.path);if(!ENGINE)srcKind="disk"}else if(m){url=m.url;if(!ENGINE)srcKind="bellek"}else{url=URL.createObjectURL(t.blob.slice(0,t.blob.size,mimeOf(t)));srcKind="depo"}
  if(ENGINE){au.track=t;flushTagWrites()}
- au.src=url;if(startAt>0)au.addEventListener("loadedmetadata",()=>{try{manual();au.currentTime=startAt}catch(e){}},{once:true});if(old&&![...mem.values()].some(x=>x.url==old))setTimeout(()=>{if(old!=url&&![...mem.values()].some(x=>x.url==old))URL.revokeObjectURL(old)},10000);
+ au.src=url;if(startAt>0)au.addEventListener("loadedmetadata",()=>{if(cur!=id)return;try{manual();au.currentTime=startAt}catch(e){}},{once:true});if(old&&![...mem.values()].some(x=>x.url==old))setTimeout(()=>{if(old!=url&&![...mem.values()].some(x=>x.url==old))URL.revokeObjectURL(old)},10000);
  if(autoplay){claimSession();ensureEQ();playSafe()}
  ls.set("last",id);saveQ();mediaMeta();refreshPlaying();
  // started from storage: copy it into memory and switch over while we are still near the start
  if(!ENGINE&&srcKind=="depo")memLoad(id).then(m2=>{if(!m2||cur!=id||url==m2.url)return;const at=au.currentTime;
   if(at<5){const wasPlaying=!au.paused;dbg("belleğe geçildi @"+at.toFixed(1)+"s");const prevUrl=url;manual();url=m2.url;srcKind="bellek";au.src=url;
-   au.addEventListener("loadedmetadata",()=>{try{manual();if(at>.3)au.currentTime=at}catch(e){}},{once:true});if(wasPlaying)playSafe();
+   au.addEventListener("loadedmetadata",()=>{if(cur!=id)return;try{manual();if(at>.3)au.currentTime=at}catch(e){}},{once:true});if(wasPlaying)playSafe();
    setTimeout(()=>{if(prevUrl!=url&&![...mem.values()].some(x=>x.url==prevUrl))URL.revokeObjectURL(prevUrl)},10000)}});
  memKeep();applyNorm();if(cfg.bgMode=="cover")bgLayer();
  if(cfg.autolyr&&!t.lyr)fetchLyrics(t).then(ok=>{if(ok&&cur==t.id){lyrFor=null;renderPlayer()}});
@@ -104,8 +104,8 @@ let resumeAt=0;
 function toggle(){if(!cur)return;if(au.paused){if(!au.getAttribute("src")){const at=resumeAt;resumeAt=0;return load(cur,true,at)}claimSession();ensureEQ();playSafe()}else{wantPlay=false;userPause=true;au.pause()}}
 function playNext(ids){ids=ids.filter(i=>byId[i]);if(!ids.length)return;if(!cur||!queue.length)return playList(ids,ids[0]);queue.splice(qi+1,0,...ids);saveQ();toast(ids.length>1?`${ids.length} şarkı sıradaki`:"Sıradaki olarak eklendi");if(npMode=="q")renderQueue()}
 function addQueue(ids){ids=ids.filter(i=>byId[i]);if(!ids.length)return;if(!cur||!queue.length)return playList(ids,ids[0]);queue.push(...ids);saveQ();toast(ids.length>1?`${ids.length} şarkı sıraya eklendi`:"Sıraya eklendi");if(npMode=="q")renderQueue()}
-au.addEventListener("play",()=>{errRun=0;userPause=false;refreshPlaying()});
-au.addEventListener("playing",()=>{dbg("çalıyor ("+srcKind+")");wantAnalyze();if(npMode=="viz")kickViz();setTimeout(prefetchNext,3000)});
+au.addEventListener("play",()=>{userPause=false;refreshPlaying()});
+au.addEventListener("playing",()=>{errRun=0;dbg("çalıyor ("+srcKind+")");wantAnalyze();if(npMode=="viz")kickViz();setTimeout(prefetchNext,3000)});
 ["waiting","stalled","emptied"].forEach(ev=>au.addEventListener(ev,()=>dbg(ev)));au.addEventListener("canplay",()=>{if(Date.now()-loadAt<15000)dbg("hazır (canplay)")});
 au.addEventListener("pause",()=>{ls.set("listenSec",listenSec+sessListen);ls.set("daily",daily);savePos();refreshPlaying();
  dbg(userPause?"durdu (sen)":"durdu (sistem)");
@@ -118,7 +118,10 @@ au.addEventListener("follow",e=>{const id=e.detail;if(!byId[id])return;
  if(sleepEnd){sleepEnd=false;load(id,false);wantPlay=false;userPause=true;au.pause();au.currentTime=0;toast("Uyku zamanlayıcı: müzik durdu");return}
  load(id,true)});
 let errRun=0;
-au.addEventListener("error",()=>{const c=au.error&&au.error.code;dbg("dosya hatası "+c);if(!cur||!au.src||au.src!=url||(c!=3&&c!=4))return;toast("Bu dosya çalınamadı, atlanıyor");if(++errRun<Math.min(5,queue.length))setTimeout(()=>next(),400)});
+au.addEventListener("error",async()=>{const c=au.error&&au.error.code,id=cur;dbg("dosya hatası "+c);if(!cur||!au.src||au.src!=url||(c!=3&&c!=4))return;
+ const t=byId[id];if(!ENGINE&&t&&t.blob&&!t.path&&!(await readable(t.blob))&&await reread(t)){if(cur==id)load(id,true);return}if(cur!=id)return; // only the reference was stale
+ if(++errRun<Math.min(5,queue.length)){toast("Bu dosya çalınamadı, atlanıyor");setTimeout(()=>next(),400);return}
+ errRun=0;wantPlay=false;userPause=true;au.pause();toast(queue.length>1?"Art arda dosyalar çalınamadı, durduruldu":"Bu dosya çalınamadı")});
 au.addEventListener("loadedmetadata",()=>{if(!ENGINE)au.loop=!(isFinite(au.duration)&&au.duration>0&&au.duration<6);const t=byId[cur];if(t)dbg(`süre ${isFinite(au.duration)?au.duration.toFixed(0):au.duration}s (kayıtlı ${Math.round(t.dur||0)}s) · ${srcKind} · ${mimeOf(t)}`);if(t&&isFinite(au.duration)&&au.duration>0&&Math.abs((t.dur||0)-au.duration)>1){t.dur=au.duration;put("tracks",t);build();if(tab=="coll")renderColl()}});
 let seeking=false,lastT=0,lastSave=0;
 function advanceOnce(why){if(advId==cur)return;advId=cur;dbg("şarkı bitti → sıradaki ("+why+")");claimSession();next(true)}

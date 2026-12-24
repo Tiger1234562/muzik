@@ -722,13 +722,21 @@ const LOGO=`<svg class="logo" viewBox="96 64 372 404" aria-hidden="true"><path d
 /* ---------- storage ---------- */
 let db=null;
 const idb=()=>new Promise(res=>{try{const r=indexedDB.open("tide",2);r.onupgradeneeded=()=>{const d=r.result,has=n=>d.objectStoreNames.contains(n);if(!has("tracks"))d.createObjectStore("tracks",{keyPath:"id"});if(!has("covers"))d.createObjectStore("covers",{keyPath:"k"});if(!has("files"))d.createObjectStore("files",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
-const tx=(st,mode,fn)=>new Promise(res=>{if(!db)return res(null);try{const t=db.transaction(st,mode),s=t.objectStore(st),r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(null)}catch(e){res(null)}});
+// One transaction. onabort matters: when the storage is full only "abort" arrives, without it an import would hang forever.
+const txOn=(d,st,mode,fn)=>new Promise((res,rej)=>{try{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error||r&&r.error)}catch(e){rej(e)}});
+// iPhone can drop the database connection while the app is in the background. Connect again and repeat the
+// transaction once, otherwise everything after that (play counts, new songs) is silently not saved.
+let dbRe=null;const reDb=old=>db!==old?Promise.resolve(db):dbRe||(dbRe=idb().then(n=>{dbRe=null;if(n){try{old.close()}catch(e){}db=n;dbg("kayıt bağlantısı yenilendi")}return n}));
+async function tx(st,mode,fn){if(!db)return null;const d=db;
+ try{return await txOn(d,st,mode,fn)}catch(e){if(!/InvalidState|Unknown/.test(e&&e.name))return null;const n=await reDb(d);if(!n)return null;try{return await txOn(n,st,mode,fn)}catch(e2){return null}}}
 const getAll=st=>tx(st,"readonly",s=>s.getAll());
 const legacy=new Set(); // tracks whose audio still lives inside the track record (old format), until moved
 const put=(st,v)=>{if(st=="tracks"&&v&&"blob" in v&&!legacy.has(v.id)){const{blob,...r}=v;v=r}return tx(st,"readwrite",s=>s.put(v))};
 const fresh=async b=>b?new Blob([await b.arrayBuffer()],{type:b.type||""}):b;
 const readable=async b=>{if(!b)return false;try{await b.slice(0,16).arrayBuffer();return true}catch(e){return false}};
-const del=(st,k)=>tx(st,"readwrite",s=>s.delete(k));
+const del=(st,k)=>tx(st,"readwrite",s=>{(Array.isArray(k)?k:[k]).forEach(x=>s.delete(x))});
+// a song whose audio reference went stale: take a new one from the store before calling the file lost
+async function reread(t){if(!t||t.path||!db)return false;const f=await tx("files","readonly",s=>s.get(t.id));if(!f||!(await readable(f.blob)))return false;t.blob=f.blob;if(t.lost){delete t.lost;put("tracks",t)}return true}
 const DESK=!!window.__TAURI__;if(DESK)document.documentElement.classList.add("desk");
 const ls={get(k,d){try{const v=localStorage.getItem("tide."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("tide."+k,JSON.stringify(v))}catch(e){}}};
 
@@ -853,6 +861,10 @@ function art(o,big){
  const s=o.s||fallback(o.k||o.title),w=s.dark?"#141414":"#fff",id="g"+Math.random().toString(36).slice(2,8),letter=esc(((o.title||"?").trim()[0]||"?").toUpperCase());
  return`<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.c}"/><stop offset="1" stop-color="${s.d}"/></linearGradient></defs><rect width="200" height="200" fill="url(#${id})"/>${[0,1,2,3].map(i=>`<circle cx="160" cy="40" r="${30+i*34}" fill="none" stroke="${w}" stroke-opacity="${.3-i*.06}" stroke-width="10"/>`).join("")}<text x="22" y="178" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="88" fill="${w}" fill-opacity=".9">${letter}</text></svg>`;
 }
+// an album got a new name: its star, pin and the open page follow it
+function moveAlb(a,b){if(a==b||tracks.some(t=>t.ak==a))return;if(favAlb.has(a)){favAlb.delete(a);favAlb.add(b);saveFavs()}
+ if(pins.some(v=>v.t=="album"&&v.k==a)){const had=pins.some(v=>v.t=="album"&&v.k==b);pins=pins.filter(v=>!(had&&v.t=="album"&&v.k==a)).map(v=>v.t=="album"&&v.k==a?{t:"album",k:b}:v);ls.set("pins",pins)}
+ if(view&&view.t=="album"&&view.k==a){view={t:"album",k:b};ls.set("view",view)}if(cfg.dcFallback==a){cfg.dcFallback=b;saveCfg()}}
 let albIdx=new Map();const albOf=k=>albIdx.get(k);
 const artT=t=>art(t&&albOf(t.ak));
 function plArt(p,big){
@@ -872,7 +884,7 @@ function fixTopic(){ // older imports: "Artist - Topic" from YouTube downloads
   const old=t.ak,single=old.includes("\u0001single\u0001");t.artist=cleanArtist(t.artist);t.albumArtist=cleanArtist(t.albumArtist);t.ak=keyFor(single?"":t.album,t.albumArtist,t.artist,t.title);
   if(t.lyrMiss)delete t.lyrMiss;put("tracks",t);if(old!=t.ak)moves.push([old,t.ak])}
  if(!moves.length)return;
- (async()=>{for(const[a,b]of moves){await moveCover(a,b);if(favAlb.has(a)){favAlb.delete(a);favAlb.add(b);saveFavs()}pins.forEach(v=>{if(v.t=="album"&&v.k==a)v.k=b});if(view&&view.t=="album"&&view.k==a)view={t:"album",k:b}}ls.set("pins",pins);build();render()})();
+ (async()=>{for(const[a,b]of moves){await moveCover(a,b);moveAlb(a,b)}build();render()})();
  dbg(moves.length+" şarkıda sanatçı adı temizlendi");build();
 }
 const keyFor=(album,aa,artist,title)=>(album?(aa||artist)+"\u0001"+album:artist+"\u0001single\u0001"+title).toLowerCase();
@@ -970,7 +982,8 @@ async function migrateFiles(){ // move audio out of the track records into their
  if(L.length>5)$("toast").classList.remove("show");
 }
 async function checkFiles(){ // find songs whose stored audio can no longer be read
- let n=0;for(const t of tracks){if(t.path)continue;if(t.lost){n++;continue}if(!(await readable(t.blob))){t.lost=true;put("tracks",t);n++}}
+ let n=0,back=0;for(const t of tracks){if(t.path)continue;if(await readable(t.blob)){if(t.lost){delete t.lost;put("tracks",t);back++}continue}if(await reread(t)){back++;continue}if(!t.lost){t.lost=true;put("tracks",t)}n++}
+ if(back){dbg(back+" şarkının dosyası yeniden bulundu");build();render()}
  if(n){dbg(n+" şarkının dosyası okunamıyor");build();render();toast(`${n} şarkının dosyası kayıp · Library ⋯ → Kayıp dosyalar`)}
 }
 async function checkCovers(){ // covers whose image data was lost: drop them and rebuild from the song's own tags
@@ -1001,21 +1014,24 @@ function lostPanel(){
   box.addEventListener("click",e=>{if(e.target.closest("[data-lre]")){closeDlg();pick()}if(e.target.closest("[data-lrm]")){closeDlg();removeIds(L.map(t=>t.id))}})});
 }
 async function cropOldCovers(){
- if(ls.get("crop1",false))return;let n=0;
+ if(ls.get("crop1",false))return 0;let n=0;
  for(const c of Object.values(covers)){if(c.remote||!c.blob||c.k.startsWith("mv:")||c.k.startsWith("pl:")||c.k.startsWith("bg:"))continue;
   const nb=await autoCrop(c.blob);if(nb!==c.blob){const big=await scaled(nb,1000),thumb=await scaled(big,300,.8),s=await paletteOf(thumb)||c.s;
    if(c.url)URL.revokeObjectURL(c.url);if(c.turl)URL.revokeObjectURL(c.turl);Object.assign(c,{blob:big,thumb,s,url:URL.createObjectURL(big),turl:URL.createObjectURL(thumb)});delete artCache[c.k];
    await put("covers",{k:c.k,blob:big,thumb,s});n++}
   await new Promise(r=>setTimeout(r,30))}
  ls.set("crop1",true);if(n){dbg(n+" kapak kırpıldı");build()}
+ return n;
 }
 async function migrateCovers(){ // older covers: full-size art and no thumbnail; shrink them once in the background
+ let n=0;
  for(const c of Object.values(covers)){
   if(c.remote||c.thumb||!c.blob||c.k.startsWith("mv:")||c.k.startsWith("bg:"))continue;
   const big=await scaled(c.blob,1000),thumb=await scaled(big,300,.8);
   if(c.url)URL.revokeObjectURL(c.url);Object.assign(c,{blob:big,thumb,url:URL.createObjectURL(big),turl:URL.createObjectURL(thumb)});
-  await put("covers",{k:c.k,blob:big,thumb,s:c.s});await new Promise(r=>setTimeout(r,60));
+  await put("covers",{k:c.k,blob:big,thumb,s:c.s});n++;await new Promise(r=>setTimeout(r,60));
  }
+ return n;
 }
 async function addFiles(list){try{await addFiles0(list)}catch(e){dbg("ekleme hatası: "+(e&&e.message));toast("Eklerken bir hata oldu, tekrar dene");build();render()}}
 async function addFiles0(list){
@@ -1137,7 +1153,7 @@ async function applyMeta(t,c){
  t.artist=cleanArtist(c.artist)||t.artist;if(c.album)t.album=c.album;t.albumArtist=c.albumArtist&&c.albumArtist!=c.artist?c.albumArtist:"";
  if(c.year)t.year=c.year;if(c.genre)t.genre=c.genre;if(c.no)t.no=c.no;if(c.disc)t.disc=c.disc;t.metaFix=1;delete t.lyrMiss;
  t.ak=keyFor(single?"":t.album,t.albumArtist,t.artist,t.title);await put("tracks",t);
- if(old!=t.ak){if(covers[old]&&!covers[t.ak]&&!tracks.some(x=>x!=t&&x.ak==old))await moveCover(old,t.ak);if(favAlb.has(old)&&!tracks.some(x=>x.ak==old)){favAlb.delete(old);favAlb.add(t.ak);saveFavs()}}
+ if(old!=t.ak){if(covers[old]&&!covers[t.ak]&&!tracks.some(x=>x!=t&&x.ak==old))await moveCover(old,t.ak);moveAlb(old,t.ak)}
  if(!covers[t.ak]&&c.art){const b=await blobFrom(c.art);if(b)await setCover(t.ak,b)}
  build();writeFileTags(t,true);
 }
@@ -1576,8 +1592,8 @@ function makeDrag(el,rowSel,done,inner){
  let drag=null;
  el.addEventListener("pointerdown",e=>{const h=e.target.closest(".hd");if(!h)return;const r=h.closest(rowSel);if(!r)return;e.preventDefault();drag={r};r.classList.add("lift");try{h.setPointerCapture(e.pointerId)}catch(_){}});
  el.addEventListener("pointermove",e=>{if(!drag)return;
-  for(const o of el.querySelectorAll(rowSel)){if(o==drag.r)continue;const b=o.getBoundingClientRect();
-   if(e.clientY>b.top&&e.clientY<b.bottom){if(e.clientY<b.top+b.height/2)o.before(drag.r);else o.after(drag.r);break}}
+  const L=el.querySelectorAll(rowSel);let a=0,z=L.length-1; // rows are in order: halve the list instead of measuring every row on every move
+  while(a<=z){const m=a+z>>1,o=L[m],b=o.getBoundingClientRect();if(e.clientY<=b.top)z=m-1;else if(e.clientY>=b.bottom)a=m+1;else{if(o!=drag.r){if(e.clientY<b.top+b.height/2)o.before(drag.r);else o.after(drag.r)}break}}
   if(inner){const pb=el.getBoundingClientRect();if(e.clientY<pb.top+40)el.scrollTop-=8;if(e.clientY>pb.bottom-40)el.scrollTop+=8}
   else{if(e.clientY<90)window.scrollBy(0,-10);if(e.clientY>innerHeight-220)window.scrollBy(0,10)}});
  const end=()=>{if(!drag)return;drag.r.classList.remove("lift");drag=null;haptic();done([...el.querySelectorAll(rowSel)].map(r=>r.dataset.id))};
@@ -1660,7 +1676,7 @@ function memLoad(id){
  if(mem.has(id))return Promise.resolve(mem.get(id));if(memBusy.has(id))return memBusy.get(id);
  const t=byId[id];if(!t)return Promise.resolve(null);
  if(!t.blob||t.path)return Promise.resolve(null);
- const p=t.blob.arrayBuffer().then(buf=>{const m={url:URL.createObjectURL(new Blob([buf],{type:mimeOf(t)}))};mem.set(id,m);memKeep();return m}).catch(async e=>{dbg("belleğe alınamadı: "+(e&&e.name));if(!(await readable(t.blob))){t.lost=true;put("tracks",t);build()}return null}).finally(()=>memBusy.delete(id));
+ const p=t.blob.arrayBuffer().then(buf=>{const m={url:URL.createObjectURL(new Blob([buf],{type:mimeOf(t)}))};mem.set(id,m);memKeep();return m}).catch(async e=>{dbg("belleğe alınamadı: "+(e&&e.name));if(!(await readable(t.blob))&&!(await reread(t))){t.lost=true;put("tracks",t);build()}return null}).finally(()=>memBusy.delete(id));
  memBusy.set(id,p);return p;
 }
 let srcKind="",prefFor=null;
@@ -1674,19 +1690,19 @@ let lostRun=0;
 function load(id,autoplay,startAt){
  const t=byId[id];if(!t)return;
  if(t.lost||(!t.blob&&!t.path)){cur=id;refreshPlaying();toast("Bu şarkının dosyası kayıp, aynı dosyayı tekrar eklersen geri gelir");dbg("kayıp dosya: "+(t.title||"").slice(0,30));
-  if(autoplay&&queue.length>1&&++lostRun<queue.length)setTimeout(()=>{if(cur==id)next(repeat!=2)},900);else lostRun=0;return}
+  if(autoplay&&queue.length>1&&++lostRun<queue.length)setTimeout(()=>{if(cur==id)next(repeat!=2)},900);else{lostRun=0;wantPlay=false;userPause=true;au.pause();au.removeAttribute("src")}return} // the song before it must not go on under this title
  lostRun=0;
  dbg("yükle: "+(t.title||"").slice(0,30)+(autoplay?"":" (beklet)"));cur=id;counted=false;lastT=0;lastCT=0;advId=null;manual();loadAt=Date.now();resumeTries=0;if(autoplay)userPause=false;const old=url,m=mem.get(id);
  if(ENGINE)srcKind="motor";
  if(t.path){url=TA.core.convertFileSrc(t.path);if(!ENGINE)srcKind="disk"}else if(m){url=m.url;if(!ENGINE)srcKind="bellek"}else{url=URL.createObjectURL(t.blob.slice(0,t.blob.size,mimeOf(t)));srcKind="depo"}
  if(ENGINE){au.track=t;flushTagWrites()}
- au.src=url;if(startAt>0)au.addEventListener("loadedmetadata",()=>{try{manual();au.currentTime=startAt}catch(e){}},{once:true});if(old&&![...mem.values()].some(x=>x.url==old))setTimeout(()=>{if(old!=url&&![...mem.values()].some(x=>x.url==old))URL.revokeObjectURL(old)},10000);
+ au.src=url;if(startAt>0)au.addEventListener("loadedmetadata",()=>{if(cur!=id)return;try{manual();au.currentTime=startAt}catch(e){}},{once:true});if(old&&![...mem.values()].some(x=>x.url==old))setTimeout(()=>{if(old!=url&&![...mem.values()].some(x=>x.url==old))URL.revokeObjectURL(old)},10000);
  if(autoplay){claimSession();ensureEQ();playSafe()}
  ls.set("last",id);saveQ();mediaMeta();refreshPlaying();
  // started from storage: copy it into memory and switch over while we are still near the start
  if(!ENGINE&&srcKind=="depo")memLoad(id).then(m2=>{if(!m2||cur!=id||url==m2.url)return;const at=au.currentTime;
   if(at<5){const wasPlaying=!au.paused;dbg("belleğe geçildi @"+at.toFixed(1)+"s");const prevUrl=url;manual();url=m2.url;srcKind="bellek";au.src=url;
-   au.addEventListener("loadedmetadata",()=>{try{manual();if(at>.3)au.currentTime=at}catch(e){}},{once:true});if(wasPlaying)playSafe();
+   au.addEventListener("loadedmetadata",()=>{if(cur!=id)return;try{manual();if(at>.3)au.currentTime=at}catch(e){}},{once:true});if(wasPlaying)playSafe();
    setTimeout(()=>{if(prevUrl!=url&&![...mem.values()].some(x=>x.url==prevUrl))URL.revokeObjectURL(prevUrl)},10000)}});
  memKeep();applyNorm();if(cfg.bgMode=="cover")bgLayer();
  if(cfg.autolyr&&!t.lyr)fetchLyrics(t).then(ok=>{if(ok&&cur==t.id){lyrFor=null;renderPlayer()}});
@@ -1730,8 +1746,8 @@ let resumeAt=0;
 function toggle(){if(!cur)return;if(au.paused){if(!au.getAttribute("src")){const at=resumeAt;resumeAt=0;return load(cur,true,at)}claimSession();ensureEQ();playSafe()}else{wantPlay=false;userPause=true;au.pause()}}
 function playNext(ids){ids=ids.filter(i=>byId[i]);if(!ids.length)return;if(!cur||!queue.length)return playList(ids,ids[0]);queue.splice(qi+1,0,...ids);saveQ();toast(ids.length>1?`${ids.length} şarkı sıradaki`:"Sıradaki olarak eklendi");if(npMode=="q")renderQueue()}
 function addQueue(ids){ids=ids.filter(i=>byId[i]);if(!ids.length)return;if(!cur||!queue.length)return playList(ids,ids[0]);queue.push(...ids);saveQ();toast(ids.length>1?`${ids.length} şarkı sıraya eklendi`:"Sıraya eklendi");if(npMode=="q")renderQueue()}
-au.addEventListener("play",()=>{errRun=0;userPause=false;refreshPlaying()});
-au.addEventListener("playing",()=>{dbg("çalıyor ("+srcKind+")");wantAnalyze();if(npMode=="viz")kickViz();setTimeout(prefetchNext,3000)});
+au.addEventListener("play",()=>{userPause=false;refreshPlaying()});
+au.addEventListener("playing",()=>{errRun=0;dbg("çalıyor ("+srcKind+")");wantAnalyze();if(npMode=="viz")kickViz();setTimeout(prefetchNext,3000)});
 ["waiting","stalled","emptied"].forEach(ev=>au.addEventListener(ev,()=>dbg(ev)));au.addEventListener("canplay",()=>{if(Date.now()-loadAt<15000)dbg("hazır (canplay)")});
 au.addEventListener("pause",()=>{ls.set("listenSec",listenSec+sessListen);ls.set("daily",daily);savePos();refreshPlaying();
  dbg(userPause?"durdu (sen)":"durdu (sistem)");
@@ -1744,7 +1760,10 @@ au.addEventListener("follow",e=>{const id=e.detail;if(!byId[id])return;
  if(sleepEnd){sleepEnd=false;load(id,false);wantPlay=false;userPause=true;au.pause();au.currentTime=0;toast("Uyku zamanlayıcı: müzik durdu");return}
  load(id,true)});
 let errRun=0;
-au.addEventListener("error",()=>{const c=au.error&&au.error.code;dbg("dosya hatası "+c);if(!cur||!au.src||au.src!=url||(c!=3&&c!=4))return;toast("Bu dosya çalınamadı, atlanıyor");if(++errRun<Math.min(5,queue.length))setTimeout(()=>next(),400)});
+au.addEventListener("error",async()=>{const c=au.error&&au.error.code,id=cur;dbg("dosya hatası "+c);if(!cur||!au.src||au.src!=url||(c!=3&&c!=4))return;
+ const t=byId[id];if(!ENGINE&&t&&t.blob&&!t.path&&!(await readable(t.blob))&&await reread(t)){if(cur==id)load(id,true);return}if(cur!=id)return; // only the reference was stale
+ if(++errRun<Math.min(5,queue.length)){toast("Bu dosya çalınamadı, atlanıyor");setTimeout(()=>next(),400);return}
+ errRun=0;wantPlay=false;userPause=true;au.pause();toast(queue.length>1?"Art arda dosyalar çalınamadı, durduruldu":"Bu dosya çalınamadı")});
 au.addEventListener("loadedmetadata",()=>{if(!ENGINE)au.loop=!(isFinite(au.duration)&&au.duration>0&&au.duration<6);const t=byId[cur];if(t)dbg(`süre ${isFinite(au.duration)?au.duration.toFixed(0):au.duration}s (kayıtlı ${Math.round(t.dur||0)}s) · ${srcKind} · ${mimeOf(t)}`);if(t&&isFinite(au.duration)&&au.duration>0&&Math.abs((t.dur||0)-au.duration)>1){t.dur=au.duration;put("tracks",t);build();if(tab=="coll")renderColl()}});
 let seeking=false,lastT=0,lastSave=0;
 function advanceOnce(why){if(advId==cur)return;advId=cur;dbg("şarkı bitti → sıradaki ("+why+")");claimSession();next(true)}
@@ -1960,7 +1979,7 @@ function editTrack(id){
    const old=t.ak;t.edited=1;Object.assign(t,{title:v.title||t.title,artist:v.artist||"Unknown Artist",albumArtist:v.albumArtist,no:parseInt(v.no)||0,year:v.year.slice(0,4),genre:v.genre,lyr:v.lyr});
    t.album=v.album||t.title;t.ak=keyFor(v.album,v.albumArtist,t.artist,t.title);
    await put("tracks",t);await moveCover(old,t.ak);writeFileTags(t,false);
-   if(view&&view.t=="album"&&view.k==old&&!tracks.some(x=>x.ak==old))view={t:"album",k:t.ak};
+   moveAlb(old,t.ak);
    lyrFor=null;build();render();if(cur==id)mediaMeta();toast("Kaydedildi");
   },TA&&t.path&&cfg.writeTags?"Değişiklikler müzik dosyasına da yazılır.":"Değişiklikler sadece Oynatıcı'da geçerli, dosyanın kendisi değişmez.");
 }
@@ -1971,7 +1990,7 @@ function editAlbum(k){
    const nk=keyFor(v.title||a.title,v.artist,t0.artist,t0.title);
    for(const id of a.ids){const t=byId[id];t.album=v.title||a.title;t.albumArtist=v.artist;if(v.year)t.year=v.year.slice(0,4);t.genre=v.genre;t.ak=nk;await put("tracks",t)}
    if(v.img){const ok=await setCover(nk,v.img,true);if(!ok)toast("Görsel okunamadı")}
-   if(nk!=k){await moveCover(k,nk);if(covers[k]&&!tracks.some(t=>t.ak==k)){delete covers[k];await del("covers",k)}}
+   if(nk!=k){await moveCover(k,nk);if(covers[k]&&!tracks.some(t=>t.ak==k)){delete covers[k];await del("covers",k)}moveAlb(k,nk)}
    view={t:"album",k:nk};ls.set("view",view);bgK=null;build();render();mediaMeta();toast("Kaydedildi");
    (async()=>{for(const id of a.ids)await writeFileTags(byId[id],!!v.img)})();
   },"Değişiklikler sadece Oynatıcı'da geçerli.");
@@ -1980,7 +1999,7 @@ async function removeIds(ids){
  const set=new Set(ids);{const ig=new Set(ls.get("ignored",[]));ids.forEach(id=>{const t=byId[id];if(t&&t.path)ig.add(t.path)});ls.set("ignored",[...ig])}
  if(cur&&set.has(cur)){wantPlay=false;userPause=true;au.pause();au.removeAttribute("src");cur=null;if(np)openNP(false)}
  qDrop(set);
- for(const id of ids){await del("tracks",id);await del("files",id);favs.delete(id)}
+ await del("tracks",ids);await del("files",ids);ids.forEach(id=>favs.delete(id));
  pls.forEach(p=>p.ids=p.ids.filter(i=>!set.has(i)));savePls();saveFavs();
  tracks=tracks.filter(t=>!set.has(t.id));
  for(const k of Object.keys(covers))if(!k.startsWith("pl:")&&!k.startsWith("bg:")&&!tracks.some(t=>t.ak==(k.startsWith("mv:")?k.slice(3):k))){if(covers[k].url)URL.revokeObjectURL(covers[k].url);delete covers[k];await del("covers",k)}
@@ -2321,7 +2340,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Şarkısız küçük yedek</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Oynatıcı · sürüm 41 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Oynatıcı · sürüm 42 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};
@@ -2448,12 +2467,13 @@ function fullBackup(){
   <p class="hint">${done==P.length?`Bitti. ${P.length>1?"Parçaların hepsini sakla, geri yüklerken birlikte seç.":"Dosyayı güvenli bir yerde sakla."}`:`“Kaydet”e dokununca <b>Dosyalar'a Kaydet</b>'i seç; iCloud Drive ya da bilgisayar en güvenlisi. Bu ekran açık kalsın.`}${lost?` ${lost} dosya okunamadı ve yedeğe girmedi.`:""}</p>
   <div class="dlgb"><button class="${done==P.length?"ok":"glass"}" data-close>${done==P.length?"Tamam":"Kapat"}</button></div>`};
  dialog(html(),box=>{
-  const alive=()=>box.isConnected&&run==fbRun,draw=()=>{if(alive()){const l=box.querySelector(".res"),y=l?l.scrollTop:0;box.innerHTML=html();box.querySelector(".res").scrollTop=y}};
+  const alive=()=>box.isConnected&&run==fbRun,free=()=>{try{wl&&wl.release()}catch(x){}wl=null},wt=setInterval(()=>{if(!alive()){clearInterval(wt);free()}},2000), // closed half way: let the screen sleep again
+   draw=()=>{if(alive()){const l=box.querySelector(".res"),y=l?l.scrollTop:0;box.innerHTML=html();box.querySelector(".res").scrollTop=y}};
   const prep=async i=>{cur0=i;ready=null;st[i]="prep";draw();try{wl=wl||await navigator.wakeLock?.request("screen")}catch(e){}
    let got=0,at=0;try{const r=await fbPart(P,i,b=>{got+=b;if(Date.now()-at>200){at=Date.now();const e=box.querySelector("#fbP");if(e)e.textContent="hazırlanıyor %"+Math.min(99,Math.round(got/P[i].size*100))}});if(!alive())return;ready=r.file;lost+=r.lost;st[i]="ready";draw()}
    catch(e){dbg("tam yedek: "+(e&&e.message));if(alive()){closeDlg();toast("Yedek hazırlanamadı. Telefonda yer açıp tekrar dene")}}};
   box.addEventListener("click",async e=>{const b=e.target.closest("[data-fbs]");if(!b||!ready)return;b.disabled=true;const ok=await saveBig(ready);if(!alive())return;if(!ok){b.disabled=false;return}
-   st[cur0]="ok";ready=null;if(cur0+1<P.length)prep(cur0+1);else{ls.set("fullBk",{t:Date.now(),n});try{wl&&wl.release()}catch(x){}draw()}});
+   st[cur0]="ok";ready=null;if(cur0+1<P.length)prep(cur0+1);else{ls.set("fullBk",{t:Date.now(),n});free();draw()}});
   prep(0)});
 }
 const fullInfo=()=>{const b=ls.get("fullBk",null);if(!b)return"Henüz tam yedek almadın.";const nw=tracks.filter(t=>hasFile(t)&&t.added>b.t).length;return`Son tam yedek: ${new Date(b.t).toLocaleDateString("tr",{day:"numeric",month:"long",year:"numeric"})} · ${b.n} şarkı${nw?` · o günden beri ${nw} yeni şarkı`:""}.`};
@@ -2888,7 +2908,7 @@ window.addEventListener("resize",()=>{if(np){drawWave()}});
 
 /* ---------- StandBy ---------- */
 let sbTimer=0,sbWake=null,sbAuto=false,sbCtlT=0;
-async function sbLock(){try{if(navigator.wakeLock&&!sbWake){sbWake=await navigator.wakeLock.request("screen");sbWake.addEventListener("release",()=>{sbWake=null})}}catch(e){}}
+async function sbLock(){try{if(navigator.wakeLock&&!sbWake){const w=await navigator.wakeLock.request("screen");if(sbWake||!$("sb")?.classList.contains("open"))return w.release();sbWake=w;w.addEventListener("release",()=>{if(sbWake==w)sbWake=null})}}catch(e){}}
 function openSB(auto){
  let el=$("sb");
  if(!el){document.body.insertAdjacentHTML("beforeend",`<div class="sb" id="sb"><div class="sbin" id="sbIn"><div class="sbleft"><div class="sbclock" id="sbT"></div><div class="sbdate" id="sbD"></div></div><div class="sbnow"><i class="sbcv" id="sbC"></i><div><b id="sbTi"></b><small id="sbAr"></small></div></div></div>
@@ -2944,7 +2964,7 @@ function bulkEdit(ids){
     const single=t.ak.includes("\u0001single\u0001"),old=t.ak;
     if(v.artist)t.artist=v.artist;if(v.albumArtist)t.albumArtist=v.albumArtist;if(v.genre)t.genre=v.genre;if(v.year)t.year=v.year.slice(0,4);
     const alb=v.album||(single?"":t.album);t.album=alb||t.title;t.ak=keyFor(alb,t.albumArtist,t.artist,t.title);
-    await put("tracks",t);await moveCover(old,t.ak);
+    await put("tracks",t);await moveCover(old,t.ak);moveAlb(old,t.ak);
    }
    exitSel();mixCache=null;build();render();toast(`${ts.length} şarkı güncellendi`);
   },"Boş bıraktığın alanlar değişmez. Değişiklikler sadece Oynatıcı'da geçerli.");
@@ -3038,7 +3058,8 @@ if(window.visualViewport){const vv=visualViewport,kb=()=>document.documentElemen
  tab="";go(cfg.start=="home"?"home":"feed",true);
  if(TA){setTimeout(()=>{syncFolders();watchFolders()},1200);setTimeout(()=>checkUpdate(false),6000)}
  setTimeout(()=>{if(cfg.autometa)autoMeta(tracks)},20000);
- setTimeout(()=>migrateFiles().then(checkFiles).then(migrateCovers).then(cropOldCovers).then(checkCovers).then(()=>{bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}),2500);
+ // the page is only drawn again if a cover really changed, otherwise it would jump under the finger 3 seconds after opening
+ setTimeout(()=>migrateFiles().then(checkFiles).then(migrateCovers).then(async n=>n+await cropOldCovers()).then(async n=>{await checkCovers();if(n){bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}}),2500);
 })();
 }
 </script>

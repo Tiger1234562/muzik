@@ -20,5 +20,6 @@
  tab="";go(cfg.start=="home"?"home":"feed",true);
  if(TA){setTimeout(()=>{syncFolders();watchFolders()},1200);setTimeout(()=>checkUpdate(false),6000)}
  setTimeout(()=>{if(cfg.autometa)autoMeta(tracks)},20000);
- setTimeout(()=>migrateFiles().then(checkFiles).then(migrateCovers).then(cropOldCovers).then(checkCovers).then(()=>{bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}),2500);
+ // the page is only drawn again if a cover really changed, otherwise it would jump under the finger 3 seconds after opening
+ setTimeout(()=>migrateFiles().then(checkFiles).then(migrateCovers).then(async n=>n+await cropOldCovers()).then(async n=>{await checkCovers();if(n){bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}}),2500);
 })();

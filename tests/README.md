@@ -14,6 +14,7 @@ python -m pytest tests
   notch/home-indicator overlap, queue consistency, end of queue and repeat modes, seeking to the end,
   very short songs, deleting the playing song, surviving a reload, random tapping.
 - `test_backup.py` — full backup (.zip with the songs): valid zip, parts in any order, merging, broken files.
+- `test_robust.py` — dropped database connection, full storage, bad network, broken files, renamed albums.
 - `test_desktop.py` — Windows layout with a fake Rust engine (`fake_engine.js`): the engine and the
   queue always agree on what plays next.
 

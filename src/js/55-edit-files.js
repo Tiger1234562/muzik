@@ -24,7 +24,7 @@ function editTrack(id){
    const old=t.ak;t.edited=1;Object.assign(t,{title:v.title||t.title,artist:v.artist||"Unknown Artist",albumArtist:v.albumArtist,no:parseInt(v.no)||0,year:v.year.slice(0,4),genre:v.genre,lyr:v.lyr});
    t.album=v.album||t.title;t.ak=keyFor(v.album,v.albumArtist,t.artist,t.title);
    await put("tracks",t);await moveCover(old,t.ak);writeFileTags(t,false);
-   if(view&&view.t=="album"&&view.k==old&&!tracks.some(x=>x.ak==old))view={t:"album",k:t.ak};
+   moveAlb(old,t.ak);
    lyrFor=null;build();render();if(cur==id)mediaMeta();toast("Kaydedildi");
   },TA&&t.path&&cfg.writeTags?"Değişiklikler müzik dosyasına da yazılır.":"Değişiklikler sadece Oynatıcı'da geçerli, dosyanın kendisi değişmez.");
 }
@@ -35,7 +35,7 @@ function editAlbum(k){
    const nk=keyFor(v.title||a.title,v.artist,t0.artist,t0.title);
    for(const id of a.ids){const t=byId[id];t.album=v.title||a.title;t.albumArtist=v.artist;if(v.year)t.year=v.year.slice(0,4);t.genre=v.genre;t.ak=nk;await put("tracks",t)}
    if(v.img){const ok=await setCover(nk,v.img,true);if(!ok)toast("Görsel okunamadı")}
-   if(nk!=k){await moveCover(k,nk);if(covers[k]&&!tracks.some(t=>t.ak==k)){delete covers[k];await del("covers",k)}}
+   if(nk!=k){await moveCover(k,nk);if(covers[k]&&!tracks.some(t=>t.ak==k)){delete covers[k];await del("covers",k)}moveAlb(k,nk)}
    view={t:"album",k:nk};ls.set("view",view);bgK=null;build();render();mediaMeta();toast("Kaydedildi");
    (async()=>{for(const id of a.ids)await writeFileTags(byId[id],!!v.img)})();
   },"Değişiklikler sadece Oynatıcı'da geçerli.");
@@ -44,7 +44,7 @@ async function removeIds(ids){
  const set=new Set(ids);{const ig=new Set(ls.get("ignored",[]));ids.forEach(id=>{const t=byId[id];if(t&&t.path)ig.add(t.path)});ls.set("ignored",[...ig])}
  if(cur&&set.has(cur)){wantPlay=false;userPause=true;au.pause();au.removeAttribute("src");cur=null;if(np)openNP(false)}
  qDrop(set);
- for(const id of ids){await del("tracks",id);await del("files",id);favs.delete(id)}
+ await del("tracks",ids);await del("files",ids);ids.forEach(id=>favs.delete(id));
  pls.forEach(p=>p.ids=p.ids.filter(i=>!set.has(i)));savePls();saveFavs();
  tracks=tracks.filter(t=>!set.has(t.id));
  for(const k of Object.keys(covers))if(!k.startsWith("pl:")&&!k.startsWith("bg:")&&!tracks.some(t=>t.ak==(k.startsWith("mv:")?k.slice(3):k))){if(covers[k].url)URL.revokeObjectURL(covers[k].url);delete covers[k];await del("covers",k)}

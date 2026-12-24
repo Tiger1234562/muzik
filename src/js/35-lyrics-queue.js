@@ -88,8 +88,8 @@ function makeDrag(el,rowSel,done,inner){
  let drag=null;
  el.addEventListener("pointerdown",e=>{const h=e.target.closest(".hd");if(!h)return;const r=h.closest(rowSel);if(!r)return;e.preventDefault();drag={r};r.classList.add("lift");try{h.setPointerCapture(e.pointerId)}catch(_){}});
  el.addEventListener("pointermove",e=>{if(!drag)return;
-  for(const o of el.querySelectorAll(rowSel)){if(o==drag.r)continue;const b=o.getBoundingClientRect();
-   if(e.clientY>b.top&&e.clientY<b.bottom){if(e.clientY<b.top+b.height/2)o.before(drag.r);else o.after(drag.r);break}}
+  const L=el.querySelectorAll(rowSel);let a=0,z=L.length-1; // rows are in order: halve the list instead of measuring every row on every move
+  while(a<=z){const m=a+z>>1,o=L[m],b=o.getBoundingClientRect();if(e.clientY<=b.top)z=m-1;else if(e.clientY>=b.bottom)a=m+1;else{if(o!=drag.r){if(e.clientY<b.top+b.height/2)o.before(drag.r);else o.after(drag.r)}break}}
   if(inner){const pb=el.getBoundingClientRect();if(e.clientY<pb.top+40)el.scrollTop-=8;if(e.clientY>pb.bottom-40)el.scrollTop+=8}
   else{if(e.clientY<90)window.scrollBy(0,-10);if(e.clientY>innerHeight-220)window.scrollBy(0,10)}});
  const end=()=>{if(!drag)return;drag.r.classList.remove("lift");drag=null;haptic();done([...el.querySelectorAll(rowSel)].map(r=>r.dataset.id))};

@@ -77,7 +77,7 @@ async function applyMeta(t,c){
  t.artist=cleanArtist(c.artist)||t.artist;if(c.album)t.album=c.album;t.albumArtist=c.albumArtist&&c.albumArtist!=c.artist?c.albumArtist:"";
  if(c.year)t.year=c.year;if(c.genre)t.genre=c.genre;if(c.no)t.no=c.no;if(c.disc)t.disc=c.disc;t.metaFix=1;delete t.lyrMiss;
  t.ak=keyFor(single?"":t.album,t.albumArtist,t.artist,t.title);await put("tracks",t);
- if(old!=t.ak){if(covers[old]&&!covers[t.ak]&&!tracks.some(x=>x!=t&&x.ak==old))await moveCover(old,t.ak);if(favAlb.has(old)&&!tracks.some(x=>x.ak==old)){favAlb.delete(old);favAlb.add(t.ak);saveFavs()}}
+ if(old!=t.ak){if(covers[old]&&!covers[t.ak]&&!tracks.some(x=>x!=t&&x.ak==old))await moveCover(old,t.ak);moveAlb(old,t.ak)}
  if(!covers[t.ak]&&c.art){const b=await blobFrom(c.art);if(b)await setCover(t.ak,b)}
  build();writeFileTags(t,true);
 }

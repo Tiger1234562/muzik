@@ -6,7 +6,7 @@ function fixTopic(){ // older imports: "Artist - Topic" from YouTube downloads
   const old=t.ak,single=old.includes("\u0001single\u0001");t.artist=cleanArtist(t.artist);t.albumArtist=cleanArtist(t.albumArtist);t.ak=keyFor(single?"":t.album,t.albumArtist,t.artist,t.title);
   if(t.lyrMiss)delete t.lyrMiss;put("tracks",t);if(old!=t.ak)moves.push([old,t.ak])}
  if(!moves.length)return;
- (async()=>{for(const[a,b]of moves){await moveCover(a,b);if(favAlb.has(a)){favAlb.delete(a);favAlb.add(b);saveFavs()}pins.forEach(v=>{if(v.t=="album"&&v.k==a)v.k=b});if(view&&view.t=="album"&&view.k==a)view={t:"album",k:b}}ls.set("pins",pins);build();render()})();
+ (async()=>{for(const[a,b]of moves){await moveCover(a,b);moveAlb(a,b)}build();render()})();
  dbg(moves.length+" şarkıda sanatçı adı temizlendi");build();
 }
 const keyFor=(album,aa,artist,title)=>(album?(aa||artist)+"\u0001"+album:artist+"\u0001single\u0001"+title).toLowerCase();
@@ -104,7 +104,8 @@ async function migrateFiles(){ // move audio out of the track records into their
  if(L.length>5)$("toast").classList.remove("show");
 }
 async function checkFiles(){ // find songs whose stored audio can no longer be read
- let n=0;for(const t of tracks){if(t.path)continue;if(t.lost){n++;continue}if(!(await readable(t.blob))){t.lost=true;put("tracks",t);n++}}
+ let n=0,back=0;for(const t of tracks){if(t.path)continue;if(await readable(t.blob)){if(t.lost){delete t.lost;put("tracks",t);back++}continue}if(await reread(t)){back++;continue}if(!t.lost){t.lost=true;put("tracks",t)}n++}
+ if(back){dbg(back+" şarkının dosyası yeniden bulundu");build();render()}
  if(n){dbg(n+" şarkının dosyası okunamıyor");build();render();toast(`${n} şarkının dosyası kayıp · Library ⋯ → Kayıp dosyalar`)}
 }
 async function checkCovers(){ // covers whose image data was lost: drop them and rebuild from the song's own tags
@@ -135,21 +136,24 @@ function lostPanel(){
   box.addEventListener("click",e=>{if(e.target.closest("[data-lre]")){closeDlg();pick()}if(e.target.closest("[data-lrm]")){closeDlg();removeIds(L.map(t=>t.id))}})});
 }
 async function cropOldCovers(){
- if(ls.get("crop1",false))return;let n=0;
+ if(ls.get("crop1",false))return 0;let n=0;
  for(const c of Object.values(covers)){if(c.remote||!c.blob||c.k.startsWith("mv:")||c.k.startsWith("pl:")||c.k.startsWith("bg:"))continue;
   const nb=await autoCrop(c.blob);if(nb!==c.blob){const big=await scaled(nb,1000),thumb=await scaled(big,300,.8),s=await paletteOf(thumb)||c.s;
    if(c.url)URL.revokeObjectURL(c.url);if(c.turl)URL.revokeObjectURL(c.turl);Object.assign(c,{blob:big,thumb,s,url:URL.createObjectURL(big),turl:URL.createObjectURL(thumb)});delete artCache[c.k];
    await put("covers",{k:c.k,blob:big,thumb,s});n++}
   await new Promise(r=>setTimeout(r,30))}
  ls.set("crop1",true);if(n){dbg(n+" kapak kırpıldı");build()}
+ return n;
 }
 async function migrateCovers(){ // older covers: full-size art and no thumbnail; shrink them once in the background
+ let n=0;
  for(const c of Object.values(covers)){
   if(c.remote||c.thumb||!c.blob||c.k.startsWith("mv:")||c.k.startsWith("bg:"))continue;
   const big=await scaled(c.blob,1000),thumb=await scaled(big,300,.8);
   if(c.url)URL.revokeObjectURL(c.url);Object.assign(c,{blob:big,thumb,url:URL.createObjectURL(big),turl:URL.createObjectURL(thumb)});
-  await put("covers",{k:c.k,blob:big,thumb,s:c.s});await new Promise(r=>setTimeout(r,60));
+  await put("covers",{k:c.k,blob:big,thumb,s:c.s});n++;await new Promise(r=>setTimeout(r,60));
  }
+ return n;
 }
 async function addFiles(list){try{await addFiles0(list)}catch(e){dbg("ekleme hatası: "+(e&&e.message));toast("Eklerken bir hata oldu, tekrar dene");build();render()}}
 async function addFiles0(list){

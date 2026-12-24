@@ -60,12 +60,13 @@ function fullBackup(){
   <p class="hint">${done==P.length?`Bitti. ${P.length>1?"Parçaların hepsini sakla, geri yüklerken birlikte seç.":"Dosyayı güvenli bir yerde sakla."}`:`“Kaydet”e dokununca <b>Dosyalar'a Kaydet</b>'i seç; iCloud Drive ya da bilgisayar en güvenlisi. Bu ekran açık kalsın.`}${lost?` ${lost} dosya okunamadı ve yedeğe girmedi.`:""}</p>
   <div class="dlgb"><button class="${done==P.length?"ok":"glass"}" data-close>${done==P.length?"Tamam":"Kapat"}</button></div>`};
  dialog(html(),box=>{
-  const alive=()=>box.isConnected&&run==fbRun,draw=()=>{if(alive()){const l=box.querySelector(".res"),y=l?l.scrollTop:0;box.innerHTML=html();box.querySelector(".res").scrollTop=y}};
+  const alive=()=>box.isConnected&&run==fbRun,free=()=>{try{wl&&wl.release()}catch(x){}wl=null},wt=setInterval(()=>{if(!alive()){clearInterval(wt);free()}},2000), // closed half way: let the screen sleep again
+   draw=()=>{if(alive()){const l=box.querySelector(".res"),y=l?l.scrollTop:0;box.innerHTML=html();box.querySelector(".res").scrollTop=y}};
   const prep=async i=>{cur0=i;ready=null;st[i]="prep";draw();try{wl=wl||await navigator.wakeLock?.request("screen")}catch(e){}
    let got=0,at=0;try{const r=await fbPart(P,i,b=>{got+=b;if(Date.now()-at>200){at=Date.now();const e=box.querySelector("#fbP");if(e)e.textContent="hazırlanıyor %"+Math.min(99,Math.round(got/P[i].size*100))}});if(!alive())return;ready=r.file;lost+=r.lost;st[i]="ready";draw()}
    catch(e){dbg("tam yedek: "+(e&&e.message));if(alive()){closeDlg();toast("Yedek hazırlanamadı. Telefonda yer açıp tekrar dene")}}};
   box.addEventListener("click",async e=>{const b=e.target.closest("[data-fbs]");if(!b||!ready)return;b.disabled=true;const ok=await saveBig(ready);if(!alive())return;if(!ok){b.disabled=false;return}
-   st[cur0]="ok";ready=null;if(cur0+1<P.length)prep(cur0+1);else{ls.set("fullBk",{t:Date.now(),n});try{wl&&wl.release()}catch(x){}draw()}});
+   st[cur0]="ok";ready=null;if(cur0+1<P.length)prep(cur0+1);else{ls.set("fullBk",{t:Date.now(),n});free();draw()}});
   prep(0)});
 }
 const fullInfo=()=>{const b=ls.get("fullBk",null);if(!b)return"Henüz tam yedek almadın.";const nw=tracks.filter(t=>hasFile(t)&&t.added>b.t).length;return`Son tam yedek: ${new Date(b.t).toLocaleDateString("tr",{day:"numeric",month:"long",year:"numeric"})} · ${b.n} şarkı${nw?` · o günden beri ${nw} yeni şarkı`:""}.`};
