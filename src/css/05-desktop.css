@@ -2,7 +2,7 @@
 .nav{display:flex;align-items:center;gap:8px}
 .nav .ic{width:54px;height:54px}
 .pill{margin-left:auto;display:flex;border-radius:99px;padding:5px}
-.pill button{width:54px;height:44px;border-radius:99px;display:grid;place-items:center;color:var(--soft);transition:background .3s,color .3s}
+.pill{min-width:0;flex:0 1 auto}.pill button{flex:0 1 54px;min-width:36px;height:44px;border-radius:99px;display:grid;place-items:center;color:var(--soft);transition:background .3s,color .3s}
 .pill .on{background:var(--acc);color:var(--acc-ink)}
 .mini{display:none;align-items:center;gap:12px;border-radius:26px;padding:9px 8px 9px 9px;position:relative;overflow:hidden;cursor:pointer;touch-action:none}
 .hasmini .mini{display:flex}

@@ -134,7 +134,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Şarkısız küçük yedek</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Oynatıcı · sürüm 42 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Oynatıcı · sürüm 43 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};

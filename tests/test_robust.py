@@ -70,6 +70,16 @@ def test_renaming_an_album_keeps_star_and_pin(phone):
     assert r == [True, True, "Yeni Ad"], r
 
 
+def test_large_interface_fits(phone):
+    phone.add(*ALL)
+    for scale in (100, 120, 130):
+        phone.js(f"document.body.style.zoom={scale / 100};T.openColl({{t:'album',k:T.albums[0].k}})")
+        phone.page.wait_for_timeout(400)
+        out = phone.page.evaluate('''()=>[...document.querySelectorAll(".acts button,.dock .nav button")].filter(e=>{const r=e.getBoundingClientRect();
+          return r.width&&(r.right>document.documentElement.clientWidth+1||r.left<-1||r.width<34)}).map(e=>e.id)''')
+        assert not out, f"%{scale}: {out}"
+
+
 def test_service_worker(browser):
     """Slow or broken network, and the other two apps on the same address."""
     d = OUT / "sw"
