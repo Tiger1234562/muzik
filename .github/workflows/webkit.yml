@@ -1,0 +1,18 @@
+# iPhone'daki uygulamalar WebKit ile çalışır: aynı testler burada o motorla koşar
+name: WebKit
+on:
+  push:
+    branches: [main, webkit-deneme]
+  workflow_dispatch:
+jobs:
+  iphone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: pip install playwright && playwright install --with-deps webkit
+      - run: sudo apt-get install -y -qq ffmpeg gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav && tests/make_media.sh
+      - run: python3 tests/webkit.py
