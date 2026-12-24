@@ -19,5 +19,7 @@ html.noanim .hero .art>img,html.noanim .hero .art>svg{animation:none}
 .by button{font-weight:700;min-height:44px;padding:0 10px 0 0;margin:-10px 0}
 .meta{color:var(--soft);font-size:13px;font-weight:600;margin-top:4px}
 .acts{display:flex;align-items:center;gap:8px;margin:18px 0 6px}
+/* large interface size (%130): shrink instead of pushing the play button off the screen */
+.acts .ic{flex:0 1 44px;min-width:32px;height:auto;aspect-ratio:1}
 .mos{display:grid;grid-template-columns:1fr 1fr;width:100%;height:100%}
 .mos>*{aspect-ratio:1;overflow:hidden}.hero .mos{grid-template-rows:1fr 1fr}.hero .mos>*{aspect-ratio:auto;min-height:0}.hero .mos img{width:100%;height:100%;object-fit:cover}

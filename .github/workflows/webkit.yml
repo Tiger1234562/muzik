@@ -15,4 +15,4 @@ jobs:
           node-version: 22
       - run: pip install playwright && playwright install --with-deps webkit
       - run: sudo apt-get install -y -qq ffmpeg gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav && tests/make_media.sh
-      - run: python3 tests/webkit.py
+      - run: TUR=12 python3 tests/webkit.py

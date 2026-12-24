@@ -22,7 +22,7 @@ def telefon(p, url, **k):
     d = {**p.devices['iPhone 14 Pro Max'], 'viewport': {'width': 430, 'height': 932}, 'locale': 'tr-TR', **k}; d.pop('default_browser_type', None)
     import tempfile; b = cx = getattr(p, os.environ.get('MOTOR', 'webkit')).launch_persistent_context(tempfile.mkdtemp(), **d); cx.add_init_script(INIT); g = cx.new_page(); g.hata = []; g.ev = url
     g.on('pageerror', lambda e: g.hata.append('PE ' + str(e)[:250] + ' ' + str(getattr(e, 'stack', ''))[:300])); g.on('console', lambda m: g.hata.append(m.text[:500]) if m.text.startswith('REJ') else None); g.on('dialog', lambda x: x.dismiss()); g.goto(url); return b, cx, g
-TASMA = """(()=>{const w=document.scrollingElement;if(w.scrollWidth<=innerWidth+1)return 0;const L=[...document.querySelectorAll('body *')].map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.width&&r.right>innerWidth+1).sort((a,b)=>b[1].right-a[1].right).slice(0,60);
+TASMA = """(()=>{const w=document.scrollingElement;if(w.scrollWidth<=document.documentElement.clientWidth+1)return 0;const L=[...document.querySelectorAll('body *')].map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.width&&r.right>document.documentElement.clientWidth+1).sort((a,b)=>b[1].right-a[1].right).slice(0,60);
  const son=L.filter(([e])=>{for(let q=e.parentElement;q&&q!==document.body;q=q.parentElement){const o=getComputedStyle(q);if(/hidden|auto|scroll|clip/.test(o.overflowX))return false}return true});return w.scrollWidth+' '+son.slice(0,4).map(([e,r])=>e.tagName+'#'+e.id+'.'+String(e.className.baseVal??e.className)+' '+Math.round(r.left)+'-'+Math.round(r.right)+' '+getComputedStyle(e).position+' '+getComputedStyle(e).transform).join(' ; ')+(()=>{const x=w.scrollLeft;w.scrollLeft=200;const y=w.scrollLeft;w.scrollLeft=x;return ' | kayıyor: '+y})()})()"""
 SEC = """s=>{const S='button,a,[role=button],[data-a],[data-id],[data-k],[data-c],[data-tab],[data-lib],.row,.card,input,textarea,select';const nm=e=>e.tagName+'#'+e.id+' '+(e.getAttribute('aria-label')||e.textContent||'').trim().slice(0,24);
  const L=[...document.querySelectorAll(S)].filter(e=>{if(e.disabled||e.type==='file'||/^https?:/.test(e.getAttribute('href')||'')||/^(install|bkdl|copy|gcon)$/.test(e.dataset.a||''))return false;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;if(r.width<2||r.height<2||x<0||y<0||x>innerWidth||y>innerHeight)return false;const t=document.elementFromPoint(x,y);return t&&(t===e||e.contains(t))});
@@ -63,6 +63,9 @@ with sync_playwright() as p:
     E("Object.assign(__T.cfg,{autolyr:false,autocover:false,autometa:false})"); E("document.body.addEventListener('click',()=>__T.playList(__T.tracks.map(t=>t.id),__T.tracks[0].id),{once:true})"); g.touchscreen.tap(215, 420); w(3500); s = E("({t:__T.au.currentTime,p:__T.au.paused,e:__T.au.error&&__T.au.error.code,r:__T.au.readyState})"); ok('çalıyor', s['t'] > .3 and not s['p'], s)
     E("__T.next()"); w(1500); s = E("({q:__T.qi,t:__T.au.currentTime,e:__T.au.error&&__T.au.error.code})"); ok('sonraki şarkı', s['q'] == 1 and s['t'] > .1, s); E("__T.seekTo&&__T.seekTo(5)"); w(700); ok('ileri sarma', E('__T.au.currentTime') > 4.5, E('__T.au.currentTime'))
     E('__T.openNP(true)'); w(700); ok('çalıyor ekranı sığıyor', not E(TASMA)); E('__T.openNP(false)'); w(400); ok('hata yok', not g.hata, g.hata[:3]); g.hata.clear()
-    for s in (1, 2, 3): tara(g, s, 350)
+    for olcek in (100, 120, 130):
+        E("s=>{document.body.style.zoom=s/100;__T.openColl({t:'album',k:__T.albums[0].k})}", olcek); w(500); ok(f'albüm sayfası %{olcek}', not E(TASMA), E(TASMA))
+    E("document.body.style.zoom=''")
+    for s in range(1, 1 + int(os.environ.get('TUR', 3))): tara(g, s, 350)
     b.close()
 bitir()

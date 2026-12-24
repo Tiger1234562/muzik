@@ -69,6 +69,8 @@ html.noanim .hero .art>img,html.noanim .hero .art>svg{animation:none}
 .by button{font-weight:700;min-height:44px;padding:0 10px 0 0;margin:-10px 0}
 .meta{color:var(--soft);font-size:13px;font-weight:600;margin-top:4px}
 .acts{display:flex;align-items:center;gap:8px;margin:18px 0 6px}
+/* large interface size (%130): shrink instead of pushing the play button off the screen */
+.acts .ic{flex:0 1 44px;min-width:32px;height:auto;aspect-ratio:1}
 .mos{display:grid;grid-template-columns:1fr 1fr;width:100%;height:100%}
 .mos>*{aspect-ratio:1;overflow:hidden}.hero .mos{grid-template-rows:1fr 1fr}.hero .mos>*{aspect-ratio:auto;min-height:0}.hero .mos img{width:100%;height:100%;object-fit:cover}
 </style>
@@ -460,7 +462,7 @@ html.liquid.noblur .dock .glass{background:color-mix(in srgb,var(--d) 85%,#fff)}
 .nav{display:flex;align-items:center;gap:8px}
 .nav .ic{width:54px;height:54px}
 .pill{margin-left:auto;display:flex;border-radius:99px;padding:5px}
-.pill button{width:54px;height:44px;border-radius:99px;display:grid;place-items:center;color:var(--soft);transition:background .3s,color .3s}
+.pill{min-width:0;flex:0 1 auto}.pill button{flex:0 1 54px;min-width:36px;height:44px;border-radius:99px;display:grid;place-items:center;color:var(--soft);transition:background .3s,color .3s}
 .pill .on{background:var(--acc);color:var(--acc-ink)}
 .mini{display:none;align-items:center;gap:12px;border-radius:26px;padding:9px 8px 9px 9px;position:relative;overflow:hidden;cursor:pointer;touch-action:none}
 .hasmini .mini{display:flex}
@@ -2340,7 +2342,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Şarkısız küçük yedek</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Oynatıcı · sürüm 42 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Oynatıcı · sürüm 43 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};
