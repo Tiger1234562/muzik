@@ -73,7 +73,7 @@ async function swapFile(old,src){ // src: another track (just imported / scanned
  const wasCur=cur==old.id,at=wasCur?au.currentTime:0,playing=wasCur&&!au.paused;
  if(src.path){const ig=new Set(ls.get("ignored",[]));if(old.path&&old.path!=src.path)ig.add(old.path);ls.set("ignored",[...ig]);old.path=src.path;old.mtime=src.mtime;delete old.blob}
  else{if((await put("files",{id:old.id,blob:src.blob}))==null)return toast("Depolama dolu, değiştirilemedi");old.blob=src.blob;if(old.path){const ig=new Set(ls.get("ignored",[]));ig.add(old.path);ls.set("ignored",[...ig]);delete old.path}}
- old.name=src.name;old.size=src.size;old.dur=src.dur||old.dur;delete old.lost;delete old.wave;delete old.viz;delete old.rms;delete old.peak;
+ old.name=src.name;old.size=src.size;old.dur=src.dur||old.dur;delete old.lost;delete old.wave;delete old.viz;dropViz([old.id]);delete old.rms;delete old.peak;
  old.plays=(old.plays||0)+(src.plays||0);if(!old.lyr&&src.lyr)old.lyr=src.lyr;
  if(!covers[old.ak]&&covers[src.ak]&&!tracks.some(x=>x!==src&&x.ak==src.ak))await moveCover(src.ak,old.ak);
  await put("tracks",old);

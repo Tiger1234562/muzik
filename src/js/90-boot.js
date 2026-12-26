@@ -18,8 +18,8 @@
  dbg("iOS "+(iosVer()||"?")+(standalone()?" · ana ekran":" · tarayıcı")+" · açılış · ses oturumu: "+((navigator.audioSession&&navigator.audioSession.type)||"yok")+(cur?" · bekleyen: "+(byId[cur].title||"").slice(0,24):""));
  applyCfg();
  tab="";go(cfg.start=="home"?"home":"feed",true);
- if(TA){setTimeout(()=>{syncFolders();watchFolders()},1200);setTimeout(()=>checkUpdate(false),6000)}
+ if(TA){setTimeout(()=>{syncFolders();watchFolders()},1200);setTimeout(()=>checkUpdate(false),6000);setInterval(()=>{if(!updInfo&&online())checkUpdate(false)},6*36e5)}
  setTimeout(()=>{if(cfg.autometa)autoMeta(tracks)},20000);
  // the page is only drawn again if a cover really changed, otherwise it would jump under the finger 3 seconds after opening
- setTimeout(()=>migrateFiles().then(checkFiles).then(migrateCovers).then(async n=>n+await cropOldCovers()).then(async n=>{await checkCovers();if(n){bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}}),2500);
+ setTimeout(()=>migrateFiles().then(checkFiles).then(migrateViz).then(migrateCovers).then(async n=>n+await cropOldCovers()).then(async n=>{await checkCovers();if(n){bgK=null;$("heroArt").dataset.k="";$("mArt").dataset.k="";render()}}),2500);
 })();

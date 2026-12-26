@@ -99,7 +99,7 @@ async function mergeBackup(d,byKey,empty){ // union of both sides; settings only
  for(const r of d.tracks||[]){const t=byKey.get(tkey(r));if(!t)continue;const p=Math.max(t.plays||0,r.plays||0),l=Math.max(t.last||0,r.last||0);if(p!=(t.plays||0)||l!=(t.last||0)||!t.lyr&&r.lyr){t.plays=p;t.last=l;if(!t.lyr&&r.lyr){t.lyr=r.lyr;t.lyrSrc=r.lyrSrc}await put("tracks",t)}}
  ids(d.favs).forEach(i=>favs.add(i));(d.favAlb||[]).forEach(k=>favAlb.add(k));saveFavs();
  for(const p of d.pls||[]){const l=ids(p.ids),ex=pls.find(x=>x.id==p.id);if(ex)ex.ids=[...l,...ex.ids.filter(i=>!l.includes(i))];else pls.push({...p,ids:l})}savePls();
- const hk=new Set(hist.map(h=>h[0]+h[1]));(d.hist||[]).forEach(([k,ts])=>{const i=id(k);if(i&&!hk.has(i+ts))hist.push([i,ts])});hist=hist.sort((a,b)=>a[1]-b[1]).slice(-3000);ls.set("hist",hist);
+ const hk=new Set(hist.map(h=>h[0]+h[1]));(d.hist||[]).forEach(([k,ts])=>{const i=id(k);if(i&&!hk.has(i+ts))hist.push([i,ts])});hist=hist.sort((a,b)=>a[1]-b[1]).slice(-HISTMAX);ls.set("hist",hist);
  listenSec=Math.max(listenSec+sessListen,d.listenSec||0);sessListen=0;ls.set("listenSec",listenSec);
  if(!daily)initDaily();for(const k in d.daily||{})daily[k]=Math.max(daily[k]||0,d.daily[k]);ls.set("daily",daily);
  (d.pins||[]).forEach(v=>{if(!isPinned(v))pins.push(v)});ls.set("pins",pins);

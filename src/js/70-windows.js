@@ -29,7 +29,7 @@ async function syncFolders(manualRun){
    for(let j=0;j<part.length;j++){const st=part[j],tg=tags[j]||{};if(!tg.ok&&!tg.duration)continue;const nt=trackFromTag(tg,st,j),ex=have.get(st.path);
     if(!nt.lyr){try{const r=await fetch(TA.core.convertFileSrc(st.path.replace(/\.[^.]+$/,".lrc")));if(r.ok)nt.lyr=await r.text()}catch(e){}}
     if(ex&&ex.metaFix&&!tg.artist){["title","artist","album","albumArtist","year","genre","no","disc","ak"].forEach(k=>nt[k]=ex[k]);nt.metaFix=1}
-    if(ex){const keep={id:ex.id,plays:ex.plays,last:ex.last,added:ex.added,wave:ex.wave,viz:ex.viz,rms:ex.rms,peak:ex.peak,lyrSrc:ex.lyrSrc};if(!nt.lyr&&ex.lyr)nt.lyr=ex.lyr;Object.keys(ex).forEach(k=>delete ex[k]);Object.assign(ex,nt,keep);await put("tracks",ex);updated++;if(tg.has_cover)await folderCover(ex)}
+    if(ex){const keep={id:ex.id,plays:ex.plays,last:ex.last,added:ex.added,wave:ex.wave,...(ex.viz&&{viz:ex.viz}),rms:ex.rms,peak:ex.peak,lyrSrc:ex.lyrSrc};if(!nt.lyr&&ex.lyr)nt.lyr=ex.lyr;Object.keys(ex).forEach(k=>delete ex[k]);Object.assign(ex,nt,keep);await put("tracks",ex);updated++;if(tg.has_cover)await folderCover(ex)}
     else{const t={id:uid(),...nt,added:Date.now()+i+j,plays:0,last:0};tracks.push(t);byId[t.id]=t;await put("tracks",t);added++;if(tg.has_cover)await folderCover(t)}
    }
    if(i%200==0){build();render()}
@@ -71,25 +71,27 @@ function presText(t){let title=(t.title||"").trim(),artist=(t.artist||"").trim()
  let album=(t.album||"").trim();if(!album||[low(t.title||""),low(title)].includes(low(album))||/^unknown album$|^bilinmeyen/i.test(album))album="";
  return{title,artist:artist==UNK?"":artist,album}}
 // Discord needs a web address for the cover: look the song up on iTunes (song first, then album). Cached per album.
-const dArt=ls.get("dart2",{});
+const dArt=ls.get("dart2",{}),dartDown=new Set(); // dartDown: no answer from iTunes, asked again after the next start or when the internet is back
+window.addEventListener("online",()=>dartDown.clear());
 async function discordImage(t){const c=covers[t.ak];if(c&&c.remote)return c.remote;if(dArt[t.ak]!==undefined)return dArt[t.ak]||(t.ak.startsWith("x:")?ICONURL:await fallbackImage());
+ if(dartDown.has(t.ak))return t.ak.startsWith("x:")?ICONURL:fallbackImage();
  const p=presText(t),big=u=>u.replace(/\/\d+x\d+bb\./,"/512x512bb."),low=x=>(x||"").toLowerCase().replace(/[^a-z0-9ğüşöçıİ]+/gi,"");
- let url="";
+ let url="",down=false;
  try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(p.artist+" "+p.title).trim(),media:"music",entity:"song",limit:"5"})}`);
   const rs=(d&&d.results)||[],hit=rs.find(r=>p.artist&&(low(r.artistName).includes(low(p.artist).slice(0,6))||low(p.artist).includes(low(r.artistName).slice(0,6))))||(p.artist?null:rs[0]);
-  if(hit&&hit.artworkUrl100)url=big(hit.artworkUrl100)}catch(e){}
+  if(hit&&hit.artworkUrl100)url=big(hit.artworkUrl100)}catch(e){down=true}
  if(!url&&p.album)try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(p.artist+" "+p.album).trim(),media:"music",entity:"album",limit:"1"})}`);
-  const u=d&&d.results&&d.results[0]&&d.results[0].artworkUrl100;if(u)url=big(u)}catch(e){}
- dArt[t.ak]=url;ls.set("dart2",dArt);return url||(t.ak.startsWith("x:")?ICONURL:await fallbackImage())}
+  const u=d&&d.results&&d.results[0]&&d.results[0].artworkUrl100;if(u)url=big(u)}catch(e){down=true}
+ if(url||!down){dArt[t.ak]=url;ls.set("dart2",dArt)}else dartDown.add(t.ak);return url||(t.ak.startsWith("x:")?ICONURL:await fallbackImage())}
 // chosen in settings: an album of the library whose cover stands in when a song has none on iTunes
 async function fallbackImage(){
  if(cfg.dcFallback===undefined){const a=albums.find(a=>/persona\s*3\s*reload/i.test(a.title));cfg.dcFallback=a?a.k:"";saveCfg()}
  const a=cfg.dcFallback&&albOf(cfg.dcFallback);if(!a)return ICONURL;const c=covers[a.k];if(c&&c.remote)return c.remote;
- const key="fb:"+a.k;if(dArt[key]!==undefined)return dArt[key]||ICONURL;let url="";
+ const key="fb:"+a.k;if(dArt[key]!==undefined)return dArt[key]||ICONURL;if(dartDown.has(key))return ICONURL;let url="",down=false;
  try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(a.artist==UNK?"":a.artist)+" "+a.title,media:"music",entity:"album",limit:"1"})}`);
-  const u=d&&d.results&&d.results[0]&&d.results[0].artworkUrl100;if(u)url=u.replace(/\/\d+x\d+bb\./,"/512x512bb.")}catch(e){}
+  const u=d&&d.results&&d.results[0]&&d.results[0].artworkUrl100;if(u)url=u.replace(/\/\d+x\d+bb\./,"/512x512bb.")}catch(e){down=true}
  if(!url){const t=byId[a.ids[0]];if(t){const u=await discordImage({...t,ak:"x:"+t.ak});if(u!==ICONURL)url=u}}
- dArt[key]=url;ls.set("dart2",dArt);return url||ICONURL}
+ if(url||!down){dArt[key]=url;ls.set("dart2",dArt)}else dartDown.add(key);return url||ICONURL}
 const ICONURL="https://tiger1234562.github.io/muzik/icon-512.png";
 let presKey="";
 // what Discord said last time (shown under the setting)
@@ -109,7 +111,7 @@ if(TA){
  TA.event.listen("tray",e=>{const c=e.payload;if(c=="toggle")toggle();else if(c=="next")next();else if(c=="prev")prev(true);else if(c=="mini")miniMode(true)});
  TA.event.listen("folder-changed",()=>syncFolders());}catch(e){dbg("tauri olayları: "+e)}
 }
-// update notice
+// update notice (at start, then every few hours: the app can stay open in the tray for days)
 async function checkUpdate(manualRun){
  if(!TA)return;try{
   const cur=await TA.app.getVersion(),r=await fetch("https://api.github.com/repos/Tiger1234562/muzik/releases/tags/windows");if(!r.ok)throw 0;const d=await r.json();

@@ -40,10 +40,22 @@ async function tx(st,mode,fn){if(!db)return null;const d=db;
  try{return await txOn(d,st,mode,fn)}catch(e){if(!/InvalidState|Unknown/.test(e&&e.name))return null;const n=await reDb(d);if(!n)return null;try{return await txOn(n,st,mode,fn)}catch(e2){return null}}}
 const getAll=st=>tx(st,"readonly",s=>s.getAll());
 const legacy=new Set(); // tracks whose audio still lives inside the track record (old format), until moved
-const put=(st,v)=>{if(st=="tracks"&&v&&"blob" in v&&!legacy.has(v.id)){const{blob,...r}=v;v=r}return tx(st,"readwrite",s=>s.put(v))};
+const put=(st,v)=>{if(st=="tracks"&&v&&"blob" in v&&!legacy.has(v.id)){const{blob,...r}=v;v=r}if(st=="tracks"&&v&&"viz" in v){const{viz,...r}=v;if(viz)saveViz(v.id,viz);v=r}return tx(st,"readwrite",s=>s.put(v))};
 const fresh=async b=>b?new Blob([await b.arrayBuffer()],{type:b.type||""}):b;
 const readable=async b=>{if(!b)return false;try{await b.slice(0,16).arrayBuffer();return true}catch(e){return false}};
-const del=(st,k)=>tx(st,"readwrite",s=>{(Array.isArray(k)?k:[k]).forEach(x=>s.delete(x))});
+const del=(st,k)=>{const L=Array.isArray(k)?k:[k];if(st=="tracks")dropViz(L);return tx(st,"readwrite",s=>{L.forEach(x=>s.delete(x))})};
+// Visualizer data (~75 KB a song) has its own database and is read only for the song on screen. Inside the track
+// records it was all loaded at every start: 1000 songs = 73 MB. A separate database needs no version step of "tide".
+let vdbP=null,vizC={id:null,v:null,none:false};
+const vdb=()=>vdbP||(vdbP=new Promise(res=>{try{const r=indexedDB.open("tide-viz",1);r.onupgradeneeded=()=>r.result.createObjectStore("viz",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}));
+async function vtx(mode,fn){for(let i=0;i<2;i++){const d=await vdb();if(!d){vdbP=null;return null}try{return await txOn(d,"viz",mode,fn)}catch(e){vdbP=null;try{d.close()}catch(x){}if(!/InvalidState|Unknown/.test(e&&e.name))return null}}return null}
+const saveViz=(id,v)=>{if(vizC.id==id)vizC={id,v,none:false};return vtx("readwrite",s=>s.put({id,v}))};
+const dropViz=ids=>{if(ids.includes(vizC.id))vizC={id:null,v:null,none:false};return vtx("readwrite",s=>{ids.forEach(i=>s.delete(i))})};
+function vizOf(t){if(vizC.id!=t.id){const c=vizC={id:t.id,v:t.viz||null,none:false};if(!c.v)vtx("readonly",s=>s.get(t.id)).then(r=>{if(vizC!==c||c.v)return;if(r&&r.v)c.v=r.v;else{c.none=true;if(t.wave&&npMode=="viz")analyze(t)}})}return vizC.v}
+// older versions kept it in the track record: moved over once, a few songs at a time
+async function migrateViz(){const L=tracks.filter(t=>t.viz);for(let i=0;i<L.length;i+=20){const p=L.slice(i,i+20);
+ if((await vtx("readwrite",s=>{let r;p.forEach(t=>r=s.put({id:t.id,v:t.viz}));return r}))==null)return;
+ for(const t of p){delete t.viz;await put("tracks",t)}await new Promise(r=>setTimeout(r,30))}}
 // a song whose audio reference went stale: take a new one from the store before calling the file lost
 async function reread(t){if(!t||t.path||!db)return false;const f=await tx("files","readonly",s=>s.get(t.id));if(!f||!(await readable(f.blob)))return false;t.blob=f.blob;if(t.lost){delete t.lost;put("tracks",t)}return true}
 const DESK=!!window.__TAURI__;if(DESK)document.documentElement.classList.add("desk");

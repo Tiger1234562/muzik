@@ -3,12 +3,12 @@ function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(
  for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<h;j++){const a=i+j,b=a+h,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
 let anBusy=null;
 async function analyze(t){
- if(!cfg.analyze||!t||(!t.blob&&!t.path)||(t.wave&&t.rms!=null)||(anBusy&&!(TA&&ENGINE))||document.hidden&&!(TA&&ENGINE))return false;
+ if(!cfg.analyze||!t||(!t.blob&&!t.path)||(t.wave&&t.rms!=null&&!(vizC.id==t.id&&vizC.none))||(anBusy&&!(TA&&ENGINE))||document.hidden&&!(TA&&ENGINE))return false;
  anBusy=t.id;if(npMode=="viz")kickViz();
  try{
   if(TA&&ENGINE){
    const r=t.path?await TA.core.invoke("analyze_file",{path:t.path}):await t.blob.arrayBuffer().then(b=>TA.core.invoke("analyze_bytes",new Uint8Array(b),{headers:{"x-ext":(t.name.match(/\.([^.]+)$/)||[,""])[1].toLowerCase()}}));
-   t.wave=Uint8Array.from(r.wave);t.viz=Uint8Array.from(r.viz);t.rms=r.rms;t.peak=r.peak;if(!t.dur||!isFinite(t.dur))t.dur=r.dur;await put("tracks",t);
+   t.wave=Uint8Array.from(r.wave);await saveViz(t.id,Uint8Array.from(r.viz));t.rms=r.rms;t.peak=r.peak;if(!t.dur||!isFinite(t.dur))t.dur=r.dur;await put("tracks",t);
    if(cur==t.id){drawWave();applyNorm()}return true}
   const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)return false;
   const buf=t.path?await (await fetch(TA.core.convertFileSrc(t.path))).arrayBuffer():await t.blob.arrayBuffer();let ab;
@@ -30,7 +30,7 @@ async function analyze(t){
    for(let b=0;b<VZB;b++){let sum=0;const a=edges[b],e=Math.max(a+1,edges[b+1]);for(let i=a;i<e;i++)sum+=Math.sqrt(re[i]*re[i]+im[i]*im[i]);const v=Math.log10(1+sum/(e-a));raw[f*VZB+b]=v;if(v>bmax[b])bmax[b]=v}
   }
   const viz=new Uint8Array(frames*VZB);for(let f=0;f<frames;f++)for(let b=0;b<VZB;b++)viz[f*VZB+b]=Math.round(255*Math.min(1,raw[f*VZB+b]/(bmax[b]||1)));
-  t.wave=wave;t.viz=viz;if(!t.dur||!isFinite(t.dur))t.dur=ab.duration;await put("tracks",t);
+  t.wave=wave;await saveViz(t.id,viz);if(!t.dur||!isFinite(t.dur))t.dur=ab.duration;await put("tracks",t);
   if(cur==t.id){drawWave();applyNorm()}return true;
  }catch(e){if(e.message!="hidden")dbg("analiz hatası: "+(e&&(e.name||e.message)));return false}finally{anBusy=null}
 }
@@ -55,7 +55,7 @@ function drawViz(){
  const x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
  const cx=w/2,cy=h/2,R=Math.min(w,h)*.27;
  if(t){const k=covers[t.ak]?.turl||covers[t.ak]?.url||"";if(k!=vizImgK){vizImgK=k;vizImg=null;if(k){const im=new Image();im.src=k;vizImg=im}}}
- const V=t&&t.viz,fl=V?V.length/VZB:0;
+ const V=t&&vizOf(t),fl=V?V.length/VZB:0;
  for(let b=0;b<VZB;b++){let tv=0;if(V&&!au.paused){const pos=au.currentTime*VZR,f=Math.min(fl-1,Math.floor(pos)),g=Math.min(fl-1,f+1),fr=pos-f;tv=(V[f*VZB+b]+(V[g*VZB+b]-V[f*VZB+b])*fr)/255}
   vizCur[b]=tv>vizCur[b]?vizCur[b]+(tv-vizCur[b])*.55:vizCur[b]*.88+tv*.12}
  const n=72;x.lineCap="round";x.lineWidth=Math.max(2.5,R*.055);x.strokeStyle=inkC;

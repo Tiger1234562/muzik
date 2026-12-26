@@ -63,7 +63,8 @@ function badgesHTML(D){
  const got=B.filter(b=>b[2]>=b[3]).length;
  return`<div class="h3">Rozetler · ${got}/${B.length}</div><div class="bdg">${B.map(([e,n,v,g,u])=>{const ok=v>=g;return`<div class="glass${ok?"":" lk"}"><b>${e}</b><strong>${n}</strong><small>${ok?"Kazanıldı":(u=="saat"?v.toFixed(1):Math.floor(v))+"/"+g+" "+u}</small></div>`}).join("")}</div>`;
 }
-function logPlay(t){hist.push([t.id,Date.now()]);if(hist.length>3000)hist=hist.slice(-3000);ls.set("hist",hist)}
+const HISTMAX=20000; // more than a year of heavy listening (~600 KB); with 3000 the yearly summary lost its first months
+function logPlay(t){hist.push([t.id,Date.now()]);if(hist.length>HISTMAX)hist=hist.slice(-HISTMAX);ls.set("hist",hist)}
 function radio(id){
  const t=byId[id];if(!t)return[];
  const N=tracks.length,yr=parseInt(t.year)||0,lim=Math.max(1,Math.min(N-2,400));

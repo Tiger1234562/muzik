@@ -43,7 +43,7 @@ $("hBody").addEventListener("click",e=>{
  if(e.target.closest("[data-artback]")){libArtist=null;renderHome();return restoreScroll()}
  const gr=e.target.closest("[data-genre]");if(gr)return openColl({t:"genre",id:gr.dataset.genre});
  const ar=e.target.closest("[data-artist]");if(ar){keepScroll();libArtist=ar.dataset.artist;window.scrollTo(0,0);return renderHome()}
- if(e.target.closest("[data-artplay],[data-artshuf]")){const ids=[...$("hBody").querySelectorAll(".res .row[data-id]")].map(r=>r.dataset.id);return playList(ids,null,!!e.target.closest("[data-artshuf]"))}
+ if(e.target.closest("[data-artplay],[data-artshuf]")){const r=artists().find(x=>x.name==libArtist);if(!r)return;return playList([...r.albums.flatMap(a=>a.ids),...(r.extra||[])],null,!!e.target.closest("[data-artshuf]"))}
  if(e.target.closest("[data-wrapped]"))return openWrapped();
  if(e.target.closest("[data-hist]"))return histPanel();
  const cl=e.target.closest("[data-cal]");if(cl){const k=cl.dataset.cal,d=new Date(k+"T12:00:00"),sec=(daily||{})[k]||0,pl=hist.filter(([,ts])=>dayKey(ts)==k).length;

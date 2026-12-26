@@ -134,7 +134,7 @@ function settings(){
   <div class="row2"><button class="glass" data-exp>Şarkısız küçük yedek</button></div>
   <div class="row2"><button class="glass" data-reset>Ayarları sıfırla</button><button class="glass" data-dbg>Tanılama günlüğü</button></div>
   <div class="row2"><button class="glass" data-bgc>Arka plan çalma kontrolü</button></div>
-  <p class="hint">Oynatıcı · sürüm 43 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
+  <p class="hint">Oynatıcı · sürüm 44 · Sözler: LRCLIB · Kapaklar: iTunes, Cover Art Archive</p>
   <div class="dlgb"><button class="ok" data-close>Tamam</button></div>`;
  dialog(html(),box=>{
   let dc=null;const redo=()=>{const y=box.scrollTop;box.innerHTML=html();box.scrollTop=y;dc&&dc()};
@@ -184,14 +184,11 @@ function exportData(){
 async function importData(file){
  let d;try{d=JSON.parse(await file.text())}catch(e){return toast("Bu dosya okunamadı")}
  if(!d||d.app!="tide")return toast("Bu bir Oynatıcı yedeği değil");
- const idOf={};tracks.forEach(t=>idOf[tkey(t)]=t.id);const m=x=>idOf[x];
- let n=0;for(const[key,v]of Object.entries(d.meta||{})){const id=idOf[key];if(!id)continue;Object.assign(byId[id],v);await put("tracks",byId[id]);n++}
- favs=new Set((d.favs||[]).map(m).filter(Boolean));favAlb=new Set(d.favAlb||[]);saveFavs();
- const ex=new Set(pls.map(p=>p.id));(d.pls||[]).forEach(p=>{const q={...p,ids:p.ids.map(m).filter(Boolean)};if(ex.has(p.id))pls=pls.map(x=>x.id==p.id?q:x);else pls.push(q)});savePls();
- hist=(d.hist||[]).map(([k,ts])=>[m(k),ts]).filter(x=>x[0]);ls.set("hist",hist);
- if(d.listenSec){listenSec=d.listenSec;sessListen=0;ls.set("listenSec",listenSec)}
- if(d.daily){daily=d.daily;ls.set("daily",daily)}else{daily=null;ls.set("daily",null);initDaily()}
- if(d.pins){pins=d.pins;ls.set("pins",pins)}if(d.cfg)cfg={...CFG0,...d.cfg};if(d.eq){eq=d.eq;ls.set("eq",eq)}if(d.sorts){sorts=d.sorts;ls.set("sorts",sorts)}
+ // same rule as the full backup: both sides are joined, nothing listened to or starred since the backup is lost
+ const byKey=new Map(tracks.map(t=>[tkey(t),t]));
+ let n=0;for(const[key,v]of Object.entries(d.meta||{})){const t=byKey.get(key);if(!t)continue;const{plays,last,lyr,...r}=v;Object.assign(t,r);t.plays=Math.max(t.plays||0,plays||0);t.last=Math.max(t.last||0,last||0);if(!t.lyr&&lyr)t.lyr=lyr;await put("tracks",t);n++}
+ build();await mergeBackup(d,byKey,false);
+ if(d.cfg)cfg={...CFG0,...d.cfg,folders:cfg.folders||[]};if(d.eq){eq=d.eq;ls.set("eq",eq)}if(d.sorts){sorts=d.sorts;ls.set("sorts",sorts)}saveCfg();
  mixCache=null;build();applyCfg();closeDlg();toast(`Yedek yüklendi · ${n} şarkı eşleşti`);
 }
 

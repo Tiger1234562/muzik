@@ -19,6 +19,8 @@ const near=(a,b)=>{a=norm(a);b=norm(b);return!!a&&!!b&&(a==b||a.includes(b)||b.i
 const online=()=>navigator.onLine!==false;
 const tfetch=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined});
 const lyrBusy=new Set(),netFail=new Set();window.addEventListener("online",()=>netFail.clear());
+// "not found" is only written down when the server really answered; a busy or unreachable server is asked again at the next start
+const okJson=async r=>{if(r.ok)return r.json();if(r.status==404||r.status==400)return null;throw new Error("http "+r.status)};
 const LYRV=Date.UTC(2026,11,22,12);
 async function fetchLyrics(t,force){
  if(!t||t.lyr||!online()||lyrBusy.has(t.id))return!!(t&&t.lyr);
@@ -27,25 +29,26 @@ async function fetchLyrics(t,force){
  try{
   const base="https://lrclib.net/api/",q=new URLSearchParams({track_name:t.title,artist_name:t.artist});
   if(t.album&&t.album!=t.title)q.set("album_name",t.album);if(t.dur)q.set("duration",Math.round(t.dur));
-  let j=null;try{const r=await tfetch(base+"get?"+q);if(r.ok)j=await r.json()}catch(e){}
+  let j=null,down=false;try{j=await okJson(await tfetch(base+"get?"+q))}catch(e){down=true}
   const A=cleanArtist(t.artist),T=cleanTitle(t.title),has=x=>x&&(x.syncedLyrics||x.plainLyrics),pick=arr=>arr.find(x=>x.syncedLyrics)||arr.find(x=>x.plainLyrics)||null;
   const durOk=(x,tol)=>!t.dur||!x.duration||Math.abs(x.duration-t.dur)<tol;
   if(!has(j)){
-   const r=await tfetch(base+"search?"+new URLSearchParams({track_name:T,artist_name:A}));const arr=r.ok?await r.json():[];
+   const arr=await okJson(await tfetch(base+"search?"+new URLSearchParams({track_name:T,artist_name:A})));
    j=pick((arr||[]).filter(x=>near(x.artistName,A)&&near(x.trackName,T)&&durOk(x,4)));
   }
   if(!has(j)){ // free-text search: artist names often differ (feat., romanized names, "- Topic"); trust title + duration
-   const r=await tfetch(base+"search?"+new URLSearchParams({q:T+" "+A}));let arr=r.ok?await r.json():[];arr=arr||[];
+   const arr=await okJson(await tfetch(base+"search?"+new URLSearchParams({q:T+" "+A})))||[];
    j=pick(arr.filter(x=>near(x.trackName,T)&&durOk(x,4)&&(near(x.artistName,A)||durOk(x,2))));
-   if(!has(j)){const r2=await tfetch(base+"search?"+new URLSearchParams({q:T}));const a2=r2.ok?await r2.json():[];j=pick((a2||[]).filter(x=>near(x.trackName,T)&&t.dur&&x.duration&&Math.abs(x.duration-t.dur)<2&&(near(x.artistName,A)||norm(x.trackName)==norm(T))))}
+   if(!has(j)){const a2=await okJson(await tfetch(base+"search?"+new URLSearchParams({q:T})));j=pick((a2||[]).filter(x=>near(x.trackName,T)&&t.dur&&x.duration&&Math.abs(x.duration-t.dur)<2&&(near(x.artistName,A)||norm(x.trackName)==norm(T))))}
   }
   const ly=j&&(j.syncedLyrics||j.plainLyrics);
   if(ly){t.lyr=ly;t.lyrSrc="LRCLIB";delete t.lyrMiss;await put("tracks",t);return true}
+  if(down){netFail.add(t.id);return false}
   t.lyrMiss=Date.now();await put("tracks",t);return false;
  }catch(e){netFail.add(t.id);return false}finally{lyrBusy.delete(t.id)}
 }
 function jsonp(url){return new Promise((res,rej)=>{const cb="tj"+uid(),sc=document.createElement("script");const clean=()=>{delete window[cb];sc.remove();clearTimeout(to)};const to=setTimeout(()=>{clean();rej(new Error("timeout"))},9000);window[cb]=d=>{clean();res(d)};sc.onerror=()=>{clean();rej(new Error("load"))};sc.src=url+(url.includes("?")?"&":"?")+"callback="+cb;document.head.appendChild(sc)})}
-async function blobFrom(url){try{const r=await tfetch(url,{mode:"cors"});if(!r.ok)return null;const b=await r.blob();return b.type.startsWith("image/")?b:null}catch(e){return null}}
+async function blobFrom(url,st){try{const r=await tfetch(url,{mode:"cors"});if(!r.ok){if(st&&r.status!=404)st.down=true;return null}const b=await r.blob();return b.type.startsWith("image/")?b:null}catch(e){if(st)st.down=true;return null}}
 const coverMiss=ls.get("coverMiss",{}),coverBusy=new Set();
 /* ---------- write song info into the music file (Windows, music-folder songs) ---------- */
 const tagQ=new Set();
@@ -60,11 +63,11 @@ async function writeFileTags(t,withCover){
 function flushTagWrites(){if(!tagQ.size)return;const L=[...tagQ];tagQ.clear();setTimeout(async()=>{for(const k of L){const[id,c]=k.split("|");const t=byId[id];if(t&&t.id!=cur)await writeFileTags(t,!!c);else if(t)tagQ.add(k)}},800)}
 /* ---------- song info from the internet (for files without tags) ---------- */
 const UNK="Unknown Artist";
-async function metaSearch(t){
+async function metaSearch(t,st={}){
  const T=cleanTitle(t.title),A=t.artist==UNK?"":cleanArtist(t.artist),out=[],seen=new Set();
  const q=async term=>{try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term,media:"music",entity:"song",limit:"15"})}`);
   for(const r of d.results||[]){const k=r.trackId;if(seen.has(k))continue;seen.add(k);
-   out.push({title:r.trackName||"",artist:r.artistName||"",album:r.collectionName||"",albumArtist:r.collectionArtistName||"",year:(r.releaseDate||"").slice(0,4),genre:r.primaryGenreName||"",no:r.trackNumber||0,disc:r.discNumber||1,dur:(r.trackTimeMillis||0)/1000,art:(r.artworkUrl100||"").replace(/\/\d+x\d+bb\./,"/600x600bb.")})}}catch(e){}};
+   out.push({title:r.trackName||"",artist:r.artistName||"",album:r.collectionName||"",albumArtist:r.collectionArtistName||"",year:(r.releaseDate||"").slice(0,4),genre:r.primaryGenreName||"",no:r.trackNumber||0,disc:r.discNumber||1,dur:(r.trackTimeMillis||0)/1000,art:(r.artworkUrl100||"").replace(/\/\d+x\d+bb\./,"/600x600bb.")})}}catch(e){st.down=true}};
  await q((A+" "+T).trim());
  const T2=T.replace(/\s*[\(\[【][^\)\]】]*[\)\]】]/g,"").replace(/\s+-\s+.*$/,"").trim();
  if(T2&&T2!=T)await q((A+" "+T2).trim());
@@ -83,13 +86,15 @@ async function applyMeta(t,c){
 }
 async function autoMeta(list,manualRun){
  if(!online())return manualRun&&toast("İnternet bağlantısı yok");
- const L=list.filter(t=>t&&(t.artist==UNK||!t.album||t.album==t.title)&&(manualRun||!t.metaTried));let fixed=0,i=0;
+ const L=list.filter(t=>t&&(t.artist==UNK||!t.album||t.album==t.title)&&(manualRun||!t.metaTried));let fixed=0,i=0,fails=0;
  for(const t of L){if(manualRun)toast(`Şarkı bilgileri aranıyor ${++i}/${L.length}`,true);
-  const c=(await metaSearch(t))[0];t.metaTried=Date.now();
-  if(c&&c.score>=6){await applyMeta(t,c);fixed++}else await put("tracks",t);
+  const st={},c=(await metaSearch(t,st))[0],hit=c&&c.score>=6;
+  if(st.down&&!hit){if(++fails>=3)break;await new Promise(r=>setTimeout(r,1200));continue} // no answer: try again next time, and stop asking after three in a row
+  fails=0;t.metaTried=Date.now();
+  if(hit){await applyMeta(t,c);fixed++}else await put("tracks",t);
   await new Promise(r=>setTimeout(r,1200))}
  if(fixed){build();render()}
- if(manualRun)toast(L.length?`${fixed}/${L.length} şarkının bilgisi bulundu`:"Eksik bilgili şarkı yok");else if(fixed)toast(`${fixed} şarkının bilgisi internetten bulundu`);
+ if(manualRun)toast(fails>=3?"Şarkı bilgisi sunucusuna ulaşılamadı, sonra yeniden dene":L.length?`${fixed}/${L.length} şarkının bilgisi bulundu`:"Eksik bilgili şarkı yok");else if(fixed)toast(`${fixed} şarkının bilgisi internetten bulundu`);
 }
 async function metaPicker(id){
  const t=byId[id];if(!t)return;if(!online())return toast("İnternet bağlantısı yok");toast("Aranıyor…",true);
@@ -106,20 +111,21 @@ async function fetchCover(k,force){
  coverBusy.add(k);
  try{
   const single=k.includes("\u0001single\u0001"),t0=byId[a.ids[0]],title=single?t0.title:a.title,artist=a.artist=="Various Artists"||a.artist==UNK?"":a.artist;
-  let art=null;
+  let art=null;const st={};
   try{const d=await jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:(artist+" "+title).trim(),media:"music",entity:single?"song":"album",limit:"10"})}`);
    const hit=(d.results||[]).find(r=>near(single?r.trackName:r.collectionName,title)&&(!artist||near(r.artistName,artist)));
-   if(hit&&hit.artworkUrl100)art=hit.artworkUrl100.replace(/\/\d+x\d+bb\./,"/600x600bb.")}catch(e){}
+   if(hit&&hit.artworkUrl100)art=hit.artworkUrl100.replace(/\/\d+x\d+bb\./,"/600x600bb.")}catch(e){st.down=true}
   let blob=art?await blobFrom(art):null;
   if(!blob){try{
    const qq=single?`recording:"${title}"${artist?` AND artist:"${artist}"`:""}`:`releasegroup:"${title}"${artist?` AND artist:"${artist}"`:""}`;
    const r=await tfetch(`https://musicbrainz.org/ws/2/${single?"recording":"release-group"}/?fmt=json&limit=3&query=${encodeURIComponent(qq)}`);
-   if(r.ok){const j=await r.json();let id=null;
+   if(!r.ok)st.down=true;else{const j=await r.json();let id=null;
     if(single){const rec=(j.recordings||[])[0];const rel=rec&&rec.releases&&rec.releases[0];id=rel&&rel["release-group"]&&rel["release-group"].id}
     else{const g=(j["release-groups"]||[]).find(x=>near(x.title,title));id=g&&g.id}
-    if(id)blob=await blobFrom(`https://coverartarchive.org/release-group/${id}/front-500`)}}catch(e){}}
+    if(id)blob=await blobFrom(`https://coverartarchive.org/release-group/${id}/front-500`,st)}}catch(e){st.down=true}}
   if(blob&&await setCover(k,blob)){delete coverMiss[k];ls.set("coverMiss",coverMiss);return true}
   if(art){const s=fallback(k);covers[k]={k,remote:art,url:art,s};await put("covers",{k,remote:art,s});delete artCache[k];return true}
+  if(st.down){netFail.add(k);return false}
   coverMiss[k]=Date.now();ls.set("coverMiss",coverMiss);return false;
  }catch(e){netFail.add(k);return false}finally{coverBusy.delete(k)}
 }

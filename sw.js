@@ -1,6 +1,6 @@
 // Oynatıcı service worker: lets the app open without internet.
 // Bump VERSION whenever you upload new files so phones pick up the update.
-const VERSION = "tide-v43";
+const VERSION = "tide-v44";
 const FILES = ["./", "index.html", "jsmediatags.min.js", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png", "font-latin.woff2", "font-latin-ext.woff2"];
 const WAIT = 1500; // slow network (train, lift): after this long the saved copy opens instead of a blank screen
